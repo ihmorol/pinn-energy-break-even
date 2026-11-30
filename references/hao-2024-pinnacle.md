@@ -4,38 +4,37 @@
 
 - Title: PINNacle: A Comprehensive Benchmark of Physics-Informed Neural Networks for Solving PDEs
 - Authors: Zhongkai Hao, Jiachen Yao, Chang Su, Hang Su, Ziao Wang, Fanzhi Lu, Zeyu Xia, Yichi Zhang, Songming Liu, Lu Lu, Jun Zhu
-- Year and publication or preprint version: 2024, Advances in Neural Information Processing Systems 37 (NeurIPS 2024), Datasets and Benchmarks Track, pp. 76721-76774; preprint arXiv:2306.08827v2
-- DOI or source URL: https://doi.org/10.52202/079017-2442 ; proceedings PDF at https://proceedings.neurips.cc/paper_files/paper/2024/ (D&B track); preprint https://arxiv.org/abs/2306.08827
-- Date checked: 2026-11-12
-- Reader: ZCode AI agent (automated literature check); not yet independently read by a human member
-- Access: abstract and verified metadata; preprint PDF stored locally
+- Year and publication or preprint version: 2024, Advances in Neural Information Processing Systems 37 (NeurIPS 2024), Datasets and Benchmarks Track, pp. 76721-76774. Read version: arXiv:2306.08827v2 (2023-10-05, marked "Preprint, under review"), the latest arXiv version. Crossref title search on 2026-11-30 returns DOI 10.52202/079017-2442, 11 authors, pages 76721-76774.
+- DOI or source URL: https://doi.org/10.52202/079017-2442 ; preprint https://arxiv.org/abs/2306.08827
+- Date checked: 2026-11-30
+- Reader: Claude Code AI agent, full-text read of the arXiv v2 PDF (main text, Appendix B.2, C, D, E.1 tables, E.2 runtime note); not yet read by a human member
+- Access: full text (arXiv v2). The NeurIPS camera-ready text was not compared.
 - Local file: `downloads/hao-2024-pinnacle/hao-2024-pinnacle.pdf`, SHA-256 69de485e67c6e85b12057300a06004edfd7b0b0ed3bc05550a0bf266af99cf6b
-
-OpenAlex cited_by_count 132; Crossref 43 (checked 2026-11-12). Correction recorded: an earlier attribution of this benchmark to Marin, Errica, Barla, and Bacci and to NeurIPS 2023 was wrong; the verified authors are Hao et al. and the venue is NeurIPS 2024 D&B. A similarly named work, "PINNACLE" by Lau et al. (arXiv:2404.07662), is a different paper.
 
 ## Question and setting
 
-Benchmarking tool with more than 20 PDE problem families (including heat conduction, fluid dynamics, biology, electromagnetics) and about 10 state-of-the-art PINN variants, run under matched conditions with a shared evaluation protocol.
+A benchmark of about 10 PINN variants (vanilla, PINN-w, L-BFGS, LRA, NTK, RAR, MultiAdam, gPINN, hp-VPINN, LAAF, GAAF, FBPINN) on 22 cases from over 20 PDEs (Burgers, Poisson, heat, Navier-Stokes, wave, Gray-Scott, Kuramoto-Sivashinsky, high-dimensional Poisson and heat, two inverse problems). Reference solutions come from COMSOL 6.0 FEM or Chebfun spectral solvers. It compares PINN variants with each other; it does not time any classical solver.
 
 ## Claims we may use
 
-- Cross-method PINN comparisons under a single benchmark report variable strengths and weaknesses per problem family. Abstract.
-- Design lessons for matched-condition comparisons: fixed problem suites, shared error metrics, and consistent training budgets are the basis for any fair cost statement. Framing from the abstract's purpose statement.
+- Protocol: 5-layer MLP of width 100, Adam (0.9, 0.999), learning rate 1e-3, 20,000 epochs; 8,192 collocation and 2,048 boundary points for 2D problems, 32,768 and 8,192 for 3D (App. C.1-C.2, p. 22). "We repeat all experiments three times and record the mean and std" (Sec. 4.1, p. 7).
+- Success threshold: L2RE of 10%; vanilla PINN solves 10 of 22 tasks (Sec. 4.1, p. 7).
+- Table 3 (p. 7): mean L2RE per method and case; "NaN" means the method did not converge (for example L-BFGS on Poisson2d-C, NS2d-CG, Wave1d-C, GS, KS). Table 5 (App. E.1) adds std. Vanilla PINN Poisson2d-C 6.94E-1; PINN-NTK 1.23E-2; Heat2d-MS vanilla 6.21E-2.
+- Table 12 (App. E.1, p. 25): mean training time in seconds over three runs of 20,000 epochs; vanilla PINN 3.39E+2 s on Poisson2d-C, 1.13E+3 s on Heat2d-MS, 7.52E+2 s on NS2d-C; LRA and FBPINN often 3 to 10 times slower than vanilla. gPINN needs "about twice the computational time" (App. E.1, p. 24).
+- The GPU model and any CPU are not reported; the text mentions only a multi-GPU parallel training framework (Sec. 3.3.2, p. 5; App. D).
+- Parametric experiments (Sec. 4.2, p. 8; App. B.2, p. 21-22): 6 PDEs with 5 parameter values each (for example Poisson2d-C domain scale L in {1, 2, 4, 8, 16}; NS2d-C lid speed a in {2, 4, 8, 16, 32}; heat dimension n in {4, 5, 6, 8, 10}); mean L2RE over the five cases is reported (Table 4). The text describes no network with parameters as inputs. Our reading: each parameter value is a separate solve.
+- Ablations (Sec. 4.3, p. 8-9; App. E.2): error saturates beyond batch size 2,048 on GS and Poisson2d-C and beyond 20k to 80k epochs; learning rate 1e-2 gives error spikes, 1e-5 is slow.
+- MultiAdam grouping was tuned only for Wave1d-C "due to time constraints"; gPINN weights "require further fine-tuning" (App. C.3, p. 22-23).
+- Conclusion: "The overall performance of PINNs is not yet on par with traditional numerical methods", citing Grossmann et al. (Sec. 5, p. 10).
 
 ## Relevance to this project
 
-Not a template to extend (our scope is fixed at one 2D problem), but a design reference for how we hold conditions fixed between our two methods: same parameters, same output grid, same accuracy metric, recorded budgets. It also supports our claim that systematic matched-condition comparisons are recent and scarce.
+- GC1, GC3, NC1: no classical solver timing, no energy, no break-even. Training runtime is reported per method and case, which could help size the S_P term for similar networks, but hardware is unknown.
+- GC4: three repeats with std and non-converged runs marked NaN; tuning cost is not charged.
+- GC5, NC2: a fixed 10% threshold only, ten times looser than a 1e-2 target.
+- NC2b: the "parametric" sets vary a parameter across separate solves; they do not train a parametric model, so they say nothing about amortization.
 
 ## Check status and gaps
 
-DOI, venue, pages, and preprint verified via Crossref and the arXiv API. Gaps: abstract-level access only; read the heat-conduction results before quoting any per-problem PINN performance from PINNacle.
-
-## Full-text methods check, 2026-11-17
-
-Reader: Claude Code AI agent; targeted read of the methods and training sections of the locally stored PDF (hash above matched on re-download). Not yet independently read by a human member.
-
-- Section 4.1 and Appendix C.1: default protocol is a 5-layer, 100-neuron MLP, learning rate 1e-3, 20,000 epochs, 8,192 collocation and 2,048 boundary points for 2D problems, three repeats with mean and standard deviation. References from COMSOL FEM.
-- Section 4.1: success threshold is 10% L2 relative error. That is ten times looser than our 1e-2 target, so PINNacle success does not imply success at our targets.
-- Section 4.3 ablations: error saturates beyond about 2,048 collocation points on some problems and beyond 20k to 80k epochs; learning rate 1e-2 gives error spikes, 1e-5 is slow, and 1e-3 or 1e-4 or a step decay is more stable.
-- Section 4.2 and its appendix: "parametric PDE" experiments solve a separate PINN per parameter value and average the errors (for example domain scale L in {1, 2, 4, 8, 16} for Poisson2d-C). This is not a single network with parameters as inputs, so it is not evidence for our parametric design.
-- Section 4.1: only PINN with L-BFGS solved Heat-Nd; loss reweighting and resampling helped on some 2D heat and Poisson cases.
+- Confirmed from arXiv v2. The old note's protocol facts are confirmed. Small inconsistency in the paper: the parametric wave case is "Wave1d-C" in Sec. 4.2 but "Wave2d-C" in App. B.2.
+- The NeurIPS 2024 camera-ready may differ (hardware details, tables). Per-case appendix B definitions were not read in full.

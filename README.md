@@ -1,31 +1,37 @@
 # Reaching the energy and computational break-even point between PINNs, and classical solvers.
 
-Green Computing research project. The proposal is submitted; solver implementation and experiments have not started.
+Green Computing research project, aimed at a journal paper. The goal was widened on 2026-11-30. No solver, PINN, or energy run exists yet.
 
-We will compare the cumulative energy and runtime of a parametric physics-informed neural network (PINN) and a classical PDE solver at matched accuracy. The question is how many new parameter queries it takes to recover the PINN's setup and training costs. A crossover may not exist, or it may be too far away to be useful. Either is a valid result.
+We will measure when a physics-trained neural PDE solver (a PINN trained from the PDE alone) pays back its full training cost against a strong classical solver, in energy and in runtime. "Full training cost" includes tuning and failed runs. We will do this across several PDE problems, accuracy targets, and parameter counts, and test whether a short pilot can predict the break-even point. We also test the PINN as a warm start for the classical solver. A break-even point may not exist, or may be too far away to be useful. Either is a valid result.
+
+The break-even formula and decision rules for choosing a solver already exist in earlier work. What is missing is a measurement of them in energy, for physics-trained models, under a full cost ledger. The [gap analysis](docs/literature/gap-analysis.md) gives the evidence.
 
 ## Start here
 
-Read the [research plan](docs/research-plan.md) for the fixed scope and the [contribution guide](CONTRIBUTING.md) for setup and team work. Members and AI agents must follow [AGENTS.md](AGENTS.md) and the [writing guide](docs/writing-style.md). Use the owner's words when a supplied example fits; otherwise use simple, common words.
-
-The study has a 1D heat pilot and one main 2D steady-diffusion experiment on a square. Two bounded parameters control the spatially varying conductivity; geometry and boundary conditions stay fixed. The methods are a small parametric PyTorch PINN and finite differences with SciPy sparse solvers, including valid classical reuse. Each query returns the solution for an unseen parameter setting on a fixed output grid.
-
-The primary relative L2 error targets are 1% and 0.1%. The 0.01% target is optional within the training budget. Both methods must pass the accuracy check before full energy trials for a target. The plan records the remaining choices about hardware, telemetry, the exact equations, and the evaluation protocol.
+1. [Research plan](docs/research-plan.md): goal, contributions, questions, scope, stages, and open decisions.
+2. [Methodology](docs/methodology.md): cost model, workloads, accuracy check, baseline, measurement, predictor test, warm start, analysis.
+3. [Literature](docs/literature/README.md): literature review, evidence table, gap analysis, and gap evidence.
+4. [AGENTS.md](AGENTS.md) and the [writing guide](docs/writing-style.md): rules for members and AI agents.
 
 ## Workspace
 
 | Location | What to use it for |
 |---|---|
-| [Research plan](docs/research-plan.md) | Scope, twelve-week plan, and protocol decisions |
-| [Submitted PDF](docs/proposal/ENERGY_CROSSOVER_PROPOSAL.pdf) and [Word file](docs/proposal/ENERGY_CROSSOVER_PROPOSAL.docx) | The original two-page submission and its source |
-| [Writing guide](docs/writing-style.md) | Required word choice, style, and fact checks |
-| [Coding rules](docs/coding-rules.md) | Code layout and the rules all code follows |
-| [References](references/README.md) | Source records and paper notes |
-| [Experiments](experiments/README.md) | Run records, failures, and study electricity accounting |
-| [Project skills](.agents/skills/README.md) | Shared instructions for writing, literature, runs, and review |
+| [docs/research-plan.md](docs/research-plan.md) | Goal, scope, stages, approvals, open decisions |
+| [docs/methodology.md](docs/methodology.md) | The detailed protocol |
+| [docs/model-equations.md](docs/model-equations.md) | Equations, inputs, and loss for workload W1 |
+| [docs/training-pipeline.md](docs/training-pipeline.md) | How the PINN is trained, checked, and costed |
+| [docs/literature/](docs/literature/README.md) | Literature review, evidence table, gap analysis, gap evidence |
+| [docs/reviews/](docs/reviews/README.md) | Records of the two documented literature searches |
+| [docs/proposal/](docs/proposal/manifest.json) | The original submitted proposal, kept unchanged as a record |
+| [docs/writing-style.md](docs/writing-style.md), [docs/coding-rules.md](docs/coding-rules.md) | Writing and coding rules |
+| [references/](references/README.md) | One note per paper, with what was read and where |
+| [experiments/](experiments/README.md) | Run records and the study electricity ledger |
+| [writings/](writings/README.md) | Paper templates and bibliography; drafts are written from the current plan |
+| [.agents/skills/](.agents/skills/README.md) | Shared instructions for writing, literature, runs, and review |
 | [GitHub Issues](https://github.com/ihmorol/pinn-energy-break-even/issues) | Tasks, ownership, and progress |
 
-The submitted files keep their original heading, *The energy crossover*, and their original bytes. The title at the top of this README is the current project name. The [proposal manifest](docs/proposal/manifest.json) records both file hashes.
+The submitted proposal keeps its original heading, *The energy crossover*, and its original bytes. It describes the earlier single-problem plan. The [proposal manifest](docs/proposal/manifest.json) records both file hashes.
 
 ## Check the checkout
 
@@ -33,9 +39,12 @@ Use Python 3.11 or newer. From the repository root, run:
 
 ```bash
 python -B -X utf8 -m unittest discover -s tests -v
+```
+
+```bash
 python -B -X utf8 scripts/check_workspace.py
 ```
 
-These checks use the standard library. They check the workspace, not solver accuracy or measured results. GitHub Actions runs them on Windows and Linux. The research dependencies will be chosen and recorded during the pilot.
+These checks use the standard library. They check the workspace, not solver accuracy or measured results. GitHub Actions runs them on Windows and Linux.
 
-Use `main` as the shared branch and a named work branch for each change. See [CONTRIBUTING.md](CONTRIBUTING.md) for the branch rules, file locations, and PR checks. The first work is to confirm energy telemetry, validate the 1D pilot, and freeze the main experiment protocol.
+Use `main` as the shared branch and a named work branch for each change. See [CONTRIBUTING.md](CONTRIBUTING.md). The first work is to confirm energy counters on the chosen machine, validate the 1D pilot, and freeze the W1 protocol.

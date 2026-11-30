@@ -4,38 +4,37 @@
 
 - Title: Understanding and mitigating gradient pathologies in physics-informed neural networks (SIAM title: Understanding and Mitigating Gradient Flow Pathologies in Physics-Informed Neural Networks)
 - Authors: Sifan Wang, Yujun Teng, Paris Perdikaris
-- Year and publication or preprint version: 2021, SIAM Journal on Scientific Computing 43(5):A3055-A3081; preprint arXiv:2001.04536v1 (2020-01-13)
+- Year and publication or preprint version: 2021, SIAM Journal on Scientific Computing 43(5):A3055-A3081. Read as preprint arXiv:2001.04536v1 (13 Jan 2020). Crossref search on 2026-11-30 confirmed volume 43, pages A3055-A3081.
 - DOI or source URL: https://doi.org/10.1137/20M1318043 ; preprint https://arxiv.org/abs/2001.04536
-- Date checked: 2026-11-12
-- Reader: ZCode AI agent (automated literature check); not yet independently read by a human member
-- Access: abstract and verified metadata; preprint PDF stored locally
+- Date checked: 2026-11-30
+- Reader: Claude Code AI agent, full-text read of the arXiv v1 preprint; not yet independently read by a human member
+- Access: full text of the preprint, all 28 pages; proof in Appendix 5.1 not checked
 - Local file: `downloads/wang-2021-gradient-pathologies/wang-2021-gradient-pathologies.pdf`, SHA-256 937e4f3610d52f283e124492ec836740dba6cdb0390ff3919a583d25be2b3881
-
-OpenAlex cited_by_count 2,719 (checked 2026-11-12). Note: Crossref and OpenAlex give pages A3055-A3081; an earlier draft of our shortlist said A3053, corrected here.
 
 ## Question and setting
 
-Identifies numerical stiffness as a failure mode of PINN training: unbalanced back-propagated gradients across loss terms. Proposes a learning-rate annealing algorithm driven by gradient statistics and a modified MLP architecture more resilient to gradient pathologies.
+Why PINN training fails through unbalanced back-propagated gradients and stiff gradient flow, and two fixes: a learning-rate annealing rule for loss weights (M2) and a modified fully connected architecture (M3); M4 combines both. Problems: 2D Helmholtz, 1D Poisson (analysis), 1D Klein-Gordon, 2D lid-driven cavity at Re = 100. Single-instance solves. Relative L2 error. One table reports wall-clock training time on a laptop CPU. No energy.
 
 ## Claims we may use
 
-- A fundamental PINN failure mode comes from numerical stiffness that makes the composite loss terms compete during training. Abstract.
-- The proposed learning-rate annealing and architecture changes improve predictive accuracy by a factor of 50 to 100x across a range of computational physics problems. Abstract.
-- Relevance to budgeting: mitigation methods change how long training takes; if we adopt any such mitigation in the pilot, the tuning and retraining cost belongs in the study ledger and the deployment estimate.
+- Helmholtz, 4 hidden layers of 50, 40,000 Adam steps at learning rate 1e-3 with decay: text gives 15.7% relative L2 error (Section 2.2, p. 4) but the Figure 1 caption gives 1.81e-01 (p. 4). The two values differ in the source.
+- Gradient bound for 1D Poisson with u = sin(Cx): residual gradients scale as O(C^4) against O(1) for the boundary term (eq. 15, Section 2.3, p. 5). Our reading: higher solution frequency makes the imbalance much worse.
+- Stiffness: the largest Hessian eigenvalue grows during training, more for the anisotropic case (a1 = 1, a2 = 4) than the isotropic one (Figure 5, Section 2.4, p. 7). Many residual-loss Hessian eigenvalues reach about 1e5 (five-layer, 50-unit network, full batch; Section 2.4, p. 8). Stable gradient descent needs learning rate below 2/sigma_max (Section 2.4).
+- Algorithm 1: recommended learning rate 1e-3 and alpha = 0.9 (p. 10); weight updates "at every iteration ... or ... every 10 gradient descent steps" (p. 11); the authors say the extra overhead "is small, especially in the case of infrequent updates" (p. 11), not measured.
+- Setup for all Section 3 results: tanh, mini-batch 128, single precision, Adam with default settings, Glorot init, weights updated every 10 iterations for M2 and M4, TensorFlow; "run-times are obtained on a Lenovo X1 Carbon ThinkPad laptop with an Intel Core i5 2.3GHz processor and 8Gb of RAM" (Section 3, p. 14).
+- Helmholtz, 40,000 Adam iterations, averaged over 10 independent trials: M1 relative L2 error 8.14e-2 to 3.10e-1 across 9 architectures; M4 1.49e-3 to 1.07e-2 (Table 2, p. 15). The text says M4 errors range "between 0.12-0.25%" (p. 15), which does not match the table.
+- Klein-Gordon, 5 layers of 50, 40,000 iterations, laptop CPU wall-clock: M1 1.79e-01 error in 200 s; M2 1.06e-02 in 200 s; M3 1.97e-02 in 760 s; M4 2.81e-03 in 1040 s (Table 3, p. 17). The Figure 15 caption gives 2.22e-03 for M4 (p. 18), a second in-source mismatch. Single run per method, no seed stated.
+- Lid-driven cavity Re = 100: velocity-pressure form fails for all models (errors 7.48e-01 to 7.84e-01, Figure 17, p. 21); streamfunction form gives M1 2.71e-01 and M4 3.42e-02 (Figure 18, p. 22). Streamfunction form "incurs a larger computational cost since third-order derivatives" are needed (Section 3.5, p. 20). No times given.
+- The reference solution is a second-order finite difference stream-function/vorticity code on a 128 x 128 grid, convergence tolerance 1e-4 (Appendix 5.2, p. 28). The time step is printed as "1 x 10^3", likely a lost minus sign. No runtime for the finite difference solver.
+- Overall claim: 50-100x accuracy improvement across problems (Abstract; Section 4, p. 23).
 
 ## Relevance to this project
 
-A second, independent account of why PINN training cost is unstable and method-sensitive. It supports our decision to freeze the training recipe before energy trials and to record every retraining as study electricity. If the pilot hits stiffness-type failures, this paper suggests the mitigation options that stay inside our fixed scope.
+- Cost growth with accuracy: Table 3 is one of the few PINN-failure tables with measured time. Our reading: M4 cost 5.2x the plain PINN's time (1040 s vs 200 s) for about 64x lower error at a fixed 40,000 iterations; M2 gave about 17x lower error at no time increase. This is a fixed-iteration comparison, not time to reach a target.
+- GC1, GC3: the finite difference reference was run but its cost was not reported, so no PINN vs classical comparison of cost exists here.
+- GC4: Table 2 uses 10 trials; Table 3 does not state seeds. No failed-run accounting.
+- Our reading: the O(C^4) gradient bound suggests training gets harder fast as solution frequency grows; for steady diffusion with sharp features this predicts larger S_P.
 
 ## Check status and gaps
 
-Journal, volume, pages, DOI, and preprint verified via Crossref and the arXiv API. Gaps: abstract-level access only; the 50-100x accuracy figure is the authors' own claim, to be quoted with attribution and not generalized to our problem without our own measurements.
-
-## Full-text methods check, 2026-11-17
-
-Reader: Claude Code AI agent; targeted read of the methods and training sections of the locally stored PDF (hash above matched on re-download). Not yet independently read by a human member.
-
-- Section 2.2: a 4-layer, 50-neuron tanh PINN trained 40,000 Adam steps (learning rate 1e-3 with decay) on 2D Helmholtz fits the boundary poorly. The text reports 15.7% relative L2 error and the Figure 1 caption reports 1.81e-01; the two values differ in the source.
-- Section 2.4: the largest Hessian eigenvalue of the loss grows during training, and the residual term dominates it (eigenvalues up to about 1e5). Stable gradient descent needs learning rate below 2 / sigma_max, so stiffness limits the step size.
-- Section 2.5, Algorithm 1: lambda_hat_i = max over theta of |grad L_r| divided by the mean of |lambda_i grad L_i|; update lambda_i = (1 - alpha) lambda_i + alpha lambda_hat_i with recommended alpha = 0.9 and learning rate 1e-3. Note that the later expert guide writes the moving average the other way round (alpha on the old value); copy one convention exactly.
-- Helmholtz table comparing models M1 to M4 (Section 3.1): the plain PINN (M1) error stays near 1e-1 across 30 to 100 units and 3 to 7 layers; annealing plus the modified architecture (M4) reaches about 1.6e-3 to 1.1e-2. Trained in single precision with mini-batch 128, weights updated every 10 iterations.
+Full text of arXiv v1 read; the SIAM version was not read and may differ. Corrections to the earlier note: the M4 range is 1.49e-3 to 1.07e-2 (earlier note said about 1.6e-3 to 1.1e-2); M1 range is 8.14e-2 to 3.10e-1; the Hessian eigenvalue experiment used a five-layer network in full batch, not the four-layer setup. Two in-source mismatches recorded (Helmholtz M1 15.7% vs 1.81e-01; Klein-Gordon M4 2.81e-03 vs 2.22e-03). Energy and GPU runs not reported.

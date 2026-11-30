@@ -3,46 +3,49 @@
 ## Source
 
 - Title: Parameterized Physics-Informed Neural Networks for Efficient Simulation of Embedded Microfluidic Chip Cooling
-- Authors: Weiheng Li, Zhiyao Jiang, Bai Song (Peking University)
-- Year and publication or preprint version: 2026 preprint, arXiv:2611.10666. No published version found in Crossref on 2026-11-26.
+- Authors: Weiheng Li, Zhiyao Jiang, Bai Song (School of Mechanics and Engineering Science, Peking University; Bai Song also National Key Laboratory of Advanced Micro and Nano Manufacture Technology)
+- Year and publication or preprint version: 2026 preprint, arXiv:2611.10666v1 (7 Nov 2026; PDF dated 10 Nov 2026). Crossref title search on 2026-11-30 found no published version.
 - DOI or source URL: https://doi.org/10.48550/arxiv.2611.10666
-- Date checked: 2026-11-26
-- Reader: Claude Code AI agent; targeted read of the cached Markdown. Not yet read by a human member. Check each number on the PDF page before the report uses it.
+- Date checked: 2026-11-30
+- Reader: Claude Code AI agent, full-text read of the arXiv PDF (all sections, Tables I and II, Figs. 1 to 8). Not yet read by a human member.
 - Access: full text (arXiv PDF)
 - Local file: `downloads/li-2026-parametric-pinn-microfluidic/li-2026-parametric-pinn-microfluidic.pdf`, SHA-256 d1a50e56a2bd6c66d06db099e2a243cf194e6ceba727cf6d18305971ea304f43
 
 ## Question and setting
 
-A parametric PINN for 3D conjugate heat transfer in embedded manifold microchannels:
+Can one PINN cover a 4-parameter geometric design space for 3D conjugate heat transfer in an embedded jet-enhanced manifold microchannel cooler, and is its training cost paid back against FEM?
 
-- **Inputs:** four geometric dimensions and three spatial coordinates.
-- **Training:** physics only. The loss is PDE residuals, boundary and interface constraints, and regularization (p21, figure caption), optimized with SOAP.
-- **Reference:** COMSOL Multiphysics 6.3 FEM, one-way coupled, about 2.3 × 10^6 elements (p13).
-- **Hardware differs:** the PINN trains on one RTX 4090D GPU; FEM runs on 56 cores of a dual Xeon 8570 node (p17).
-- **Cost measure:** wall-clock time and hardware rental price. No energy is measured.
+- **PDEs:** steady incompressible Navier-Stokes and fluid energy equation in water, heat conduction in silicon, with interface temperature and heat-flux continuity (Sec. II A, p5-6).
+- **Parameters:** jet inlet width Win in [40, 50] µm, jet outlet width Wout in [90, 110] µm, channel width Wmc in [45, 55] µm, channel height Hmc in [140, 160] µm (p5).
+- **Training:** physics only. Loss of PDE residuals, boundary, interface and auxiliary terms (Eqs. 21-42, p9-12). PirateNet with Fourier features and geometric ansatz embedding, SOAP optimizer (schedule-free), curriculum on Prandtl number and conductivity ratio, dynamic gradient normalization, 200,000 steps, JAX (p6-12).
+- **Classical comparator:** COMSOL Multiphysics 6.3 FEM, one-way coupled, extra-fine mesh of about 2.3 × 10^6 elements chosen from a grid-independence study in the authors' earlier work (p13).
+- **Test set:** full-factorial 5^4 = 625 FEM cases, 10,000 random points each (p13).
+- **Hardware:** PINN on one NVIDIA RTX 4090D; FEM on 56 of the 112 cores of a dual-socket Xeon 8570 node (p17).
+- **Cost measures:** wall-clock time and hardware rental price. No energy.
 
 ## Claims we may use
 
-- FEM needs 122.53 s per design point. The PINN trains for 3 h 40 min, then needs 9.3 ms per new design, a per-design speedup of about 1.32 × 10^4 (p17).
-- "Based on wall-clock time, the training cost is amortized after approximately 108 design evaluations" (p17; Fig. 8, p25).
-- Using rental prices of about 9 CNY/h (CPU node) and 2 CNY/h (GPU), the monetary break-even is about 24 design evaluations (p17).
-- The authors state the two methods run on different hardware and that the FEM baseline is the efficient one-way coupled form (p17).
-- Accuracy against the FEM reference: relative L2 errors of 8.1% (velocity) and 5.6% (temperature) over 625 FEM cases (abstract; p17-18).
+- FEM needs 122.53 s per design point on 56 CPU cores (p17; Table II, p26).
+- PINN training takes 3 h 40 min (Table II gives 3.67 h) on one RTX 4090D, peak memory about 20 GB; prediction for a new design takes 9.3 ms (p12, p17; Table II).
+- Per-design speedup about 1.32 × 10^4 (p17; Table II).
+- "Based on wall-clock time, the training cost is amortized after approximately 108 design evaluations" (p17). Fig. 8 (p25) plots the cumulative-time curves with "Breakeven: 108 designs".
+- With rental prices of about 9 CNY/h (CPU node) and 2 CNY/h (one RTX 4090D), the price break-even is about 24 designs (p17; Table II).
+- The authors take wall-clock time as the main metric (p17) and state that the two methods run on different hardware (p17).
+- Accuracy over the 625 FEM cases: relative MSE 0.66% (velocity) and 0.31% (temperature); relative L2 error 8.12% and 5.58% (Table I, p25; text p13 rounds to 8.1% and 5.6%).
+- Ablations change the error a lot: without SOAP, temperature relative L2 error is 12.19%; without the geometric ansatz, 99.95% (Table I, p25). Training loss is not a reliable sign of field accuracy (p16).
+- The FEM baseline uses the one-way coupled form, which the authors say keeps it from being "artificially disadvantaged" (p13, p17).
 
 ## Relevance to this project
 
-This is the closest prior found for our design: a physics-only parametric PINN with an explicit break-even count against a classical solver, training included. It falsifies the broad form of gap claim GC2.
-
-It leaves our narrowed gap open, for five reasons:
-
-1. The comparison is not at matched accuracy. FEM is the reference, and the PINN error is 5-8%; a coarser FEM run at that error would be cheaper, so the break-even would move.
-2. Hardware differs, and runtime is not energy.
-3. No energy is measured.
-4. No seeds or failed runs are reported (the cached text has no mention of seeds).
-5. There is one accuracy level.
+- GC2: this is a physics-only parametric PINN with a stated break-even count (108 designs) against a classical solver, training included. So the broad form of GC2 is false. The narrow form stands: accuracy is not matched (FEM is the reference, the PINN is 5.6% to 8.1% off), hardware differs, and there is no energy or seed data.
+- GC1, GC3: no energy is measured. Runtime and rental price are reported as two break-evens, but neither is metered energy.
+- GC4: one training run is charged. The 6 ablation runs, the tuning that led to the final setup, and the 625 validation FEM runs are not charged. Our reading: the validation FEM alone is 625 × 122.53 s, about 21.3 h, which is more than the 3.67 h training.
+- GC5, NC2: one accuracy level, one problem.
+- Our reading: FEM is run on a mesh fine enough to be the reference. A coarser FEM mesh at the PINN's 5-8% error would cost less per design and would move the break-even upward. The paper does not test this.
 
 ## Check status and gaps
 
-- Confirmed in the cached text: the break-even numbers, the hardware, the training time and the loss terms.
-- Not checked: the figure values on the PDF page.
-- Earlier listed in [shortlist.md](shortlist.md) as "not a benchmark"; that description is now out of date.
+- Confirmed on the full text: break-even numbers, hardware, training time, errors and loss terms; Table II values match the text (3.67 h, 122.53 s, 9.3 ms, 108, 24).
+- Our check of the arithmetic: 13,200 s / (122.53 s - 0.0093 s) is about 108; matches.
+- Not reported: random seeds, repeated runs, failed runs, tuning cost, energy, FEM solver settings (linear solver, tolerance).
+- Corrections to the earlier note: the loss-term caption is Fig. 3 (p21); the 625-case validation is on p13 and Table I (p25), not p17-18.

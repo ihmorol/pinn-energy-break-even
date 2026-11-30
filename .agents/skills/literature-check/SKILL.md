@@ -5,7 +5,7 @@ description: Check papers, citations, and literature claims for the PINN energy 
 
 # Literature check
 
-Read the [project rules](../../../AGENTS.md), [source guide](../../../references/README.md), and the [paper-note template](../../../references/paper-note-template.md). Keep the [fixed scope](../../../docs/research-plan.md) in view; checking a paper is not permission to choose a new topic.
+Read the [project rules](../../../AGENTS.md), [source guide](../../../references/README.md), and the [paper-note template](../../../references/paper-note-template.md). Keep the [research plan](../../../docs/research-plan.md) scope in view; checking a paper is not permission to add workloads or claims. Record new evidence in the paper note and, when it changes a gap, in the [gap analysis](../../../docs/literature/gap-analysis.md).
 
 1. Identify the source and the exact claim being checked. Use the DOI, publisher page, or preprint identifier. Confirm the title, authors, year, and version before relying on it.
 2. Read the passage that supports the claim. Record its page, section, table, or figure. A search snippet or another model's summary is not that passage. If only the abstract is available, label the limit and avoid detailed claims it cannot support.

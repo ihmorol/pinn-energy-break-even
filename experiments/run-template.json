@@ -13,6 +13,9 @@
   "uncommitted_changes_path": null,
   "config_path": null,
   "config_sha256": null,
+  "workload_id": null,
+  "run_kind": null,
+  "device_placement": null,
   "protocol": {
     "path": "docs/research-plan.md",
     "commit": null,

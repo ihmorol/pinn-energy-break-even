@@ -1,29 +1,17 @@
 # Background papers (lower relevance, kept for later)
 
-These papers came up in the 2026-11-17 searches for the [gap analysis](../docs/gap-analysis.md). Two entries were moved here from the shortlist on the same day: DeepXDE (Lu et al. 2021) and Chatain et al. 2025; each entry says why. They are not part of the [shortlist](shortlist.md) and have no paper notes, because they do not support a gap or a design rule directly. They are kept here so we can pick one up later without searching again.
+These papers came up in the 2026-11-17 literature searches. They have no paper note and only their abstract or a short passage was checked. Papers that matter for the current gaps have full notes instead and are listed in the [evidence table](../docs/literature/evidence-table.csv).
 
 Rules for this file:
 
 - Every entry was checked in Crossref (published papers) or on its arXiv page (preprints) on 2026-11-17. "Checked claim" is all we read, usually the abstract. Nothing else from these papers is verified.
-- Before citing an entry in the report, move it to the shortlist with a full note using the [template](paper-note-template.md), and read the passage being cited.
+- Before citing an entry in the report, write a full note using the [template](paper-note-template.md), and read the passage being cited.
 - Adding an entry here is not a reason to widen the fixed scope.
 
 Citation counts are OpenAlex `cited_by_count` on 2026-11-17.
 
 ## Peer-reviewed
 
-
-### Penwarden, Zhe, Narayan, Kirby (2023)
-
-- **Citation:** A metalearning approach for Physics-Informed Neural Networks (PINNs): Application to parameterized PDEs. *Journal of Computational Physics* 477:111912. [10.1016/j.jcp.2023.111912](https://doi.org/10.1016/j.jcp.2023.111912). Cites 110.
-- **Checked claim (arXiv abstract):** Metalearning and transfer learning "greatly accelerate the PINNs optimization process" for parameterized PDEs. The baseline and cost unit are not named in the abstract.
-- **Use it if:** the report discusses ways to cut PINN training cost (S_P) as future work. Do not use these methods in our study without approval; they would change the PINN under test.
-
-### Jay et al. (2023)
-
-- **Citation:** Mathilde Jay, Vladimir Ostapenco, Laurent Lefevre, Denis Trystram, Anne-Cécile Orgerie, Benjamin Fichel. An experimental comparison of software-based power meters: focus on CPU and GPU. *2023 IEEE/ACM 23rd International Symposium on Cluster, Cloud and Internet Computing (CCGrid)*, 106-118. [10.1109/CCGrid57682.2023.00020](https://doi.org/10.1109/CCGrid57682.2023.00020). Cites 179.
-- **Checked claim (abstract):** Compares several software-based power meters for CPU and GPU against high-precision physical power meters under intensive workloads.
-- **Use it if:** we need to justify picking or rejecting a tool such as CodeCarbon. Promote it to the shortlist if the pilot uses a software power meter. The results section was not read (the open copy on HAL blocked automated access).
 
 ### Bouza, Bugeau, Lannelongue (2023)
 
@@ -65,35 +53,21 @@ Citation counts are OpenAlex `cited_by_count` on 2026-11-17.
 
 - **Citation:** Kuang Luo, Jingshang Zhao, Yingping Wang, Jiayao Li, Junjie Wen, Jiong Liang, Henry Soekmadji, Shaolin Liao. Physics-informed neural networks for PDE problems: a comprehensive review. *Artificial Intelligence Review* 58(10):323. [10.1007/s10462-025-11322-7](https://doi.org/10.1007/s10462-025-11322-7). Cites 385.
 - **Checked claim (abstract):** Review of PINN architectures, resampling, loss and activation functions, and feature embeddings.
-- **Use it if:** a second recent review is wanted. Prefer Toscano et al. 2025 (shortlist Tier F).
+- **Use it if:** a second recent review is wanted. Prefer Toscano et al. 2025 (which has a full note).
 
 ## Preprints (not peer-reviewed; context only)
-
-### Zhang, Roberts, Marwah, Khodak (2026)
-
-- **Citation:** Breakeven complexity: A new perspective on neural partial differential equation solvers. arXiv:2605.15399 (v2, 2026-11-08). No published version found.
-- **Checked claim (arXiv HTML, first 100k characters):** Defines break-even as the number of forward solves before a neural solver beats an error-equivalent classical solver, with data generation and training in the budget (Sec. 3.3). Hyperparameter sweeps and warm-up are excluded (Sec. 4.1, App. B). Cost is wall-clock on NVIDIA L40S GPUs; FLOPs rejected; power named as possible future work (Sec. 4.1). No PINNs.
-- **Use it if:** we compare our break-even definition with another one. It is the closest break-even framework found, so re-check for a published version before the final report; if published, promote it to the shortlist.
-- **Extra check (full text, Sections 3.3 and 4, read 2026-11-17):** cost is wall-clock time; the classical solver is downscaled until its error matches the neural solver. The authors note their model assumes simulation cost is about the same for all parameters, which can fail when the parameter changes problem difficulty.
-
-### Lazareva and Tarakanov (2026)
-
-- **Citation:** Loss-Conditional PINNs for Parametric PDE Families. arXiv:2606.04420.
-- **Checked claim (arXiv HTML):** One parametric PINN against retraining a per-instance PINN; break-even K* = T_LC / T_base (Sec. 5.6). Table 8 values: Burgers about 3.5, Helmholtz 1D about 8.3, 2D about 15, 3D about 19, Schrödinger about 58. Wall-clock only, four seeds, Apple M4 Max GPU. Classical solvers are used only as error references. Sec. 5.5 and Table 8 disagree on the Burgers figure.
-- **Use it if:** we need an example of a parametric PINN amortizing against retraining PINNs. It does not compare with a classical solver.
-- **Training details (full text, Section 3.4, read 2026-11-17):** tanh network with four hidden layers of 64, Xavier init; Adam at 1e-3 with cosine annealing and gradient-norm clipping at 1.0; a new parameter sample at every step; L-BFGS finish on fixed quadrature with a revert-on-worse safeguard. For parameters that change the PDE operator, FiLM conditioning gave about ten times lower relative L2 error than plain input concatenation. Contingency idea for our pipeline only (preprint).
 
 ### Nooraiepour, Both, Kadeethum, Sadeghnejad (2026)
 
 - **Citation:** Partial Differential Equations in the Age of Machine Learning: A Critical Synthesis of Classical, Machine Learning, and Hybrid Methods. arXiv:2603.07655.
 - **Checked claim (abstract):** Conceptual review contrasting classical and ML PDE methods, with an error budget and hybrid design principles. No measurements.
-- **Use it if:** the introduction needs a recent overview. Prefer the peer-reviewed reviews already in the shortlist (Cuomo et al. 2022, Karniadakis et al. 2021).
+- **Use it if:** the introduction needs a recent overview. Prefer the peer-reviewed reviews that have full notes (Cuomo et al. 2022, Karniadakis et al. 2021).
 
 ### Chatain, Rizvi-Martel, Rabusseau, Oberman (2025)
 
 - **Citation:** Numerical PDE solvers outperform neural PDE solvers. arXiv:2507.21269v1. No published version found on 2026-11-17 (gap analysis, Section 2).
 - **Checked claim (abstract, 2026-11-12):** DeepFDM, a differentiable finite-difference model, reaches one to two orders of magnitude lower error than tested neural solvers with 10 to 20 times fewer training epochs.
-- **Use it if:** the discussion mentions learned solvers built on classical stencils. Moved here from shortlist Tier A on 2026-11-17: it is an unrefereed preprint about a method we do not use, and no project document cited it. Its note was removed; the PDF hash was df5693b2aa200d0dc39349bca8d0a779772d79fc6d9d3b45c2b380c7cab97ab4.
+- **Use it if:** the discussion mentions learned solvers built on classical stencils. Moved here on 2026-11-17: it is an unrefereed preprint about a method we do not use, and no project document cited it. Its note was removed; the PDF hash was df5693b2aa200d0dc39349bca8d0a779772d79fc6d9d3b45c2b380c7cab97ab4.
 
 ## Not kept
 

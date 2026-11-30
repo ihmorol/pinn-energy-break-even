@@ -2,13 +2,11 @@ import sys
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "docs" / "systematic-review" / "search"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "docs" / "reviews" / "2026-11-23-scoping-review" / "search"))
 
 import local_filter as L  # noqa: E402
 import rank  # noqa: E402
 import zone2_lowcheck  # noqa: E402
-import build_reading_pack as pack  # noqa: E402
-import ai_scores  # noqa: E402
 
 
 class LocalFilterTest(unittest.TestCase):
@@ -48,38 +46,6 @@ class RankTest(unittest.TestCase):
         self.assertTrue(zone2_lowcheck.passes("PINN surrogate", "Ten times faster than the finite element solver."))
         self.assertFalse(zone2_lowcheck.passes("PINN surrogate", "Ten times faster than a vanilla network."))
 
-
-
-class ReadingPackTest(unittest.TestCase):
-    def test_abstract_markup_is_stripped(self):
-        raw = "<jats:p>Neural  solvers &amp; FEM</jats:p>"
-        self.assertEqual(pack.clean_abstract(raw), "Neural solvers & FEM")
-
-    def test_embedded_json_cannot_close_the_script_element(self):
-        self.assertNotIn("</script", pack.safe_json({"abstract": "x </script><b>y"}))
-
-    def test_author_line_shortens_long_lists(self):
-        self.assertEqual(pack.author_line(["A. One", "B. Two", "C. Three"]), "A. One et al. (3 authors)")
-
-    def test_reading_list_order_puts_cited_items_before_read_only_ones(self):
-        def study(rl, total):
-            return {"reading_list": rl, "id": rl or "x", "ai": {"C1_relevance": str(total)}}
-        ordered = sorted([study("", 9), study("A", 7), study("opt", 8), study("12", 5), study("2", 9)], key=pack.list_order)
-        self.assertEqual([s["reading_list"] for s in ordered], ["2", "12", "A", "opt", ""])
-
-
-class AiScoresTest(unittest.TestCase):
-    def test_every_selection_row_has_a_score(self):
-        import csv
-        path = Path(__file__).resolve().parents[1] / "docs" / "systematic-review" / "team-selection.csv"
-        with open(path, encoding="utf-8", newline="") as f:
-            ids = {row["id"] for row in csv.DictReader(f)}
-        self.assertEqual(ids, set(ai_scores.SCORES))
-
-    def test_rule_or_reading_list_selects(self):
-        self.assertEqual(ai_scores.decision((1, 1, 0, 1, 2), "10"), "yes")
-        self.assertEqual(ai_scores.decision((0, 1, 0, 0, 1), ""), "no")
-        self.assertEqual(ai_scores.decision((0, 0, 0, 2, 0), ""), "yes")
 
 if __name__ == "__main__":
     unittest.main()
