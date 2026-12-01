@@ -2,6 +2,7 @@
 
 import hashlib
 import itertools
+import json
 
 import numpy as np
 from scipy.stats import qmc
@@ -112,3 +113,13 @@ def output_grid(cfg, problem):
         for n, length in zip(cfg["grid_out"]["n_xyz"], problem["size_m"], strict=True)
     ]
     return np.stack(np.meshgrid(*axes, indexing="ij"), axis=-1).reshape(-1, 3)
+
+
+def record_hashes(cfg):
+    """SHA-256 of the problem table, of both parameter sets, and of G, for the run record of every script."""
+    sets = parameter_sets(cfg)
+    return {
+        "problem_sha256": hashlib.sha256(json.dumps(cfg["problem"], sort_keys=True).encode()).hexdigest(),
+        "parameter_set_sha256": hashlib.sha256((sets["val_sha256"] + sets["heldout_sha256"]).encode()).hexdigest(),
+        "output_grid_sha256": _sha256(output_grid(cfg, load_problem(cfg))),
+    }
