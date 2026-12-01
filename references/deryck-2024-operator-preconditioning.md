@@ -4,37 +4,37 @@
 
 - Title: An operator preconditioning perspective on training in physics-informed machine learning
 - Authors: Tim De Ryck, Florent Bonnet, Siddhartha Mishra, Emmanuel de Bézenac
-- Year and publication or preprint version: 2024, "Published as a conference paper at ICLR 2024" (PDF header); preprint arXiv:2310.05801v2 (3 May 2024). Crossref title search on 2026-11-30 returned no record for this paper (ICLR is not indexed there); venue taken from the PDF.
+- Year and publication or preprint version: 2024, "Published as a conference paper at ICLR 2024" (PDF header). Preprint arXiv:2310.05801v2 (3 May 2024). A Crossref title search on 2026-11-30 found no record for this paper (Crossref does not index ICLR), so the venue is taken from the PDF.
 - DOI or source URL: https://arxiv.org/abs/2310.05801 (no DOI found)
 - Date checked: 2026-11-30
-- Reader: Claude Code AI agent, full-text read; not yet independently read by a human member
-- Access: full text, 29 pages; main text and supplement C (experiments) read; proofs in supplement A and B skimmed, not checked
+- Reader: Claude Code AI agent read the full text. No team member has read it yet.
+- Access: full text, 29 pages. We read the main text and supplement C (experiments). We skimmed the proofs in supplements A and B but did not check them.
 - Local file: `downloads/deryck-2024-operator-preconditioning/deryck-2024-operator-preconditioning.pdf`, SHA-256 86315edbdf52795f00efa0873febda206cf4118c511ec58a75ca4967bffec102
 
 ## Question and setting
 
-Theory of why gradient descent is slow for physics-informed losses. Under near-linear (NTK-like) training, gradient descent is governed by a matrix A whose condition number equals that of the Hermitian square of the PDE operator composed with the tangent-kernel operator. Experiments: 1D Poisson and Helmholtz, 2D linear advection; mostly linear Fourier-feature models, plus MLPs. Single-instance solves. Loss and mean squared error vs epochs; per-step time in milliseconds. Hardware not stated. No energy, no classical solver.
+The paper explains in theory why gradient descent is slow on physics-informed losses. When training is close to linear (NTK-like), gradient descent is controlled by a matrix A. The condition number of A equals that of the Hermitian square of the PDE operator combined with the tangent-kernel operator. Experiments use 1D Poisson and Helmholtz and 2D linear advection, mostly with linear Fourier-feature models and some MLPs. Each run solves one problem instance. The paper reports loss and mean squared error against epochs, and the time per step in milliseconds. It does not state the hardware. There is no energy and no classical solver.
 
 ## Claims we may use
 
-- Abstract: training difficulty "is closely related to the conditioning of a specific differential operator"; if ill-conditioned, "it results in slow or infeasible training".
-- Theorem 2.3: with step size c/lambda_max(A), the number of gradient descent steps to reach error epsilon is N(epsilon) = O(kappa(A) ln(1/epsilon)) (Section 2, p. 4).
-- Theorem 2.4: kappa(A) is at least, and under a Gram-matrix condition equal to, the condition number of the Hermitian square operator composed with the kernel operator (p. 4). Example: for D = -Laplacian, the Hermitian square is the bi-Laplacian (p. 4).
-- Poisson with K Fourier features: kappa(A) >= K^4 without preconditioning; with diagonal rescaling 1/k^2 the condition number stays bounded independent of K and close to 1 (Theorem 3.1, p. 6; Figure 1). The unpreconditioned loss decays very slowly while the preconditioned one decays exponentially (Section 3, pp. 5 to 6).
-- Linear advection: kappa grows as beta^2 with advection speed; preconditioned stays constant (Section 3, p. 7; Figure 2). An MLP (5 layers of 50, Adam, learning rate 1e-4, 10,000 epochs) stalls at loss about 1e-2 and fails at beta = 30 pi and 60 pi; the preconditioned Fourier model reaches loss about 1e-10 within 200 epochs (supplement C.2, pp. 24 to 25).
-- Optimal boundary weight lambda* scales as K^2 for the Poisson Fourier model (Section 3, p. 7). Hard boundary conditions lower kappa in an advection example (Section 3, p. 8).
-- (Quasi-)Newton methods act as automatic preconditioners of A for linear models, since the Hessian equals A (Section 3, p. 8; supplement B.4).
-- Per-step cost, ms: preconditioned vs plain SGD, Poisson 1D 14.1 +/- 2.1 vs 8.9 +/- 2.2; Helmholtz 1D 15.9 +/- 3.2 vs 11.2 +/- 2.8; advection 2D 17.2 +/- 1.5 vs 10.9 +/- 0.7, with the preconditioner recomputed each step "for fairness" (Table 1, supplement C, p. 25).
-- For MLPs, the optimal learning rate cannot be computed from A, so they "resort to grid search sweeping wide ranges of learning rates and lambda values" (supplement C, p. 23). Out-of-memory errors prevented computing A for the advection MLP (supplement C.2).
-- Stated limits: linear PDEs only; no universal preconditioner for neural networks; analysis in the lazy-training regime (Section 4, p. 9).
+- Abstract: training difficulty "is closely related to the conditioning of a specific differential operator". If that operator is ill-conditioned, "it results in slow or infeasible training".
+- Theorem 2.3: with step size c/lambda_max(A), the number of gradient descent steps needed to reach error epsilon is N(epsilon) = O(kappa(A) ln(1/epsilon)) (Section 2, p. 4).
+- Theorem 2.4: kappa(A) is at least the condition number of the Hermitian square operator combined with the kernel operator, and equals it under a Gram-matrix condition (p. 4). For example, for D = -Laplacian the Hermitian square is the bi-Laplacian (p. 4).
+- Poisson with K Fourier features: kappa(A) >= K^4 without preconditioning. With a diagonal rescaling of 1/k^2, the condition number stays bounded no matter what K is, and stays close to 1 (Theorem 3.1, p. 6; Figure 1). Without preconditioning the loss falls very slowly. With it, the loss falls exponentially (Section 3, pp. 5 to 6).
+- Linear advection: kappa grows as beta^2 with the advection speed, while the preconditioned value stays constant (Section 3, p. 7; Figure 2). An MLP (5 layers of 50, Adam, learning rate 1e-4, 10,000 epochs) gets stuck at a loss of about 1e-2 and fails at beta = 30 pi and 60 pi. The preconditioned Fourier model reaches a loss of about 1e-10 within 200 epochs (supplement C.2, pp. 24 to 25).
+- The best boundary weight lambda* grows as K^2 for the Poisson Fourier model (Section 3, p. 7). In an advection example, hard boundary conditions lower kappa (Section 3, p. 8).
+- For linear models, (quasi-)Newton methods precondition A automatically, because the Hessian equals A (Section 3, p. 8; supplement B.4).
+- Time per step in ms, preconditioned against plain SGD: Poisson 1D 14.1 +/- 2.1 against 8.9 +/- 2.2; Helmholtz 1D 15.9 +/- 3.2 against 11.2 +/- 2.8; advection 2D 17.2 +/- 1.5 against 10.9 +/- 0.7. The preconditioner is recomputed at every step "for fairness" (Table 1, supplement C, p. 25).
+- For MLPs the best learning rate cannot be worked out from A, so the authors "resort to grid search sweeping wide ranges of learning rates and lambda values" (supplement C, p. 23). For the advection MLP, out-of-memory errors stopped them from computing A (supplement C.2).
+- Limits stated by the authors: linear PDEs only, no single preconditioner that works for all neural networks, and the analysis assumes the lazy-training regime (Section 4, p. 9).
 
 ## Relevance to this project
 
-- Cost vs accuracy target: Theorem 2.3 gives the clearest a priori law in this group: iterations scale as kappa times ln(1/epsilon). Our reading: under this model, moving from a 1e-2 to a 1e-3 target adds about ln(10) times kappa steps, so the step from 1e-2 to 1e-3 costs about half again the steps from 1 to 1e-2; ill-conditioning (kappa) dominates the total. This is for a linearized model.
-- Cost vs problem hardness: kappa grows as K^4 with frequency for Poisson and beta^2 with advection speed. Our reading: for steady diffusion, the bi-Laplacian structure suggests kappa grows with resolution and coefficient contrast, which predicts larger S_P. This is a hypothesis.
-- NC3: kappa(A) is a candidate cheap, a priori predictor of training cost. The paper does not check it against measured wall-clock cost or break-even.
-- GC1 to GC3, GC5, NC1, NC2, NC4, NC5: not addressed. Seeds not reported.
+- Cost against accuracy target: Theorem 2.3 is the clearest law in this group of papers that predicts cost before training. The number of iterations grows as kappa times ln(1/epsilon). Our reading: under this model, tightening the target from 1e-2 to 1e-3 adds about ln(10) times kappa steps. That is about half the number of steps it took to go from 1 to 1e-2. Poor conditioning (kappa) sets most of the total. This holds for a linearized model.
+- Cost against problem difficulty: kappa grows as K^4 with frequency for Poisson and as beta^2 with advection speed. Our reading: for steady diffusion, the bi-Laplacian form suggests that kappa grows with resolution and with the contrast in the coefficient, which would predict a larger S_P. This is a hypothesis.
+- NC3 (checked predictor): kappa(A) could be a cheap predictor of training cost that is known before training. The paper does not check it against measured wall-clock cost or against break-even.
+- The paper does not cover GC1 to GC3, GC5, NC1, NC2, NC4 or NC5. Seeds are not reported.
 
 ## Check status and gaps
 
-Full text read. Earlier note facts confirmed. Added: per-step timing table, MLP failure details, K^4 and beta^2 scalings, grid-search remark. Not reported: hardware, seeds, total training time, energy. Proofs not checked.
+We read the full text and confirmed the facts in the earlier note. Added in this version: the table of time per step, the MLP failure details, the K^4 and beta^2 growth, and the grid-search remark. The paper does not report hardware, seeds, total training time or energy. We did not check the proofs.
