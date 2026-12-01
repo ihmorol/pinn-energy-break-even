@@ -1,0 +1,64 @@
+# Error-matching sweep of the W0 classical solver on the validation set (issue #32), run by
+# scripts/sweep_classical.py. [problem], [params] and [grid_out] are copied unchanged from
+# configs/w0-problem.toml (tests/test_configs.py).
+
+[run]
+kind = "sweep"
+
+[measure]
+powercap_root = "/sys/class/powercap"
+zones = ["package-0", "core"]
+# The classical solves run on the CPU only.
+gpu = false
+poll_s = 1.0
+
+[gate]
+targets = [1.0e-2, 1.0e-3]
+# Open decision 5 picks the rule; the worst case is the stricter candidate.
+rule = "worst"
+
+[sweep]
+# Relative to the repository root: set to the references.npz of the W0 reference run before running.
+references = "outputs/RUN-ID-OF-THE-W0-REFERENCE-RUN/references.npz"
+# Heat-layer edges on cell faces on every grid.
+n_cells = [[1, 1, 11], [1, 1, 22], [1, 1, 44]]
+methods = ["lu", "cg_amg", "cg_ilu"]
+amg_reuse = ["fixed", "per_query"]
+# Used by the CG methods only.
+rtol = [1.0e-3, 1.0e-6]
+# package-0 holds the core zone, so it alone covers the CPU; counters are never summed in a script.
+energy_counter = "package-0"
+
+[classical]
+maxiter = 1000
+amg_kind = "smoothed_aggregation"
+amg_cycle = "V"
+ilu_drop_tol = 1.0e-4
+ilu_fill_factor = 10
+threads = 1
+
+[problem]
+workload = "W0"
+size_m = [1.0e-3, 1.0e-3, 0.55e-3]
+layer_z_m = [0.0, 0.55e-3]
+k_w_per_mk = [0.1]
+t_amb_k = 298.15
+# Not published: the W0 pilot (#2) fixes it. 1 K keeps theta equal to the rise in K.
+dt_ref_k = 1.0
+# Rows x0, x1, y0, y1, z0, z1 in m, then q in W/m³: 0.000625 W over 1 mm x 1 mm x 0.05 mm.
+sources = [[0.0, 1.0e-3, 0.0, 1.0e-3, 0.25e-3, 0.30e-3, 1.25e7]]
+
+[params]
+h_min = 333.33
+h_max = 1000.0
+# Not published: W0 pilot settings that #2 may change. n_heldout counts the four box corners,
+# so both sets draw a power of 2 of Sobol points.
+n_val = 8
+n_heldout = 20
+seed_val = 1
+seed_heldout = 2
+
+[grid_out]
+# W0 does not change in x or y, so those axes use the mid-plane. z every 0.01 mm puts
+# grid points on the heat-layer edges.
+n_xyz = [1, 1, 56]

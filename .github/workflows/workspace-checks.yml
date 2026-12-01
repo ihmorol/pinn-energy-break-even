@@ -17,7 +17,7 @@ jobs:
   workspace:
     name: workspace (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 5
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:

@@ -153,10 +153,12 @@ def _grad_max(model):
     return float(torch.cat([p.grad.flatten() for p in model.parameters()]).abs().max())
 
 
-def train(model, sp, cfg_train, seed, val):
+def train(model, sp, cfg_train, seed, val, on_check=None):
     """Adam, then L-BFGS on a fixed Sobol set; leaves the model at its best L-BFGS state by validation error.
 
     val holds h (n, 2) in W/(m² K), rise_k (n, M) reference rises in K on G, and coords_m (M, 3), the points of G.
+    Every history entry holds elapsed_s, the time in s since training started. on_check(entry), if given, is called
+    after each validation check and may add fields to the entry.
     Returns the history, the stop reason, the phase times in s and the best validation error. Raises
     FloatingPointError when the loss is NaN or infinite; the caller records that run as diverged.
     """
@@ -184,6 +186,12 @@ def train(model, sp, cfg_train, seed, val):
             raise FloatingPointError(f"training loss is {loss.item()}")
         return loss
 
+    def log(entry):
+        entry["elapsed_s"] = time.perf_counter() - start
+        history.append(entry)
+        if on_check is not None and "val_error" in entry:
+            on_check(entry)
+
     start, stop = time.perf_counter(), None
     adam = torch.optim.Adam(model.parameters(), lr=cfg["lr"])
     decay = torch.optim.lr_scheduler.LambdaLR(adam, lambda k: cfg["lr_decay_rate"] ** (k / cfg["lr_decay_steps"]))
@@ -197,7 +205,7 @@ def train(model, sp, cfg_train, seed, val):
         entry = {"phase": "adam", "step": step, "loss": loss.item(), "grad_max": _grad_max(model)}
         if step % cfg["val_every"] == 0:
             entry["val_error"] = val_error()
-        history.append(entry)
+        log(entry)
         torch.nn.utils.clip_grad_norm_(model.parameters(), cfg["clip_norm"])
         adam.step()
         decay.step()
@@ -221,7 +229,7 @@ def train(model, sp, cfg_train, seed, val):
         # One extra evaluation per check gives the loss and gradient at the current state for the record.
         entry = {"phase": "lbfgs", "step": state.get("n_iter", 0), "loss": closure().item(),
                  "grad_max": _grad_max(model), "val_error": val_error()}
-        history.append(entry)
+        log(entry)
         if entry["val_error"] < best_error:
             best_error, best_state = entry["val_error"], copy.deepcopy(model.state_dict())
         return entry
