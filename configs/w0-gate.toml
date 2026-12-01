@@ -1,0 +1,78 @@
+# Accuracy gate (issue #34) for one method setting at one target, run by scripts/gate.py.
+# One run writes one record, so each target gets its own run with [gate] target changed.
+# The paths and the settings below are placeholders that the W0 pilot (#2) fills in from its own runs.
+# [problem], [params] and [grid_out] are copied unchanged from configs/w0-problem.toml (tests/test_configs.py).
+
+[run]
+kind = "gate"
+
+[measure]
+# The gate makes no energy claim; its energy is study electricity, so the CPU counters still meter it.
+powercap_root = "/sys/class/powercap"
+zones = ["package-0", "core"]
+gpu = false
+poll_s = 1.0
+
+[gate]
+# "classical" judges [classical]; "pinn" judges the model in [model] with the [pinn] table it was trained with.
+method = "classical"
+target = 1.0e-2
+# "worst" or "quantile"; the rule is open decision 5 of the implementation plan, fixed before the gate runs.
+rule = "worst"
+# Used only by rule = "quantile".
+quantile = 0.95
+threads = 1
+# references.npz from scripts/make_reference.py, relative to the repository root.
+references = "outputs/W0-REFERENCE-RUN-ID/references.npz"
+
+[model]
+# A state_dict written by scripts/train_pinn.py, and its SHA-256 from the training record.
+path = "outputs/W0-TRAINING-RUN-ID/model.pt"
+sha256 = "SHA-256 OF THE MODEL FILE"
+
+[classical]
+# The setting chosen by scripts/sweep_classical.py for this target; copy the chosen candidate here.
+n_cells = [1, 1, 55]
+method = "cg_amg"
+amg_reuse = "per_query"
+amg_kind = "smoothed_aggregation"
+amg_cycle = "V"
+rtol = 1.0e-10
+maxiter = 1000
+
+[pinn]
+# Must equal the [pinn] table of the training config.
+k_ref_w_per_mk = 0.1
+width = 8
+depth = 2
+activation = "Tanh"
+interface = "single"
+sides = "loss"
+dtype = "float64"
+device = "cpu"
+
+[problem]
+workload = "W0"
+size_m = [1.0e-3, 1.0e-3, 0.55e-3]
+layer_z_m = [0.0, 0.55e-3]
+k_w_per_mk = [0.1]
+t_amb_k = 298.15
+# Not published: the W0 pilot (#2) fixes it. 1 K keeps theta equal to the rise in K.
+dt_ref_k = 1.0
+# Rows x0, x1, y0, y1, z0, z1 in m, then q in W/m³: 0.000625 W over 1 mm x 1 mm x 0.05 mm.
+sources = [[0.0, 1.0e-3, 0.0, 1.0e-3, 0.25e-3, 0.30e-3, 1.25e7]]
+
+[params]
+h_min = 333.33
+h_max = 1000.0
+# Not published: W0 pilot settings that #2 may change. n_heldout counts the four box corners,
+# so both sets draw a power of 2 of Sobol points.
+n_val = 8
+n_heldout = 20
+seed_val = 1
+seed_heldout = 2
+
+[grid_out]
+# W0 does not change in x or y, so those axes use the mid-plane. z every 0.01 mm puts
+# grid points on the heat-layer edges.
+n_xyz = [1, 1, 56]

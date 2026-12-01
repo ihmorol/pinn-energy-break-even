@@ -1,0 +1,88 @@
+# Metered query blocks (issue #34) for one method at one target, run by scripts/run_trials.py.
+# The paths, block sizes and settings below are placeholders that the W0 pilot (#2) fills in from its own runs.
+# [problem], [params] and [grid_out] are copied unchanged from configs/w0-problem.toml (tests/test_configs.py).
+
+[run]
+kind = "trial"
+
+[measure]
+powercap_root = "/sys/class/powercap"
+zones = ["package-0", "core"]
+gpu = false
+poll_s = 1.0
+# Length of the idle window read once per run.
+idle_s = 10.0
+
+[trials]
+# "classical", "pinn" or "warm" (PINN at the cell centres as the CG start, then the [classical] setting).
+method = "classical"
+target = 1.0e-2
+threads = 1
+seed = 0
+# K queries per block and R counted blocks; K is sized on the pilot so block energy is well above counter noise.
+queries_per_block = 100
+blocks = 10
+# Each block waits a random time drawn from this range in s.
+gap_s = [1.0, 5.0]
+# Uncounted queries before each block window, in s: 0 on CPU; on a GPU the pilot sets the NVML rise time.
+rise_discard_s = 0.0
+# Counters of the devices the method uses; the rest of the boundary is recorded too.
+active_counters = ["package-0"]
+# Gate V: every observed order of these verify_classical.py cases must be at least min_order.
+min_order = 1.9
+verify_cases = ["manufactured_one_layer", "manufactured_layered", "w0_edges_on_faces"]
+# Records relative to the repository root: the verification run and a passing gate run of this setting and target.
+verify_record = "experiments/records/W0-VERIFY-RUN-ID.json"
+gate_record = "experiments/records/W0-GATE-RUN-ID.json"
+
+[model]
+# Used by "pinn" and "warm": a state_dict written by scripts/train_pinn.py, and its SHA-256 from the training record.
+path = "outputs/W0-TRAINING-RUN-ID/model.pt"
+sha256 = "SHA-256 OF THE MODEL FILE"
+
+[classical]
+# Used by "classical" and "warm": the setting that passed the gate at this target.
+n_cells = [1, 1, 55]
+method = "cg_amg"
+amg_reuse = "per_query"
+amg_kind = "smoothed_aggregation"
+amg_cycle = "V"
+rtol = 1.0e-10
+maxiter = 1000
+
+[pinn]
+# Used by "pinn" and "warm": the [pinn] table the model was trained with; device sets the placement.
+k_ref_w_per_mk = 0.1
+width = 8
+depth = 2
+activation = "Tanh"
+interface = "single"
+sides = "loss"
+dtype = "float64"
+device = "cpu"
+
+[problem]
+workload = "W0"
+size_m = [1.0e-3, 1.0e-3, 0.55e-3]
+layer_z_m = [0.0, 0.55e-3]
+k_w_per_mk = [0.1]
+t_amb_k = 298.15
+# Not published: the W0 pilot (#2) fixes it. 1 K keeps theta equal to the rise in K.
+dt_ref_k = 1.0
+# Rows x0, x1, y0, y1, z0, z1 in m, then q in W/m³: 0.000625 W over 1 mm x 1 mm x 0.05 mm.
+sources = [[0.0, 1.0e-3, 0.0, 1.0e-3, 0.25e-3, 0.30e-3, 1.25e7]]
+
+[params]
+h_min = 333.33
+h_max = 1000.0
+# Not published: W0 pilot settings that #2 may change. n_heldout counts the four box corners,
+# so both sets draw a power of 2 of Sobol points.
+n_val = 8
+n_heldout = 20
+seed_val = 1
+seed_heldout = 2
+
+[grid_out]
+# W0 does not change in x or y, so those axes use the mid-plane. z every 0.01 mm puts
+# grid points on the heat-layer edges.
+n_xyz = [1, 1, 56]
