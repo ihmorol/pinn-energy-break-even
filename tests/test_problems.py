@@ -248,5 +248,23 @@ class OutputGridTest(unittest.TestCase):
         np.testing.assert_array_equal(grid[:, :2], 0.5e-3)
 
 
+class RecordHashesTest(unittest.TestCase):
+    def test_each_hash_changes_only_with_its_own_table(self):
+        cfg = tomllib.loads((ROOT / "configs" / "w0-problem.toml").read_text(encoding="utf-8"))
+        base = problems.record_hashes(cfg)
+        self.assertEqual(base, problems.record_hashes(copy.deepcopy(cfg)))
+        changes = {
+            "problem_sha256": ("problem", "t_amb_k", 300.0),
+            "parameter_set_sha256": ("params", "seed_heldout", 3),
+            "output_grid_sha256": ("grid_out", "n_xyz", [1, 1, 12]),
+        }
+        for key, (table, name, value) in changes.items():
+            with self.subTest(changed=key):
+                changed = copy.deepcopy(cfg)
+                changed[table][name] = value
+                new = problems.record_hashes(changed)
+                self.assertEqual({k for k in base if base[k] != new[k]}, {key})
+
+
 if __name__ == "__main__":
     unittest.main()

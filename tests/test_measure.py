@@ -336,6 +336,8 @@ class ThreadsTest(unittest.TestCase):
             "from pinn_energy_break_even import measure\n"
             "measure.fix_threads(2)\n"
             "import torch\n"
+            # Torch does not always take its thread count from the variables, so scripts call fix_threads again.
+            "measure.fix_threads(2)\n"
             "with measure.recorded_run(sys.argv[1], 'threads', sys.argv[2]):\n"
             "    pass\n"
             "before = torch.get_num_threads()\n"
