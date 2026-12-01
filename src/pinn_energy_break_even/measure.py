@@ -1,0 +1,333 @@
+"""Time and energy windows from the CPU and GPU counters, and the run folder, record and ledger rows.
+
+NumPy, SciPy and torch are not imported here, so scripts can call fix_threads before they load them.
+"""
+
+import contextlib
+import csv
+import datetime
+import hashlib
+import json
+import math
+import os
+import platform
+import re
+import subprocess
+import sys
+import threading
+import time
+import tomllib
+import traceback
+from importlib.metadata import version
+from pathlib import Path
+
+RUN_ID = re.compile(r"^\d{8}T\d{6}Z-[a-z0-9-]+$")
+THREAD_VARS = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")
+# Repository layout under the root that every script passes in (plan Sec. 2.4).
+TEMPLATE = Path("experiments", "run-template.json")
+LEDGER = Path("experiments", "study-energy.csv")
+RECORDS = Path("experiments", "records")
+OUTPUTS = Path("outputs")
+
+
+def fix_threads(n):
+    """Set n threads for OpenMP, OpenBLAS and MKL, and for torch if it is already imported."""
+    for name in THREAD_VARS:
+        os.environ[name] = str(n)
+    torch = sys.modules.get("torch")
+    if torch is not None:
+        torch.set_num_threads(n)
+
+
+def _threads():
+    torch = sys.modules.get("torch")
+    threads = {name: int(os.environ[name]) if name in os.environ else None for name in THREAD_VARS}
+    threads["torch"] = torch.get_num_threads() if torch is not None else None
+    return threads
+
+
+def _read_int(name, path):
+    try:
+        return int(path.read_text(encoding="ascii"))
+    except (OSError, ValueError) as error:
+        raise RuntimeError(f"counter {name}: cannot read {path}: {error}") from error
+
+
+def _read_uj(name, zone):
+    value = _read_int(name, zone["energy_uj"])
+    if not 0 <= value <= zone["range_uj"]:
+        raise ValueError(f"counter {name}: {value} uJ is outside 0 to {zone['range_uj']}")
+    return value
+
+
+def _open_gpu(index):
+    import pynvml
+
+    pynvml.nvmlInit()
+    try:
+        return pynvml, pynvml.nvmlDeviceGetHandleByIndex(index)
+    except BaseException:
+        pynvml.nvmlShutdown()
+        raise
+
+
+def _sync_gpu():
+    torch = sys.modules.get("torch")
+    if torch is not None and torch.cuda.is_initialized():
+        torch.cuda.synchronize()
+
+
+def counters(cfg):
+    """Find the powercap zones named in cfg["measure"] and the GPU, check that each reads, and return them."""
+    m = cfg["measure"]
+    if not (math.isfinite(m["poll_s"]) and m["poll_s"] > 0):
+        raise ValueError(f"poll_s must be positive and finite, got {m['poll_s']}")
+    kind = cfg["run"]["kind"]
+    if not m["zones"] and not m["gpu"] and kind not in m["no_energy_claim_kinds"]:
+        raise ValueError(f"run kind {kind} makes energy claims, so its boundary cannot be empty")
+    zones = {}
+    for name in m["zones"]:
+        names = Path(m["powercap_root"]).glob("*/name")
+        found = [p.parent for p in names if p.read_text(encoding="ascii").strip() == name]
+        if len(found) != 1:
+            raise ValueError(f"powercap zone {name} found {len(found)} times under {m['powercap_root']}")
+        zone = found[0]
+        zones[name] = {"energy_uj": zone / "energy_uj", "range_uj": _read_int(name, zone / "max_energy_range_uj")}
+        _read_uj(name, zones[name])
+    gpu = None
+    if m["gpu"]:
+        name = f"gpu-{m['gpu_index']}"
+        try:
+            nvml, handle = _open_gpu(m["gpu_index"])
+            try:
+                nvml.nvmlDeviceGetTotalEnergyConsumption(handle)
+                gpu = {
+                    "name": name,
+                    "index": m["gpu_index"],
+                    "model": nvml.nvmlDeviceGetName(handle),
+                    "driver": nvml.nvmlSystemGetDriverVersion(),
+                    "power_limit_w": nvml.nvmlDeviceGetPowerManagementLimit(handle) / 1e3,
+                }
+            finally:
+                nvml.nvmlShutdown()
+        except Exception as error:
+            raise RuntimeError(f"counter {name}: {error}") from error
+    return {"zones": zones, "gpu": gpu, "poll_s": m["poll_s"]}
+
+
+class Meter:
+    """One timed window over the counters c: elapsed_s in s and energy_j in J per counter."""
+
+    def __init__(self, c):
+        self.c = c
+        self.elapsed_s = self.energy_j = self.source_kind = None
+
+    def __enter__(self):
+        self._lock = threading.Lock()
+        self._stop = threading.Event()
+        self._error = None
+        self._nvml = None
+        if self.c["gpu"]:
+            self._nvml, self._handle = _open_gpu(self.c["gpu"]["index"])
+        try:
+            _sync_gpu()
+            self._start_s = time.perf_counter()
+            self._last_uj = {name: _read_uj(name, zone) for name, zone in self.c["zones"].items()}
+            self._total_uj = dict.fromkeys(self._last_uj, 0)
+            if self._nvml:
+                self._start_mj = self._nvml.nvmlDeviceGetTotalEnergyConsumption(self._handle)
+        except BaseException:
+            if self._nvml:
+                self._nvml.nvmlShutdown()
+            raise
+        # RAPL counters wrap; polling more often than the wrap period counts every wrap.
+        self._thread = threading.Thread(target=self._poll, daemon=True)
+        self._thread.start()
+        return self
+
+    def __exit__(self, *exc_info):
+        try:
+            _sync_gpu()
+            end_s = time.perf_counter()
+            energy_j = self.read()
+        finally:
+            self._stop.set()
+            self._thread.join()
+            if self._nvml:
+                self._nvml.nvmlShutdown()
+        if self._error is not None:
+            raise self._error
+        self.elapsed_s = end_s - self._start_s
+        self.energy_j = energy_j or None
+        self.source_kind = "counter" if energy_j else "unavailable"
+
+    def read(self):
+        """Energy in J per counter from the start of the window until now."""
+        with self._lock:
+            for name, zone in self.c["zones"].items():
+                value = _read_uj(name, zone)
+                last = self._last_uj[name]
+                self._total_uj[name] += value - last if value >= last else zone["range_uj"] - last + value
+                self._last_uj[name] = value
+            energy_j = {name: uj / 1e6 for name, uj in self._total_uj.items()}
+        if self._nvml:
+            mj = self._nvml.nvmlDeviceGetTotalEnergyConsumption(self._handle) - self._start_mj
+            if mj < 0:
+                raise ValueError(f"counter {self.c['gpu']['name']} went back by {-mj} mJ")
+            energy_j[self.c["gpu"]["name"]] = mj / 1e3
+        return energy_j
+
+    def _poll(self):
+        try:
+            while not self._stop.wait(self.c["poll_s"]):
+                self.read()
+        except Exception as error:
+            self._error = error
+
+    def result(self):
+        """Record fields of the closed window: energy_j (J per counter), elapsed_s (s), source_kind."""
+        return {"energy_j": self.energy_j, "elapsed_s": self.elapsed_s, "source_kind": self.source_kind}
+
+
+def idle_power(c, seconds):
+    """Mean power in W per counter over an idle window of the given seconds."""
+    with Meter(c) as m:
+        time.sleep(seconds)
+    return {name: energy / m.elapsed_s for name, energy in m.energy_j.items()}
+
+
+def _git(*args):
+    folder = str(Path(__file__).parent)
+    return subprocess.run(
+        ["git", "--no-optional-locks", "-C", folder, *args], check=True, capture_output=True, text=True
+    ).stdout.strip()
+
+
+def _utc_now():
+    return datetime.datetime.now(datetime.timezone.utc)
+
+
+def start_run(config_path, tag, root):
+    """Parse the config, fill a record from the template and make outputs/<run-id>/ under root.
+
+    Returns (cfg, cfg_sha256, run_dir, record). The run folder is made last and never reused.
+    """
+    root = Path(root)
+    data = Path(config_path).read_bytes()
+    cfg = tomllib.loads(data.decode("utf-8"))
+    started = _utc_now()
+    run_id = f"{started:%Y%m%dT%H%M%SZ}-{tag}"
+    if not RUN_ID.fullmatch(run_id):
+        raise ValueError(f"tag {tag!r} must use only a-z, 0-9 and -")
+    record = json.loads((root / TEMPLATE).read_text(encoding="utf-8"))
+    record.update(
+        is_template=False,
+        run_id=run_id,
+        status="running",
+        started_at_utc=f"{started:%Y-%m-%dT%H:%M:%SZ}",
+        git_commit=_git("rev-parse", "HEAD"),
+        working_tree_dirty=bool(_git("status", "--porcelain")),
+        config_path=Path(config_path).resolve().relative_to(root.resolve()).as_posix(),
+        config_sha256=hashlib.sha256(data).hexdigest(),
+        run_kind=cfg["run"]["kind"],
+    )
+    record["environment"].update(
+        python=platform.python_version(),
+        os=platform.platform(),
+        pytorch=version("torch"),
+        scipy=version("scipy"),
+        numpy=version("numpy"),
+        pyamg=version("pyamg"),
+        nvidia_ml_py=version("nvidia-ml-py"),
+        threads=_threads(),
+    )
+    run_dir = root / OUTPUTS / run_id
+    run_dir.mkdir(parents=True, exist_ok=False)
+    return cfg, record["config_sha256"], run_dir, record
+
+
+def _check_keys(template, record, where):
+    if isinstance(template, dict) and template:
+        if not isinstance(record, dict) or record.keys() != template.keys():
+            raise ValueError(f"{where}: keys differ from {TEMPLATE.as_posix()}")
+        for key, value in template.items():
+            _check_keys(value, record[key], f"{where}.{key}")
+
+
+def finish_run(record, status, root):
+    """Write experiments/records/<run-id>.json under root and add one ledger row per counter of the run window."""
+    root = Path(root)
+    if status not in ("completed", "failed", "stopped"):
+        raise ValueError(f"unknown status {status}")
+    record.update(status=status, ended_at_utc=f"{_utc_now():%Y-%m-%dT%H:%M:%SZ}")
+    _check_keys(json.loads((root / TEMPLATE).read_text(encoding="utf-8")), record, "record")
+    run_id = record["run_id"]
+    window = record["measurement"]["run"]
+    if window["source_kind"] == "counter":
+        kind, readings = "counter", window["energy_j"].items()
+        notes = "rows of one overlap_group share one window; zones can nest, for example core inside package-0"
+    else:
+        kind, readings, notes = "unavailable", [("", "")], window["notes"]
+    rows = [
+        {
+            "entry_id": f"{run_id}-{i}",
+            "run_id": run_id,
+            "started_at_utc": record["started_at_utc"],
+            "ended_at_utc": record["ended_at_utc"],
+            "activity": f"{record['run_kind']} run",
+            "energy_j": energy,
+            "source_kind": kind,
+            "measurement_boundary": name,
+            "overlap_group": run_id,
+            "record_path": (RECORDS / f"{run_id}.json").as_posix(),
+            "notes": notes,
+        }
+        for i, (name, energy) in enumerate(readings, start=1)
+    ]
+    record["study_energy_entry_ids"] = [row["entry_id"] for row in rows]
+    text = json.dumps(record, indent=2, allow_nan=False) + "\n"
+    with (root / LEDGER).open(encoding="utf-8", newline="") as file:
+        reader = csv.DictReader(file)
+        used = {row["entry_id"] for row in reader}
+        header = reader.fieldnames
+    if set(header) != set(rows[0]):
+        raise ValueError(f"{LEDGER.as_posix()} header {header} does not match the ledger columns")
+    if used & set(record["study_energy_entry_ids"]):
+        raise ValueError(f"ledger already has entries for run {run_id}")
+    (root / RECORDS).mkdir(parents=True, exist_ok=True)
+    with (root / RECORDS / f"{run_id}.json").open("x", encoding="utf-8", newline="") as file:
+        file.write(text)
+    with (root / LEDGER).open("a", encoding="utf-8", newline="") as file:
+        csv.DictWriter(file, header, lineterminator="\n").writerows(rows)
+
+
+@contextlib.contextmanager
+def recorded_run(config_path, tag, root):
+    """Run the body as one metered run and write its record and ledger rows as completed, failed or stopped."""
+    cfg, cfg_sha256, run_dir, record = start_run(config_path, tag, root)
+    status = "completed"
+    meter = None
+    try:
+        c = counters(cfg)
+        record["measurement"]["boundary"] = [*c["zones"], *([c["gpu"]["name"]] if c["gpu"] else [])]
+        record["measurement"]["sampling_interval_s"] = c["poll_s"]
+        if c["gpu"]:
+            record["environment"].update(
+                gpu=c["gpu"]["model"], gpu_driver=c["gpu"]["driver"], gpu_power_limit_w=c["gpu"]["power_limit_w"]
+            )
+        meter = Meter(c)
+        with meter:
+            yield cfg, cfg_sha256, run_dir, record
+    except BaseException as error:
+        status = "stopped" if isinstance(error, KeyboardInterrupt) else "failed"
+        record["failure_or_stop_reason"] = traceback.format_exception_only(error)[-1].strip()
+        raise
+    finally:
+        window = record["measurement"]["run"]
+        if meter is not None and meter.elapsed_s is not None:
+            window.update(meter.result())
+            if window["source_kind"] == "unavailable":
+                window["notes"] = f"run kind {record['run_kind']} makes no energy claim and has no counters"
+        else:
+            window.update(source_kind="unavailable", notes=f"not measured: {record['failure_or_stop_reason']}")
+        finish_run(record, status, root)

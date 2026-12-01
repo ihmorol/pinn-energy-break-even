@@ -1,0 +1,60 @@
+# Verification of the finite-difference solver (issue #18), run by scripts/verify_classical.py:
+# observed order on refined grids for the manufactured cases and against the exact W0 solution.
+# [problem], [params] and [grid_out] are copied unchanged from configs/w0-problem.toml (tests/test_configs.py).
+
+[run]
+kind = "verification"
+
+[measure]
+# Verification makes no energy claim, so the boundary is empty.
+zones = []
+gpu = false
+poll_s = 1.0
+no_energy_claim_kinds = ["verification", "analysis"]
+
+[classical]
+# A direct solve keeps solver error out of the observed order.
+method = "lu"
+# Used only by the CG methods.
+rtol = 1.0e-10
+maxiter = 1000
+threads = 1
+
+[verify]
+# (h_top, h_bot) in W/(m² K): two corners of the [params] box, so the two faces differ.
+h_w_per_m2k = [333.33, 1000.0]
+# Manufactured case on the W0 chip (one layer).
+n_cells_one_layer = [[4, 4, 4], [8, 8, 8], [16, 16, 16]]
+# Manufactured case with layer jumps: the W1-like test fixture layers, not the W1 protocol (open in #3).
+layered_z_m = [0.0, 0.10e-3, 0.15e-3, 0.55e-3]
+layered_k_w_per_mk = [20.0, 1.0, 3.0]
+n_cells_layered = [[4, 4, 11], [8, 8, 22], [16, 16, 44]]
+# W0 against w0_exact on G: 0.05 mm cells put the heat-layer edges on faces; the second sequence puts them inside cells.
+n_cells_w0 = [[1, 1, 11], [1, 1, 22], [1, 1, 44], [1, 1, 88]]
+n_cells_w0_edges_inside = [[1, 1, 8], [1, 1, 16], [1, 1, 32], [1, 1, 64]]
+
+[problem]
+workload = "W0"
+size_m = [1.0e-3, 1.0e-3, 0.55e-3]
+layer_z_m = [0.0, 0.55e-3]
+k_w_per_mk = [0.1]
+t_amb_k = 298.15
+# Not published: the W0 pilot (#2) fixes it. 1 K keeps theta equal to the rise in K.
+dt_ref_k = 1.0
+# Rows x0, x1, y0, y1, z0, z1 in m, then q in W/m³: 0.000625 W over 1 mm x 1 mm x 0.05 mm.
+sources = [[0.0, 1.0e-3, 0.0, 1.0e-3, 0.25e-3, 0.30e-3, 1.25e7]]
+
+[params]
+h_min = 333.33
+h_max = 1000.0
+# Not published: W0 pilot settings that #2 may change. n_heldout counts the four box corners,
+# so both sets draw a power of 2 of Sobol points.
+n_val = 8
+n_heldout = 20
+seed_val = 1
+seed_heldout = 2
+
+[grid_out]
+# W0 does not change in x or y, so those axes use the mid-plane. z every 0.01 mm puts
+# grid points on the heat-layer edges.
+n_xyz = [1, 1, 56]

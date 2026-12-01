@@ -1,0 +1,30 @@
+# Test fixture only, not the W0 pilot recipe (#2). Tiny PINN and training settings so the tests
+# run in seconds on CPU. Read together with configs/w0-problem.toml.
+
+[pinn]
+# The W0 conductivity, so kappa = 1 (docs/model-equations.md Sec. 4.1).
+k_ref_w_per_mk = 0.1
+width = 8
+depth = 2
+activation = "Tanh"
+interface = "single"
+sides = "loss"
+dtype = "float64"
+device = "cpu"
+
+[train]
+adam_steps = 20
+lr = 1.0e-3
+lr_decay_rate = 0.9
+lr_decay_steps = 10
+clip_norm = 10.0
+points = { interior = 32, top = 8, bottom = 8 }
+lbfgs_points = { interior = 64, top = 16, bottom = 16 }
+lbfgs_max_iter = 10
+lbfgs_max_eval = 25
+lbfgs_history = 10
+tolerance_grad = 1.0e-12
+tolerance_change = 1.0e-14
+weights = { pde = 1.0, top = 1.0, bottom = 1.0 }
+val_every = 5
+budget_s = 60.0

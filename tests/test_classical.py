@@ -1,0 +1,229 @@
+"""Tests for classical.py on the W0 config and the three-layer W1-like fixture."""
+
+import itertools
+import tomllib
+import unittest
+from pathlib import Path
+from unittest import mock
+
+import numpy as np
+from scipy.sparse.linalg import cg, spilu
+
+from pinn_energy_break_even import classical, evaluate, problems
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def read(path):
+    return tomllib.loads(path.read_text(encoding="utf-8"))
+
+
+W0_CFG = read(ROOT / "configs" / "w0-problem.toml")
+W1_CFG = read(ROOT / "tests" / "fixtures" / "w1-like.toml")
+W0 = problems.load_problem(W0_CFG)
+W1 = problems.load_problem(W1_CFG)
+# Test settings for the CG methods; the sweep (#32) chooses the real ones.
+CLASSICAL = {"amg_kind": "smoothed_aggregation", "amg_cycle": "V", "ilu_drop_tol": 1e-4, "ilu_fill_factor": 10}
+RTOL, MAXITER = 1e-8, 500
+H = (333.33, 1000.0)
+
+
+def total_power_w(problem):
+    s = problem["sources"]
+    return float(np.sum(s[:, 6] * np.prod(s[:, 1:6:2] - s[:, 0:6:2], axis=1)))
+
+
+def orders(errors):
+    """Observed order between grids refined by 2."""
+    errors = np.array(errors)
+    return np.log(errors[:-1] / errors[1:]) / np.log(2)
+
+
+def lu(problem, n, h):
+    grid = classical.make_grid(problem, n)
+    parts = classical.assemble_parts(problem, grid)
+    return grid, parts, classical.system(parts, h)
+
+
+def direct_matrix(problem, grid, h):
+    """Dense matrix built cell by cell from the flux between neighbours, without assemble_parts."""
+    widths = [np.diff(e) for e in grid["edges"]]
+    n = [len(w) for w in widths]
+    k = problems.conductivity(grid["centres"][2], problem)
+    a = np.zeros((np.prod(n), np.prod(n)))
+    for i, j, l in itertools.product(*map(range, n)):
+        row = (i * n[1] + j) * n[2] + l
+        cell = (i, j, l)
+        for axis, step in itertools.product(range(3), (-1, 1)):
+            other = list(cell)
+            other[axis] += step
+            area = np.prod([widths[other_axis][cell[other_axis]] for other_axis in range(3) if other_axis != axis])
+            if 0 <= other[axis] < n[axis]:
+                resistance = sum(widths[axis][c[axis]] / (2 * k[c[2]]) for c in (cell, other))
+                a[row, row] += area / resistance
+                a[row, (other[0] * n[1] + other[1]) * n[2] + other[2]] -= area / resistance
+            elif axis == 2:
+                h_face = h[0] if step == 1 else h[1]
+                a[row, row] += area / (widths[2][l] / (2 * k[l]) + 1 / h_face)
+    return a
+
+
+class GridTest(unittest.TestCase):
+    def test_interfaces_on_faces_and_off_faces(self):
+        grid = classical.make_grid(W1, (2, 3, 22))
+        for z in W1["layer_z_m"]:
+            self.assertIn(z, grid["edges"][2])
+        self.assertEqual([len(c) for c in grid["centres"]], [2, 3, 22])
+        with self.assertRaisesRegex(ValueError, "inside a cell"):
+            classical.make_grid(W1, (2, 2, 10))
+
+
+class ManufacturedTest(unittest.TestCase):
+    def errors(self, problem, sequence):
+        found = []
+        for n in sequence:
+            grid, parts, a = lu(problem, n, H)
+            b, theta = classical.manufactured(problem, grid, H)
+            x, _ = classical.solve(a, b, "lu", None, RTOL, MAXITER)
+            found.append(evaluate.rel_l2(x, theta))
+        return found
+
+    def test_one_layer_is_second_order(self):
+        found = orders(self.errors(W0, [(4, 4, 4), (8, 8, 8), (16, 16, 16)]))
+        self.assertTrue(np.all(found >= 1.9), found)
+
+    def test_layer_jump_and_robin_faces_are_second_order(self):
+        found = orders(self.errors(W1, [(2, 2, 11), (4, 4, 22), (8, 8, 44)]))
+        self.assertTrue(np.all(found >= 1.9), found)
+
+
+class W0Test(unittest.TestCase):
+    def test_heat_layer_edges_on_faces_is_second_order(self):
+        G = problems.output_grid(W0_CFG, W0)
+        found = []
+        for n_z in (11, 22, 44):
+            grid, parts, a = lu(W0, (1, 1, n_z), H)
+            x, _ = classical.solve(a, parts["b"], "lu", None, RTOL, MAXITER)
+            found.append(evaluate.rel_l2(classical.on_grid(x, grid, G), problems.w0_exact(G[:, 2], H, W0)))
+        self.assertTrue(np.all(orders(found) >= 1.9), orders(found))
+
+    def test_heat_layer_edges_inside_cells_keep_total_power(self):
+        for n_z in (8, 16, 32):
+            grid = classical.make_grid(W0, (1, 1, n_z))
+            edges_z = grid["edges"][2]
+            self.assertFalse(np.any(np.isin(W0["sources"][0, 4:6], edges_z)))
+            b = classical.assemble_parts(W0, grid)["b"]
+            # A sum of n_z products: a few rounding steps per term.
+            self.assertAlmostEqual(b.sum() / total_power_w(W0), 1.0, delta=1e-13)
+
+
+class MatrixTest(unittest.TestCase):
+    def test_system_equals_direct_assembly_for_five_random_h(self):
+        grid = classical.make_grid(W1, (3, 2, 11))
+        parts = classical.assemble_parts(W1, grid)
+        rng = np.random.default_rng(18)
+        for h in rng.uniform(*W1["h_box"][0], size=(5, 2)):
+            a = classical.system(parts, h).toarray()
+            # Both sum the same few terms per entry in a different order: a few rounding steps.
+            self.assertLessEqual(np.abs(a - direct_matrix(W1, grid, h)).max(), 1e-12 * np.linalg.norm(a))
+
+    def test_matrix_is_symmetric_positive_definite(self):
+        a = lu(W1, (3, 3, 11), H)[2].toarray()
+        # Each entry and its transpose come from the same conductance, so they agree to rounding.
+        self.assertLessEqual(np.linalg.norm(a - a.T), 1e-14 * np.linalg.norm(a))
+        np.linalg.cholesky(a)
+
+    def test_bad_h_raises(self):
+        parts = classical.assemble_parts(W1, classical.make_grid(W1, (2, 2, 11)))
+        for h in ((np.nan, 500.0), (500.0, np.inf), (0.0, 500.0)):
+            with self.assertRaises(ValueError):
+                classical.system(parts, h)
+
+
+class SolverTest(unittest.TestCase):
+    def setUp(self):
+        self.grid, self.parts, self.a = lu(W1, (4, 4, 11), H)
+        self.b = self.parts["b"]
+
+    def run_method(self, method, reuse="fixed", **kwargs):
+        setup = classical.prepare(self.parts, method, {**CLASSICAL, "amg_reuse": reuse})
+        return classical.solve(self.a, self.b, method, setup, RTOL, kwargs.pop("maxiter", MAXITER), **kwargs)
+
+    def test_methods_agree(self):
+        x_lu, iters = self.run_method("lu")
+        self.assertEqual(iters, 0)
+        # Relative error <= condition number times relative residual, and CG stops at residual rtol |b|.
+        tolerance = np.linalg.cond(self.a.toarray()) * RTOL
+        for method, reuse in (("cg_amg", "fixed"), ("cg_amg", "per_query"), ("cg_ilu", None)):
+            x, iters = self.run_method(method, reuse)
+            self.assertGreater(iters, 0)
+            self.assertLessEqual(evaluate.rel_l2(x, x_lu), tolerance, (method, reuse))
+
+    def test_spilu_preconditioner_is_not_symmetric(self):
+        ilu = spilu(self.a.tocsc(), drop_tol=CLASSICAL["ilu_drop_tol"], fill_factor=CLASSICAL["ilu_fill_factor"])
+        p = ilu.solve(np.eye(self.a.shape[0]))
+        # Measured, not required: the asymmetry is far above rounding, so CG theory does not cover cg_ilu.
+        self.assertGreater(np.linalg.norm(p - p.T) / np.linalg.norm(p), 1e-6)
+
+    def test_cg_raises_at_its_iteration_cap(self):
+        for method in ("cg_amg", "cg_ilu"):
+            with self.assertRaisesRegex(RuntimeError, r"cap of 1 iterations with residual \d"):
+                self.run_method(method, maxiter=1)
+
+    def test_iteration_count_is_the_callback_count(self):
+        calls = []
+
+        def spy(*args, callback, **kwargs):
+            return cg(*args, callback=lambda xk: (calls.append(1), callback(xk)), **kwargs)
+
+        with mock.patch.object(classical, "cg", spy):
+            _, iters = self.run_method("cg_amg")
+        self.assertEqual(iters, len(calls))
+        self.assertGreater(iters, 0)
+        x_lu, _ = self.run_method("lu")
+        self.assertEqual(self.run_method("cg_amg", x0=x_lu)[1], 0)
+
+    def test_energy_balance(self):
+        x, _ = self.run_method("cg_amg")
+        h = np.array(H)
+        out_w = sum(
+            np.sum(area / (r_half + 1 / h_face) * x[cells])
+            for (cells, area, r_half), h_face in zip(self.parts["robin"], h)
+        )
+        # Rows of A0 sum to zero, so outflow minus power is the sum of residuals, at most sqrt(N) rtol |b|.
+        bound = np.sqrt(len(x)) * RTOL * np.linalg.norm(self.b)
+        self.assertLessEqual(abs(out_w - self.b.sum()), bound)
+        # A sum of cell powers: a few rounding steps per term.
+        self.assertAlmostEqual(self.b.sum() / total_power_w(W1), 1.0, delta=1e-13)
+
+    def test_unknown_method_raises(self):
+        with self.assertRaises(ValueError):
+            classical.prepare(self.parts, "gmres", CLASSICAL)
+        with self.assertRaises(ValueError):
+            classical.solve(self.a, self.b, "gmres", None, RTOL, MAXITER)
+
+
+class OnGridTest(unittest.TestCase):
+    def check_linear(self, problem, n, n_xyz, slope):
+        grid = classical.make_grid(problem, n)
+        G = problems.output_grid({"grid_out": {"n_xyz": n_xyz}}, problem)
+        centres = np.stack(np.meshgrid(*grid["centres"], indexing="ij"), axis=-1).reshape(-1, 3)
+        field = 2.0 + centres @ slope
+        # Linear interpolation is exact for a linear field up to rounding of the coordinates.
+        np.testing.assert_allclose(classical.on_grid(field, grid, G), 2.0 + G @ slope, rtol=1e-12)
+
+    def test_linear_field_is_exact_on_all_points_and_faces(self):
+        self.check_linear(W1, (3, 4, 11), [5, 6, 9], np.array([300.0, -700.0, 2000.0]))
+
+    def test_axis_with_one_cell_is_constant(self):
+        self.check_linear(W1, (1, 4, 11), [3, 5, 7], np.array([0.0, -700.0, 2000.0]))
+        self.check_linear(W0, (1, 1, 11), W0_CFG["grid_out"]["n_xyz"], np.array([0.0, 0.0, 2000.0]))
+
+    def test_point_outside_the_chip_raises(self):
+        grid = classical.make_grid(W0, (1, 1, 11))
+        with self.assertRaises(ValueError):
+            classical.on_grid(np.zeros(11), grid, np.array([[0.0, 0.0, -1e-6]]))
+
+
+if __name__ == "__main__":
+    unittest.main()
