@@ -39,16 +39,18 @@ Job: define the chip, its layers and heat sources, the parameter sets, the share
 
 | Function | Inputs and outputs |
 |---|---|
-| `load_problem(cfg: dict) -> dict` | Returns `size_m (3,)`, `layer_z_m (L+1,)`, `k_w_per_mk (L,)`, `sources (S, 7)` as rows `x0, x1, y0, y1, z0, z1` in m and `q` in W/m³, `t_amb_k`, `dt_ref_k`, `h_box (2, 2)`. Raises if a source is outside the chip or a layer is empty. |
-| `conductivity(z_m: (N,), problem) -> (N,)` | k at each height, W/(m K). |
-| `heat_source(xyz_m: (N, 3), problem) -> (N,)` | q at each point, W/m³. |
-| `w0_exact(z_m: (N,), h: (2,), problem) -> (N,)` | Exact temperature rise for W0 in K, `h = (h_top, h_bot)`. |
-| `parameter_sets(cfg) -> dict` | `val (n_val, 2)` and `heldout (n_heldout, 2)` values of h, each with a SHA-256 of its bytes. Held-out uses its own seed and includes the four box corners. Raises if any row appears in both sets. |
-| `output_grid(cfg, problem) -> (M, 3)` | The shared grid G in m. |
+| `load_problem(cfg: dict) -> dict` | Returns `workload`, `size_m (3,)`, `layer_z_m (L+1,)`, `k_w_per_mk (L,)`, `sources (S, 7)` as rows `x0, x1, y0, y1, z0, z1` in m and `q` in W/m³, `t_amb_k`, `dt_ref_k`, and `h_box (2, 2)` with rows (top, bottom) and columns (`h_min`, `h_max`) from `[params]`. Raises `ValueError` naming the workload for a missing key, a NaN or infinite value, layers that do not rise strictly from 0 to the chip height (an empty layer included), a k count that does not match the layers, a source outside the chip or of zero size, or a box that breaks 0 < `h_min` < `h_max`. |
+| `conductivity(z_m: (N,), problem) -> (N,)` | k at each height, W/(m K). A point exactly on an interface takes the layer above. |
+| `heat_source(xyz_m: (N, 3), problem) -> (N,)` | q at each point, W/m³, summed over any number S of sources; source boxes are closed. |
+| `source_cell_power(edges, problem) -> (nx, ny, nz)` | Exact power in W per cell from the overlap volume of every source box with the cell. `edges` holds the x, y, and z cell faces in m, shapes `(nx+1,)`, `(ny+1,)`, `(nz+1,)`. The total is exact on any grid, even when a source edge falls inside a cell. |
+| `p_from_h(h: (n, 2), problem) -> (n, 2)` | `p = k_face / h` in m with columns (top, bottom); the top face uses the top layer's k, the bottom face the bottom layer's k. The only place this conversion happens. |
+| `w0_exact(z_m: (N,), h: (2,), problem) -> (N,)` | Exact temperature rise for W0 in K, `h = (h_top, h_bot)`. Raises unless the problem has one layer and one source over the whole area. |
+| `parameter_sets(cfg) -> dict` | `val (n_val, 2)` and `heldout (n_heldout, 2)` float64 rows `(h_top, h_bot)`, with `val_sha256` and `heldout_sha256`, the SHA-256 of `np.ascontiguousarray(a, dtype="<f8").tobytes()`, so the hash is the same on every OS. Each set is scrambled `scipy.stats.qmc.Sobol` points scaled to the box, with `rng` set to its own seed (`seed_val`, `seed_heldout`). `heldout` starts with the four box corners, so `n_heldout` counts them and draws `n_heldout - 4` Sobol points. Raises if any row appears in both sets. |
+| `output_grid(cfg, problem) -> (M, 3)` | The shared grid G in m: `n_xyz` points per axis with `numpy.linspace` including both faces; an axis with one point uses the mid-plane. Rows run with z fastest, so `reshape(nx, ny, nz, 3)` gives the grid. |
 
 Config keys: `[problem] workload, size_m, layer_z_m, k_w_per_mk, t_amb_k, dt_ref_k, sources`; `[params] h_min, h_max, n_val, n_heldout, seed_val, seed_heldout`; `[grid_out] n_xyz`.
 
-Test, `tests/test_problems.py`: conductivity per layer; the source integrates to the sum of component powers; `w0_exact` meets both Robin conditions and its outflow equals the input power; parameter sets are disjoint, contain the corners, and give the same hash for the same seed.
+Test, `tests/test_problems.py`: conductivity per layer and on an interface; `heat_source` inside and outside each source; `source_cell_power` sums to the total power on aligned and misaligned grids; `w0_exact` meets both Robin conditions and flux continuity, its outflow equals the input power, and it matches a SymPy solution; parameter sets are disjoint, contain the corners, stay in the box, and give the same hash for the same seed; `load_problem` rejects bad configs; `p_from_h` uses the right layer per face. W1 behaviour is tested with `tests/fixtures/w1-like.toml` (three layers, two sources) until #3 adds `configs/w1-problem.toml`. `tests/test_configs.py` checks the W0 values and that every `configs/<workload>-*.toml` copies `[problem]`, `[params]`, and `[grid_out]` from `configs/<workload>-problem.toml`.
 
 ### 2.2 `classical.py` (about 160 lines; W0, W1)
 
@@ -109,13 +111,13 @@ Job: the one error check both methods use.
 
 | Function | Inputs and outputs |
 |---|---|
-| `rel_l2(rise (M,), ref (M,)) -> float` | Relative L2 error of the temperature rise. |
-| `errors(predict, params (n, 2), refs (n, M)) -> (n,)` | `predict` maps one parameter row to the rise on G. The classical solver, the PINN, and the warm start all pass through here. |
-| `passes(errors, target, rule, quantile=None) -> bool` | `rule` is `"worst"` or `"quantile"`. |
+| `rel_l2(rise (M,), ref (M,)) -> float` | Relative L2 error of the temperature rise. Raises `ValueError` on different shapes, NaN or infinity in either array, and a zero-norm reference. |
+| `errors(predict, params (n, 2), refs (n, M)) -> (n,)` | `predict` maps one parameter row to the rise on G. The classical solver, the PINN, and the warm start all pass through here. Raises if `params` and `refs` differ in length. |
+| `passes(errors, target, rule, quantile=None) -> bool` | `rule` is `"worst"` (the largest error) or `"quantile"` (`numpy.quantile` with its default linear method). An error equal to the target passes. Which rule the gate uses is open decision 5. |
 
 Config keys: `[gate] targets, rule, quantile`.
 
-Test, `tests/test_evaluate.py`: known arrays; two callables that return the same arrays give the same errors; worst case and quantile rules on hand-made errors.
+Test, `tests/test_evaluate.py`: known arrays; bad input raises; two callables that return the same arrays give the same errors; worst case and quantile rules on hand-made errors, including an error equal to the target.
 
 ### 2.6 `crossover.py` (about 130 lines; all workloads)
 
