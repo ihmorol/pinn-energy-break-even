@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "is_template": true,
   "run_id": null,
   "status": "template",
@@ -33,10 +33,21 @@
     "python": null,
     "pytorch": null,
     "scipy": null,
+    "numpy": null,
+    "pyamg": null,
+    "nvidia_ml_py": null,
+    "gpu_driver": null,
+    "gpu_power_limit_w": null,
     "measurement_tool": null,
     "measurement_tool_version": null,
     "device": null,
-    "thread_count": null
+    "thread_count": null,
+    "threads": {
+      "OMP_NUM_THREADS": null,
+      "OPENBLAS_NUM_THREADS": null,
+      "MKL_NUM_THREADS": null,
+      "torch": null
+    }
   },
   "method": null,
   "training_seed": null,
@@ -45,6 +56,8 @@
   "parameter_set_path": null,
   "parameter_set_sha256": null,
   "output_grid_path": null,
+  "output_grid_sha256": null,
+  "problem_sha256": null,
   "classical_reuse": null,
   "model_path": null,
   "model_sha256": null,
@@ -83,7 +96,25 @@
       "source_kind": null,
       "notes": null
     },
+    "query_blocks": [],
+    "run": {
+      "energy_j": null,
+      "elapsed_s": null,
+      "source_kind": null,
+      "notes": null
+    },
     "overlap_notes": null
+  },
+  "phases": {},
+  "training": {
+    "stop_reason": null,
+    "phase_times_s": {},
+    "history_path": null
+  },
+  "solver": {
+    "method": null,
+    "rtol": null,
+    "iteration_counts": []
   },
   "deployment_cost_policy": null,
   "study_energy_entry_ids": [],
