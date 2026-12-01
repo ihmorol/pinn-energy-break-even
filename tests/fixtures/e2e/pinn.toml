@@ -1,0 +1,12 @@
+
+# Smoke test fixture (tests/test_end_to_end.py): the tiny network of tests/fixtures/w0-pinn.toml, shared by
+# training, prediction, gate and trials.
+[pinn]
+k_ref_w_per_mk = 0.1
+width = 8
+depth = 2
+activation = "Tanh"
+interface = "single"
+sides = "loss"
+dtype = "float64"
+device = "cpu"

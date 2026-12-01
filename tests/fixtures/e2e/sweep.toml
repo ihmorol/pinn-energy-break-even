@@ -1,0 +1,18 @@
+
+# Smoke test fixture (tests/test_end_to_end.py), not a run setting.
+[gate]
+targets = [1.0]
+rule = "worst"
+
+[sweep]
+references = "<references>"
+n_cells = [[1, 1, 11], [1, 1, 22]]
+methods = ["lu", "cg_ilu"]
+rtol = [1.0e-6]
+energy_counter = "package-0"
+
+[classical]
+maxiter = 1000
+ilu_drop_tol = 1.0e-4
+ilu_fill_factor = 10
+threads = 1
