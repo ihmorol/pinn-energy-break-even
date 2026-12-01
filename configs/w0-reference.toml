@@ -1,0 +1,62 @@
+# Reference rises on G for the W0 validation and held-out sets (issue #32), made by scripts/make_reference.py.
+# W0 runs the refined path that W1 needs, so its estimate can be checked against w0_exact; method = "exact"
+# writes the exact W0 values instead. [problem], [params] and [grid_out] are copied unchanged from
+# configs/w0-problem.toml (tests/test_configs.py).
+
+[run]
+kind = "reference"
+
+[measure]
+powercap_root = "/sys/class/powercap"
+zones = ["package-0", "core"]
+# The classical solves run on the CPU only.
+gpu = false
+poll_s = 1.0
+
+[gate]
+# The primary targets (methodology Sec. 3); the reference error must be ten times below the tightest.
+targets = [1.0e-2, 1.0e-3]
+
+[reference]
+method = "refined"
+# Refinement ratio 2. Cells of 0.0125 mm and finer put the heat-layer edges on cell faces.
+n_cells = [[1, 1, 44], [1, 1, 88], [1, 1, 176]]
+# The scheme's order caps the observed order; 1.25 is the GCI safety factor for three or more grids.
+order_max = 2.0
+safety_factor = 1.25
+
+[classical]
+# The AMG path that W1 references are expected to use; fixed reuse is valid because CG still meets rtol.
+method = "cg_amg"
+amg_kind = "smoothed_aggregation"
+amg_reuse = "fixed"
+amg_cycle = "V"
+rtol = 1.0e-10
+maxiter = 1000
+threads = 1
+
+[problem]
+workload = "W0"
+size_m = [1.0e-3, 1.0e-3, 0.55e-3]
+layer_z_m = [0.0, 0.55e-3]
+k_w_per_mk = [0.1]
+t_amb_k = 298.15
+# Not published: the W0 pilot (#2) fixes it. 1 K keeps theta equal to the rise in K.
+dt_ref_k = 1.0
+# Rows x0, x1, y0, y1, z0, z1 in m, then q in W/m³: 0.000625 W over 1 mm x 1 mm x 0.05 mm.
+sources = [[0.0, 1.0e-3, 0.0, 1.0e-3, 0.25e-3, 0.30e-3, 1.25e7]]
+
+[params]
+h_min = 333.33
+h_max = 1000.0
+# Not published: W0 pilot settings that #2 may change. n_heldout counts the four box corners,
+# so both sets draw a power of 2 of Sobol points.
+n_val = 8
+n_heldout = 20
+seed_val = 1
+seed_heldout = 2
+
+[grid_out]
+# W0 does not change in x or y, so those axes use the mid-plane. z every 0.01 mm puts
+# grid points on the heat-layer edges.
+n_xyz = [1, 1, 56]
