@@ -1,6 +1,6 @@
 # Implementation plan
 
-**Status (2026-12-01):** plan of record for building the study code. No code, training, or energy run exists yet, and nothing here is a measured result. The [research plan](research-plan.md) holds the goal, scope, and approvals; the [methodology](methodology.md) holds the protocol; [model-equations.md](model-equations.md) holds the equations. Where this file and those differ, they win, and this file is corrected. Progress is tracked in the GitHub tracking issue linked from the PR that added this file.
+**Status (2026-12-01):** plan of record for building the study code. No code, training, or energy run exists yet, and nothing here is a measured result. The [research plan](research-plan.md) holds the goal, scope, and approvals; the [methodology](methodology.md) holds the protocol; [model-equations.md](model-equations.md) holds the equations. Where this file and those differ, they win, and this file is corrected. Progress is tracked in the tracking issue [#15](https://github.com/ihmorol/pinn-energy-break-even/issues/15).
 
 This version replaces the earlier proposal of the same name. It is written for the chip thermal workloads the owner approved on 2026-12-01 (W0 cooling case, W1 three-layer chip, W1b floorplan). It was written by an AI agent (Claude Code) and needs a member's review before work starts.
 
@@ -240,26 +240,26 @@ Approval gate A (AGENTS.md): the owner and supervisor approve the machine, the p
 
 Verification gate V: the classical solver must show an observed order of at least 1.9 on the manufactured solution and match the W0 exact solution, and the references must have an estimated error at least ten times below the tightest target ([methodology, Sec. 3](methodology.md#3-accuracy-check-and-reference-solutions)), before any energy trial. The references come from the same finite-difference code on a finer grid, so a code error would be shared; the manufactured-solution and W0 checks are what guard against that. Load the [convergence-study](../.agents/skills/convergence-study/SKILL.md) skill; its `scripts/h_refinement.py` (standard library only) computes the observed order and GCI from recorded errors.
 
-| # | Task | Depends on | Gate before it | Files |
-|---|---|---|---|---|
-| 1 | Pin dependencies, move CI to Python 3.12 or newer, install deps in CI | owner go-ahead to install | none | `pyproject.toml`, `.github/workflows/workspace-checks.yml` |
-| 2 | `problems.py`, `evaluate.py`, W0 and W1 configs | 1 | none | `src/`, `configs/`, `tests/` |
-| 3 | `classical.py` and `verify_classical.py` | 2 | none | `src/`, `scripts/`, `tests/` |
-| 4 | `pinn.py` | 2 | none | `src/`, `tests/` |
-| 5 | `crossover.py` and `analyze.py` on synthetic data | 1 | none | `src/`, `scripts/`, `tests/` |
-| 6 | `measure.py` and `check_counters.py`; counter access, boundary, idle power, wrap period, step costs | 1 | A for the measurement runs | `src/`, `scripts/`, `tests/`, `docs/research-plan.md` |
-| 7 | Verification run: observed order and W0 exact | 3 | none | `experiments/records/` |
-| 8 | W0 end-to-end pilot with both methods | 4, 6, 7 | A | `configs/`, `experiments/` |
-| 9 | Freeze the W1 protocol: layout, ΔT_ref, G, gate, stop and retry rules, budgets, interface candidate, block sizes, predictor recipe and agreement criterion | 8 | none | `docs/research-plan.md`, `docs/methodology.md` |
-| 10 | W1 references with refinement check | 3, 9 | V | `scripts/make_reference.py` |
-| 11 | W1 classical error-matching sweep | 10 | V | `scripts/sweep_classical.py` |
-| 12 | W1 PINN tuning under the declared budget | 4, 9, 10 | A | `configs/`, `experiments/` |
-| 13 | C3 pilot predictor, committed before task 14 | 5, 11, 12 | A | `scripts/predict_break_even.py` |
-| 14 | W1 full training, three or more seeds, accuracy gate | 13 | A | `scripts/train_pinn.py` |
-| 15 | W1 energy and time trials, CPU and GPU placement | 6, 11, 14 | A, V, both methods pass the target | `scripts/run_trials.py` |
-| 16 | W1 warm start | 15 | A | `scripts/run_trials.py` |
-| 17 | Analysis and course report | 15, 16 | none | `scripts/analyze.py` |
-| 18 | Stage 2 design | 17 checked | owner | this file |
+| # | Task | Depends on | Gate before it | Files | Issue |
+|---|---|---|---|---|---|
+| 1 | Pin dependencies, move CI to Python 3.12 or newer, install deps in CI | owner go-ahead to install | none | `pyproject.toml`, `.github/workflows/workspace-checks.yml` | [#16](https://github.com/ihmorol/pinn-energy-break-even/issues/16) |
+| 2 | `problems.py`, `evaluate.py`, W0 and W1 configs | 1 | none | `src/`, `configs/`, `tests/` | [#17](https://github.com/ihmorol/pinn-energy-break-even/issues/17) |
+| 3 | `classical.py` and `verify_classical.py` | 2 | none | `src/`, `scripts/`, `tests/` | [#18](https://github.com/ihmorol/pinn-energy-break-even/issues/18) |
+| 4 | `pinn.py` | 2 | none | `src/`, `tests/` | [#19](https://github.com/ihmorol/pinn-energy-break-even/issues/19) |
+| 5 | `crossover.py` and `analyze.py` on synthetic data | 1 | none | `src/`, `scripts/`, `tests/` | [#20](https://github.com/ihmorol/pinn-energy-break-even/issues/20) |
+| 6 | `measure.py` and `check_counters.py`; counter access, boundary, idle power, wrap period, step costs | 1 | A for the measurement runs | `src/`, `scripts/`, `tests/`, `docs/research-plan.md` | [#1](https://github.com/ihmorol/pinn-energy-break-even/issues/1) |
+| 7 | Verification run: observed order and W0 exact | 3 | none | `experiments/records/` | [#21](https://github.com/ihmorol/pinn-energy-break-even/issues/21) |
+| 8 | W0 end-to-end pilot with both methods | 4, 6, 7 | A | `configs/`, `experiments/` | [#2](https://github.com/ihmorol/pinn-energy-break-even/issues/2) |
+| 9 | Freeze the W1 protocol: layout, ΔT_ref, G, gate, stop and retry rules, budgets, interface candidate, block sizes, predictor recipe and agreement criterion | 8 | none | `docs/research-plan.md`, `docs/methodology.md` | [#3](https://github.com/ihmorol/pinn-energy-break-even/issues/3) |
+| 10 | W1 references with refinement check | 3, 9 | V | `scripts/make_reference.py` | [#22](https://github.com/ihmorol/pinn-energy-break-even/issues/22) |
+| 11 | W1 classical error-matching sweep | 10 | V | `scripts/sweep_classical.py` | [#23](https://github.com/ihmorol/pinn-energy-break-even/issues/23) |
+| 12 | W1 PINN tuning under the declared budget | 4, 9, 10 | A | `configs/`, `experiments/` | [#24](https://github.com/ihmorol/pinn-energy-break-even/issues/24) |
+| 13 | C3 pilot predictor, committed before task 14 | 5, 11, 12 | A | `scripts/predict_break_even.py` | [#25](https://github.com/ihmorol/pinn-energy-break-even/issues/25) |
+| 14 | W1 full training, three or more seeds, accuracy gate | 13 | A | `scripts/train_pinn.py` | [#26](https://github.com/ihmorol/pinn-energy-break-even/issues/26) |
+| 15 | W1 energy and time trials, CPU and GPU placement | 6, 11, 14 | A, V, both methods pass the target | `scripts/run_trials.py` | [#27](https://github.com/ihmorol/pinn-energy-break-even/issues/27) |
+| 16 | W1 warm start | 15 | A | `scripts/run_trials.py` | [#28](https://github.com/ihmorol/pinn-energy-break-even/issues/28) |
+| 17 | Analysis and course report | 15, 16 | none | `scripts/analyze.py` | [#29](https://github.com/ihmorol/pinn-energy-break-even/issues/29) |
+| 18 | Stage 2 design | 17 checked | owner | this file | [#30](https://github.com/ihmorol/pinn-energy-break-even/issues/30) |
 
 Task 13 before task 14 keeps the predictor blind, which is open decision 3 below. The research plan's Stage 1 table now runs the predictor in week 7, after training.
 
