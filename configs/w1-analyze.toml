@@ -1,0 +1,22 @@
+# Break-even analysis for W1 (implementation plan Sec. 2.6 and 2.7), run by scripts/analyze.py.
+# Holds only decided values. Left out until they are frozen, so the script stops on a missing key:
+# drift_max, predictor_fraction, predictor_model and agreement_factor (protocol, #3), and counters,
+# the energy boundary (implementation plan Sec. 7, decision 4). records stays empty until W1 trials exist.
+
+[run]
+kind = "analysis"
+
+[measure]
+# An analysis only reads records, so it makes no energy claim and meters no counters.
+zones = []
+gpu = false
+poll_s = 1.0
+no_energy_claim_kinds = ["analysis"]
+
+[analysis]
+threads = 1
+records = []
+# Default of scipy.stats.bootstrap.
+n_resamples = 9999
+confidence = 0.95
+seed = 1
