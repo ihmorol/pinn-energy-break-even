@@ -46,13 +46,13 @@ Each row is a way the PINN side can fail or the comparison can become unfair. "H
 | C5 | Adam alone plateaus; the second-order phase does most of the accuracy work | Markidis 2021, Sec. 2.1; Rathore 2024, Sec. 6 | an Adam-only recipe may never reach 1e-3 | Adam then L-BFGS by default; the Adam phase is short and its length frozen |
 | C6 | L-BFGS needs a fixed point set; full-batch training can over-fit the residual at those points | Grossmann 2024, Sec. 3.1; expert guide (preprint), Sec. 6.2 | low training loss, higher held-out error | large fixed Sobol set for the L-BFGS phase; validation on fresh points and parameters |
 | C7 | Good error needs near-zero loss; loss alone does not certify error | Rathore 2024, Sec. 4; model-equations.md, Sec. 7 | stopping on loss can miss the target | gate on relative L2 error against a reference, never on loss |
-| C8 | Training gets harder with operator conditioning and tighter tolerance (iterations of order κ ln(1/ε) in a linear model); failure grows with the PDE coefficient | De Ryck 2024, Thm. 2.3; Rathore 2024, Sec. 5; Krishnapriyan 2021, Sec. 3 | S_P rises from 1e-2 to 1e-3; the hardest corner of the parameter box fails first (inference) | report error over the whole box; held-out set includes the corners; gate on the worst case. With the model-equations candidate k = 1 + μ₁x + μ₂y, μ in [−¼, ¼]², k stays in [0.5, 1.5], so this risk is mild; it grows if the conductivity choice changes |
+| C8 | Training gets harder with operator conditioning and tighter tolerance (iterations of order κ ln(1/ε) in a linear model); failure grows with the PDE coefficient | De Ryck 2024, Thm. 2.3; Rathore 2024, Sec. 5; Krishnapriyan 2021, Sec. 3 | S_P rises from 1e-2 to 1e-3; the hardest corner of the parameter box fails first (inference) | report error over the whole box; held-out set includes the corners; gate on the worst case. W1 has a conductivity jump from 1 to 20 W/(m K) between layers (model-equations.md, Sec. 4.2), so this risk is not small (inference) |
 | C9 | Large learning rates cause spikes; stiffness bounds the stable step | PINNacle, Sec. 4.3; Wang 2021, Sec. 2.4 | diverged or wasted runs | lr 1e-3 with decay; NaN and infinity checks stop the run and mark it failed |
 | C10 | Inputs far from order one slow training | model-equations.md, Sec. 4; expert guide (preprint), Sec. 3 | slower training | normalize every input to [−1, 1] inside the model, and learn the scaled rise θ instead of T in kelvin (model-equations.md, Sec. 3 and 5), so autograd keeps the chain rule |
 | C11 | More points per step stop helping after a point | Chuang and Barba 2022, Sec. 3; PINNacle, Sec. 4.3 | energy spent on points that do not improve accuracy | pilot checks two batch sizes and keeps the smaller one if errors match |
 | C12 | Point placement | Wu 2023 (grid worst; low-discrepancy and resampling good for smooth solutions); Markidis 2021 | wasted points or worse accuracy | random resampling in the Adam phase; Sobol set for fixed sets; adaptive sampling only as contingency |
 | C13 | Network size sets query cost | Urbán 2025 (small networks can be enough); Markidis 2021 (four or more layers perform alike early on) | a larger network than needed raises e_P | pick the smallest candidate that passes the gate within budget; record size per run |
-| C14 | How the parameters enter the network | Lazareva and Tarakanov 2026 (preprint, [background list](../references/background-papers.md)): FiLM conditioning gave about 10x lower error than input concatenation for operator-changing parameters | our plain four-input MLP may need more training than a conditioned design | keep the four-input MLP the plan fixes; if it fails the gate, raise FiLM as a design change for owner approval, with its cost logged |
+| C14 | How the parameters enter the network | Lazareva and Tarakanov 2026 (preprint, [background list](../references/background-papers.md)): FiLM conditioning gave about 10x lower error than input concatenation for operator-changing parameters | our plain four-input MLP may need more training than a conditioned design | keep the plain parametric MLP the plan fixes; if it fails the gate, raise FiLM as a design change for owner approval, with its cost logged |
 
 ### Stopping, selection, and cost
 
@@ -114,8 +114,8 @@ Starting values with the source range they come from. The pilot confirms or repl
 | L-BFGS phase | memory 50 to 100, strong Wolfe, tolerances above dtype epsilon, iteration cap from the pilot | Rathore 2024; Xu 2025 |
 | Switch point | one frozen value after the pilot | Rathore tried 1k, 11k, 31k of 41k |
 | Points per Adam step | a few thousand (x, y, z, p) points, resampled each step, with extra points near the heat layer and the interface | 256 (Grossmann, 1D) to 18,432 (Chuang and Barba) |
-| Fixed L-BFGS set | Sobol points in the 4D input space | Wu 2023; Markidis 2021; Mishra and Molinaro 2022 |
-| Loss weights | none needed with Candidate A; gradient-norm weights only as contingency | Wang 2021 |
+| Fixed L-BFGS set | Sobol points in the joint space of coordinates and parameters (5D for W1) | Wu 2023; Markidis 2021; Mishra and Molinaro 2022 |
+| Loss weights | fixed weights from the pilot for the PDE, face, side, and interface terms; gradient-norm weights only as contingency | Wang 2021 |
 | Safeguards | gradient-norm clipping in Adam; keep the best L-BFGS checkpoint by validation error | Lazareva and Tarakanov 2026 (preprint); kept because they are cheap and change no settled choice |
 | Seeds | at least 3 per frozen setting | methodology, Section 5 |
 
@@ -150,7 +150,7 @@ Where the cause is clear, add a short note: network too small, optimizer stalled
 Small runs, each with its own record and ledger row. They fill the open items in research plan Section 8.
 
 1. Cost per training step in FP32 and FP64, on CPU and on GPU if available, measured with the planned energy counters (C2, C3).
-2. On the 1D heat pilot: hard versus soft boundary handling, and Adam only versus Adam then L-BFGS (C1, C4, C5).
+2. On the W0 pilot: loss term versus input transform for the insulated sides, and Adam only versus Adam then L-BFGS (C1, C4, C5).
 3. Two network sizes, to bracket accuracy and query cost (C13).
 4. Two batch sizes and two L-BFGS point counts (C6, C11, C12).
 5. GPU power sampling on the pilot machine: update period, and the shortest query block that gives stable joules under the Yang et al. practice (C24).
@@ -173,7 +173,7 @@ Following the [coding rules](coding-rules.md); module names are the starting lay
 Tests, all fast and on CPU:
 
 - The residual, Robin, and interface functions return near zero for a manufactured solution, with derivatives taken through the input normalization.
-- û is exactly zero on boundary points.
+- With the input transform for insulated sides, ∂θ̂/∂n is exactly zero on the side faces.
 - The training, validation, and held-out parameter sets do not overlap, and the held-out set includes the box corners.
 - Two runs with the same seed and config on CPU give the same loss history.
 - A NaN in the loss raises and marks the run failed.
@@ -196,4 +196,4 @@ All reads were by an AI agent; a team member should check the claims used in the
 - Stop rule: fixed budget or target-based.
 - Device and precision for PINN training and queries, after the C3 and C24 pilot checks.
 - Maximum retry attempts in the deployment policy.
-- Whether FiLM conditioning (C14) is allowed as a fallback if the four-input MLP fails the gate.
+- Whether FiLM conditioning (C14) is allowed as a fallback if the plain parametric MLP fails the gate.
