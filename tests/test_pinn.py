@@ -1,0 +1,281 @@
+"""Tests for pinn.py on the W0 config and the W1-like fixture, in float64 on CPU."""
+
+import copy
+import inspect
+import tomllib
+import unittest
+from pathlib import Path
+
+import numpy as np
+import torch
+
+from pinn_energy_break_even import pinn, problems
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def read(path):
+    return tomllib.loads(path.read_text(encoding="utf-8"))
+
+
+W0 = read(ROOT / "configs" / "w0-problem.toml") | read(ROOT / "tests" / "fixtures" / "w0-pinn.toml")
+W1 = read(ROOT / "tests" / "fixtures" / "w1-like.toml") | read(ROOT / "tests" / "fixtures" / "w1-like-pinn.toml")
+STOP_REASONS = {"budget_done", "lbfgs_converged", "optimizer_stalled", "diverged", "stopped"}
+
+
+def setup(cfg, **pinn_changes):
+    """Problem, scaled problem and [pinn] table, with some [pinn] values changed."""
+    cfg_pinn = cfg["pinn"] | pinn_changes
+    problem = problems.load_problem(cfg)
+    return problem, pinn.scaled(problem, cfg_pinn), cfg_pinn
+
+
+def uniform(sp, seed):
+    """Seeded draw(n) for pinn.sample."""
+    gen = torch.Generator().manual_seed(seed)
+    return lambda n: torch.rand(n, len(sp["bounds"]), generator=gen, dtype=sp["bounds"].dtype)
+
+
+def validation(cfg, problem, refs=None):
+    """Validation data for train: h rows, reference rises on G (W0 exact unless given), and G."""
+    G = problems.output_grid(cfg, problem)
+    h = problems.parameter_sets(cfg)["val"]
+    if refs is None:
+        refs = np.array([problems.w0_exact(G[:, 2], row, problem) for row in h])
+    return {"h": h, "rise_k": refs, "coords_m": G}
+
+
+def relative(a, b):
+    return (torch.linalg.norm(a - b) / torch.linalg.norm(b)).item()
+
+
+def layered_1d(sp, p):
+    """Exact θ in z for one p = (p_top, p_bot) in mm, as u(X, layer); every source must cover the whole x-y area.
+
+    Each region between layer interfaces and source faces holds θ = a + b z - c z² with c = s / (2 κ). The
+    Robin faces, and continuity of θ and κ ∂θ/∂z between regions, give one linear system for every a and b.
+    """
+    zc, z_layers, kappa_layers = sp["zc"], sp["layer_z_mm"].numpy(), sp["kappa"].numpy()
+    lo, hi, s = sp["src_lo"].numpy()[:, zc], sp["src_hi"].numpy()[:, zc], sp["s"].numpy()
+    edges = np.unique(np.concatenate([z_layers, lo, hi]))
+    mid = (edges[:-1] + edges[1:]) / 2
+    layer = np.searchsorted(z_layers[1:-1], mid, side="right")
+    kappa = kappa_layers[layer]
+    c = ((lo <= mid[:, None]) & (mid[:, None] <= hi)) @ s / (2 * kappa)
+    n, (p_top, p_bot), top = len(mid), p, edges[-1]
+    A, rhs = np.zeros((2 * n, 2 * n)), np.zeros(2 * n)
+    A[0, :2] = 1, -p_bot
+    A[1, -2:] = 1, top + p_top
+    rhs[1] = c[-1] * top**2 + 2 * c[-1] * top * p_top
+    for i, e in enumerate(edges[1:-1]):
+        A[2 + 2 * i, 2 * i : 2 * i + 4] = 1, e, -1, -e
+        rhs[2 + 2 * i] = (c[i] - c[i + 1]) * e**2
+        A[3 + 2 * i, [2 * i + 1, 2 * i + 3]] = kappa[i], -kappa[i + 1]
+        rhs[3 + 2 * i] = 2 * e * (kappa[i] * c[i] - kappa[i + 1] * c[i + 1])
+    a, b = np.linalg.solve(A, rhs).reshape(n, 2).T
+    layers = np.arange(len(kappa_layers))
+    first, last = np.searchsorted(layer, layers), np.searchsorted(layer, layers, side="right") - 1
+    a, b, c, first, last, inner = map(torch.as_tensor, (a, b, c, first, last, edges[1:-1]))
+
+    def u(X, layer_rows=None):
+        z = X[:, zc]
+        region = torch.searchsorted(inner, z.detach().contiguous(), right=True)
+        if layer_rows is not None:
+            region = torch.minimum(torch.maximum(region, first[layer_rows]), last[layer_rows])
+        return (a[region] + b[region] * z - c[region] * z**2)[:, None]
+
+    return u
+
+
+class ResidualTest(unittest.TestCase):
+    def test_manufactured_theta_has_zero_residuals_for_both_interface_candidates(self):
+        cases = [("W0", W0, "single", {"pde", "top", "bottom"})] + [
+            ("W1-like", W1, "single", {"pde", "top", "bottom", "side"}),
+            ("W1-like", W1, "per_layer", {"pde", "top", "bottom", "side", "interface"}),
+        ]
+        for name, cfg, interface, keys in cases:
+            _, sp, _ = setup(cfg, interface=interface)
+            if name == "W1-like":
+                # Spread both sources over the whole x-y area, so θ has a closed form; the input stays 5D.
+                sp["src_lo"][:, :2], sp["src_hi"][:, :2] = sp["bounds"][:2, 0], sp["bounds"][:2, 1]
+            pts = pinn.sample(sp, cfg["train"]["points"], uniform(sp, 0))
+            for p in sp["bounds"][-2:].T:
+                for X in pts.values():
+                    X[:, -2:] = p
+                r = pinn.residuals(layered_1d(sp, p.numpy()), pts, sp)
+                self.assertEqual(set(r), keys)
+                for key, value in r.items():
+                    with self.subTest(workload=name, interface=interface, p=p.tolist(), residual=key):
+                        # θ is at most a few hundred, so float64 rounding leaves residuals near 1e-13.
+                        self.assertLess(value.abs().max().item(), 1e-10)
+
+
+class DerivativeTest(unittest.TestCase):
+    def test_autograd_through_the_input_map_matches_central_differences(self):
+        for sides in ("loss", "transform"):
+            with self.subTest(sides=sides):
+                _, sp, cfg_pinn = setup(W1, sides=sides)
+                model = pinn.Model(cfg_pinn, sp, seed=0)
+                pts = pinn.sample(sp, W1["train"]["points"], uniform(sp, 1))
+                X = pts["interior"]
+                eye = torch.eye(X.shape[1], dtype=X.dtype)
+                Xg = X.clone().requires_grad_(True)
+                (g,) = torch.autograd.grad(model(Xg).sum(), Xg)
+                step = 1e-5
+                with torch.no_grad():
+                    fd = torch.stack([(model(X + step * e) - model(X - step * e))[:, 0] for e in eye], 1) / (2 * step)
+                # A 1e-5 mm step: truncation near 1e-10 and rounding near 1e-11, relative to the slopes.
+                self.assertLess(relative(g, fd), 1e-6)
+
+                # The PDE residual in the top layer, which has no source and one κ, against a 3-point Laplacian.
+                r = pinn.residuals(model, pts, sp)["pde"]
+                top = X[:, sp["zc"]] > sp["layer_z_mm"][-2]
+                step = 1e-4
+                with torch.no_grad():
+                    Xt = X[top]
+                    lap = sum((model(Xt + step * e) - 2 * model(Xt) + model(Xt - step * e))[:, 0] for e in eye[:3])
+                # A 1e-4 mm step: truncation near 1e-8 and rounding near 1e-8, relative to the curvature.
+                self.assertLess(relative(r[top], sp["kappa"][-1] * lap / step**2), 1e-6)
+
+
+class ModelTest(unittest.TestCase):
+    def test_per_layer_sends_each_row_to_the_network_of_its_layer(self):
+        _, sp, cfg_pinn = setup(W1)
+        self.assertEqual(cfg_pinn["interface"], "per_layer")
+        model = pinn.Model(cfg_pinn, sp, seed=0)
+        z = sp["layer_z_mm"]
+        X = pinn.sample(sp, W1["train"]["points"], uniform(sp, 2))["interior"][:5]
+        X[:, 2] = torch.stack([(z[0] + z[1]) / 2, (z[1] + z[2]) / 2, (z[2] + z[3]) / 2, z[1], z[2]])
+        # The last two rows sit exactly on an interface and take the layer above, as problems.conductivity does.
+        expected = torch.tensor([0, 1, 2, 1, 2])
+        with torch.no_grad():
+            theta = model(X)
+            self.assertTrue(torch.equal(theta, model(X, expected)))
+            for other in range(3):
+                rows = expected != other
+                self.assertTrue(torch.all(theta[rows] != model(X, torch.full((5,), other))[rows]))
+
+    def test_side_transform_makes_the_normal_derivative_zero_on_the_sides(self):
+        _, sp_loss, _ = setup(W1)
+        pts = pinn.sample(sp_loss, W1["train"]["points"], uniform(sp_loss, 3))
+        for sides in ("transform", "loss"):
+            _, sp, cfg_pinn = setup(W1, sides=sides)
+            model = pinn.Model(cfg_pinn, sp, seed=4)
+            normal = []
+            for axis, key in ((0, "side_x"), (1, "side_y")):
+                X = pts[key].clone().requires_grad_(True)
+                normal.append(torch.autograd.grad(model(X).sum(), X)[0][:, axis])
+            largest = torch.cat(normal).abs().max().item()
+            with self.subTest(sides=sides):
+                if sides == "transform":
+                    # sin(π) is 1.2e-16 in float64, so the slope at the far face is near 1e-15, not exactly 0.
+                    self.assertLessEqual(largest, 1e-12)
+                else:
+                    # Without the transform a random network has a clearly nonzero slope, so the check can fail.
+                    self.assertGreater(largest, 1e-6)
+
+    def test_query_input_and_predict_on_g_and_on_any_points(self):
+        rng = np.random.default_rng(5)
+        for cfg in (W0, W1):
+            problem, sp, cfg_pinn = setup(cfg)
+            model = pinn.Model(cfg_pinn, sp, seed=0)
+            d = len(sp["bounds"])
+            for coords_m in (problems.output_grid(cfg, problem), rng.uniform(0, problem["size_m"], (7, 3))):
+                with self.subTest(workload=problem["workload"], points=len(coords_m)):
+                    Xq = pinn.query_input(coords_m, sp)
+                    self.assertEqual(Xq.shape, (len(coords_m), d))
+                    # One multiplication by 1000 per value, so the mm coordinates are exact copies.
+                    np.testing.assert_array_equal(Xq[:, : d - 2].numpy(), coords_m[:, 5 - d :] * 1e3)
+                    self.assertTrue(torch.isnan(Xq[:, -2:]).all())
+                    p = sp["bounds"][-2:].mean(dim=1)
+                    theta = pinn.predict(model, Xq, p)
+                    self.assertEqual(theta.shape, (len(coords_m),))
+                    self.assertTrue(theta.is_inference())
+                    self.assertFalse(theta.requires_grad)
+                    self.assertIsNone(theta.grad_fn)
+                    self.assertTrue(torch.equal(Xq[:, -2:], p.expand(len(Xq), 2)))
+                    with torch.no_grad():
+                        self.assertTrue(torch.equal(theta, model(Xq)[:, 0]))
+
+
+class TrainTest(unittest.TestCase):
+    def run_w0(self, seed, **train_changes):
+        problem, sp, cfg_pinn = setup(W0)
+        model = pinn.Model(cfg_pinn, sp, seed)
+        return model, pinn.train(model, sp, W0["train"] | train_changes, seed, validation(W0, problem))
+
+    def test_same_seed_gives_the_same_loss_history(self):
+        runs = [self.run_w0(seed)[1]["history"] for seed in (0, 0, 1)]
+        self.assertEqual(sum(e["phase"] == "adam" for e in runs[0]), 20)
+        a, b, c = ([e["loss"] for e in history] for history in runs)
+        self.assertEqual(len(a), len(b))
+        # Same CPU, thread count and float64 inputs, so the two runs repeat exactly; 1e-12 is the stated bound.
+        np.testing.assert_allclose(a, b, rtol=0, atol=1e-12)
+        self.assertGreater(np.max(np.abs(np.array(a[:20]) - np.array(c[:20]))), 1e-12)
+
+    def test_nan_or_infinite_loss_raises(self):
+        problem, sp, cfg_pinn = setup(W0)
+        model = pinn.Model(cfg_pinn, sp, seed=0)
+        with torch.no_grad():
+            model.nets[0][0].weight[0, 0] = torch.nan
+        with self.assertRaises(FloatingPointError):
+            pinn.train(model, sp, W0["train"], 0, validation(W0, problem))
+        weights = W0["train"]["weights"] | {"pde": float("inf")}
+        with self.assertRaises(FloatingPointError):
+            pinn.train(pinn.Model(cfg_pinn, sp, seed=0), sp, W0["train"] | {"weights": weights}, 0,
+                       validation(W0, problem))
+
+    def test_train_takes_no_held_out_data_and_returns_only_a_stop_reason(self):
+        self.assertEqual(list(inspect.signature(pinn.train).parameters), ["model", "sp", "cfg_train", "seed", "val"])
+        cases = {
+            "budget_done": {},
+            "lbfgs_converged": {"tolerance_grad": 1e30},
+            "optimizer_stalled": {"tolerance_change": 1e30},
+            "stopped": {"budget_s": 0.0},
+        }
+        results = {reason: self.run_w0(0, adam_steps=2, **changes)[1] for reason, changes in cases.items()}
+        problem, sp, cfg_pinn = setup(W1)
+        G = problems.output_grid(W1, problem)
+        # W1 has no exact solution; a constant reference only exercises the training path.
+        val = validation(W1, problem, refs=np.ones((W1["params"]["n_val"], len(G))))
+        results["budget_done (W1-like)"] = pinn.train(pinn.Model(cfg_pinn, sp, 0), sp, W1["train"] | {"adam_steps": 2},
+                                                      0, val)
+        for case, result in results.items():
+            with self.subTest(case=case):
+                self.assertEqual(set(result), {"history", "stop_reason", "phase_s", "val_error"})
+                self.assertIn(result["stop_reason"], STOP_REASONS)
+                self.assertEqual(result["stop_reason"], case.split()[0])
+
+    def test_returns_the_model_with_the_lowest_validation_error_seen_in_lbfgs(self):
+        problem, sp, cfg_pinn = setup(W0)
+        model = pinn.Model(cfg_pinn, sp, seed=0)
+        val = validation(W0, problem)
+        Xq = pinn.query_input(val["coords_m"], sp)
+        # References equal to the untrained model's output: its validation error is 0 and any L-BFGS step raises it.
+        p_mm = problems.p_from_h(val["h"], problem) * 1e3
+        val["rise_k"] = np.array([pinn.rise_k(pinn.predict(model, Xq, p).numpy(), problem) for p in p_mm])
+        start = copy.deepcopy(model.state_dict())
+        result = pinn.train(model, sp, W0["train"] | {"adam_steps": 0}, 0, val)
+        errors = [e["val_error"] for e in result["history"] if e["phase"] == "lbfgs"]
+        self.assertGreater(max(errors), 0.0)
+        self.assertEqual(result["val_error"], min(errors))
+        self.assertEqual(result["val_error"], 0.0)
+        for key, value in model.state_dict().items():
+            self.assertTrue(torch.equal(value, start[key]), key)
+
+    def test_a_seeded_100_step_run_lowers_the_loss(self):
+        problem, sp, cfg_pinn = setup(W0)
+        model = pinn.Model(cfg_pinn, sp, seed=0)
+        pts = pinn.sample(sp, W0["train"]["lbfgs_points"], uniform(sp, 6))
+        weights = W0["train"]["weights"]
+
+        def loss():
+            return sum(weights[key] * torch.mean(r**2) for key, r in pinn.residuals(model, pts, sp).items()).item()
+
+        before = loss()
+        pinn.train(model, sp, W0["train"] | {"adam_steps": 100}, 0, validation(W0, problem))
+        self.assertLess(loss(), before)
+
+
+if __name__ == "__main__":
+    unittest.main()
