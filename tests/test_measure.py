@@ -1,0 +1,360 @@
+"""Tests for measure.py on a fake powercap tree in a temporary folder; no GPU is used."""
+
+import csv
+import datetime
+import hashlib
+import json
+import os
+import random
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import tomllib
+import types
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from pinn_energy_break_even import measure
+
+ROOT = Path(__file__).resolve().parents[1]
+RANGE_UJ = 262143328850
+
+
+def make_root(folder):
+    """Copy the run template and the ledger into a temporary repository root."""
+    for name in ("run-template.json", "study-energy.csv"):
+        (folder / "experiments").mkdir(exist_ok=True)
+        shutil.copyfile(ROOT / "experiments" / name, folder / "experiments" / name)
+    return folder
+
+
+def fake_powercap(folder, zones):
+    """Write zones {name: energy_uj} as the kernel lays them out; ':' is left out of folder names for Windows."""
+    for i, (name, energy_uj) in enumerate(zones.items()):
+        zone = folder / f"intel-rapl-{i}"
+        zone.mkdir(parents=True)
+        (zone / "name").write_text(f"{name}\n")
+        (zone / "energy_uj").write_text(f"{energy_uj}\n")
+        (zone / "max_energy_range_uj").write_text(f"{RANGE_UJ}\n")
+    return folder
+
+
+def set_uj(powercap, index, energy_uj):
+    (powercap / f"intel-rapl-{index}" / "energy_uj").write_text(f"{energy_uj}\n")
+
+
+def write_config(root, powercap, kind="pilot", zones=("package-0", "core"), gpu=False, extra=""):
+    """Write a test config under root; a long poll keeps the thread from reading between test steps."""
+    path = root / "configs" / "test.toml"
+    path.parent.mkdir(exist_ok=True)
+    path.write_text(
+        f"[run]\nkind = {json.dumps(kind)}\n\n[measure]\n"
+        f"powercap_root = {json.dumps(Path(powercap).as_posix())}\nzones = {json.dumps(list(zones))}\n"
+        f"gpu = {json.dumps(gpu)}\ngpu_index = 0\npoll_s = 60.0\nidle_s = 0.05\n"
+        f'no_energy_claim_kinds = ["verification", "analysis"]\n{extra}',
+        encoding="utf-8",
+    )
+    return path
+
+
+def records(root):
+    return [json.loads(p.read_text(encoding="utf-8")) for p in sorted((root / "experiments" / "records").glob("*.json"))]
+
+
+def ledger(root):
+    with (root / "experiments" / "study-energy.csv").open(encoding="utf-8", newline="") as file:
+        return list(csv.DictReader(file))
+
+
+class Case(unittest.TestCase):
+    def setUp(self):
+        self.root = make_root(Path(self.enterContext(tempfile.TemporaryDirectory())))
+        self.powercap = fake_powercap(self.root / "powercap", {"package-0": 1000, "core": 500})
+        self.config = write_config(self.root, self.powercap)
+
+    def cfg(self, **kwargs):
+        return tomllib.loads(write_config(self.root, self.powercap, **kwargs).read_text(encoding="utf-8"))
+
+
+class MeterTest(Case):
+    def test_window_energy_is_counter_difference(self):
+        with measure.Meter(measure.counters(self.cfg())) as m:
+            set_uj(self.powercap, 0, 4000)
+            set_uj(self.powercap, 1, 500)
+        # Same division as in measure.py, so the floats match exactly.
+        self.assertEqual(m.energy_j, {"package-0": 3000 / 1e6, "core": 0 / 1e6})
+        self.assertEqual(m.source_kind, "counter")
+        self.assertGreater(m.elapsed_s, 0)
+
+    def test_one_wrap_between_polls(self):
+        set_uj(self.powercap, 0, RANGE_UJ - 100)
+        with measure.Meter(measure.counters(self.cfg(zones=["package-0"]))) as m:
+            set_uj(self.powercap, 0, 50)
+        self.assertEqual(m.energy_j["package-0"], ((RANGE_UJ - (RANGE_UJ - 100)) + 50) / 1e6)
+
+    def test_wraps_on_several_polls_are_all_counted(self):
+        with measure.Meter(measure.counters(self.cfg(zones=["package-0"]))) as m:
+            set_uj(self.powercap, 0, RANGE_UJ - 10)
+            m.read()
+            set_uj(self.powercap, 0, 20)
+            m.read()
+            set_uj(self.powercap, 0, 10)
+        expected_uj = (RANGE_UJ - 10 - 1000) + (10 + 20) + (RANGE_UJ - 20 + 10)
+        self.assertEqual(m.energy_j["package-0"], expected_uj / 1e6)
+
+    def test_energy_is_never_negative(self):
+        rng = random.Random(0)
+        with measure.Meter(measure.counters(self.cfg(zones=["package-0"]))) as m:
+            previous = 0.0
+            for _ in range(50):
+                set_uj(self.powercap, 0, rng.randrange(RANGE_UJ + 1))
+                energy = m.read()["package-0"]
+                self.assertGreaterEqual(energy, previous)
+                previous = energy
+        self.assertGreaterEqual(m.energy_j["package-0"], 0)
+        for bad in (-5, RANGE_UJ + 1):
+            set_uj(self.powercap, 0, bad)
+            with self.assertRaisesRegex(ValueError, "package-0"):
+                measure.counters(self.cfg(zones=["package-0"]))
+
+    def test_missing_zone_raises_and_names_it(self):
+        with self.assertRaisesRegex(ValueError, "zone dram found 0 times"):
+            measure.counters(self.cfg(zones=["package-0", "dram"]))
+
+    def test_unreadable_counter_raises(self):
+        set_uj(self.powercap, 1, "not a number")
+        with self.assertRaisesRegex(RuntimeError, "counter core"):
+            measure.counters(self.cfg())
+        energy_file = self.powercap / "intel-rapl-1" / "energy_uj"
+        energy_file.unlink()
+        energy_file.mkdir()
+        with self.assertRaisesRegex(RuntimeError, "counter core"):
+            measure.counters(self.cfg())
+
+    def test_poll_thread_error_is_raised_when_window_closes(self):
+        threads = threading.active_count()
+        c = measure.counters(self.cfg(zones=["package-0"]))
+        c["poll_s"] = 0.01
+        with self.assertRaisesRegex(RuntimeError, "counter package-0"):
+            with measure.Meter(c) as m:
+                set_uj(self.powercap, 0, "garbage")
+                # About 50 polls at 0.01 s, so the thread meets the bad value before it is fixed.
+                time.sleep(0.5)
+                set_uj(self.powercap, 0, 2000)
+        self.assertEqual(threading.active_count(), threads)
+        self.assertIsNone(m.energy_j)
+
+    def test_thread_stops_when_body_raises(self):
+        threads = threading.active_count()
+        with self.assertRaises(KeyError):
+            with measure.Meter(measure.counters(self.cfg())):
+                raise KeyError("body")
+        self.assertEqual(threading.active_count(), threads)
+
+    def test_gpu_disabled_works_without_nvml(self):
+        with mock.patch.dict(sys.modules, {"pynvml": None}):
+            with measure.Meter(measure.counters(self.cfg())) as m:
+                pass
+        self.assertEqual(set(m.energy_j), {"package-0", "core"})
+
+    def test_gpu_enabled_without_nvml_raises(self):
+        with mock.patch.dict(sys.modules, {"pynvml": None}):
+            with self.assertRaisesRegex(RuntimeError, "counter gpu-0"):
+                measure.counters(self.cfg(gpu=True))
+
+    def test_gpu_energy_from_nvml_and_shutdown(self):
+        calls = {"init": 0, "shutdown": 0}
+        readings_mj = iter([100, 100, 2600])
+        nvml = types.SimpleNamespace(
+            nvmlInit=lambda: calls.__setitem__("init", calls["init"] + 1),
+            nvmlShutdown=lambda: calls.__setitem__("shutdown", calls["shutdown"] + 1),
+            nvmlDeviceGetHandleByIndex=lambda index: f"handle {index}",
+            nvmlDeviceGetTotalEnergyConsumption=lambda handle: next(readings_mj),
+            nvmlDeviceGetName=lambda handle: "fake GPU",
+            nvmlSystemGetDriverVersion=lambda: "1.0",
+            nvmlDeviceGetPowerManagementLimit=lambda handle: 100000,
+        )
+        with mock.patch.dict(sys.modules, {"pynvml": nvml}):
+            c = measure.counters(self.cfg(zones=[], gpu=True))
+            with measure.Meter(c) as m:
+                pass
+        self.assertEqual(c["gpu"]["power_limit_w"], 100.0)
+        self.assertEqual(m.energy_j, {"gpu-0": (2600 - 100) / 1e3})
+        self.assertEqual(calls, {"init": 2, "shutdown": 2})
+
+    def test_idle_power_is_energy_over_time(self):
+        power = measure.idle_power(measure.counters(self.cfg()), 0.01)
+        self.assertEqual(power, {"package-0": 0.0, "core": 0.0})
+
+
+class RunTest(Case):
+    def test_start_run_refuses_existing_folder(self):
+        now = datetime.datetime(2026, 12, 1, 12, 0, 0, tzinfo=datetime.timezone.utc)
+        existing = self.root / "outputs" / "20261201T120000Z-test"
+        existing.mkdir(parents=True)
+        with mock.patch.object(measure, "_utc_now", return_value=now):
+            with self.assertRaises(FileExistsError):
+                measure.start_run(self.config, "test", self.root)
+        self.assertEqual(list(existing.iterdir()), [])
+
+    def test_run_id_and_config_hash(self):
+        cfg, sha_a, run_dir, record = measure.start_run(self.config, "test-a", self.root)
+        _, sha_b, _, _ = measure.start_run(self.config, "test-b", self.root)
+        self.assertRegex(record["run_id"], r"^\d{8}T\d{6}Z-[a-z0-9-]+$")
+        self.assertEqual(run_dir, self.root / "outputs" / record["run_id"])
+        self.assertEqual(sha_a, hashlib.sha256(self.config.read_bytes()).hexdigest())
+        self.assertEqual(sha_a, sha_b)
+        self.assertEqual(record["config_path"], "configs/test.toml")
+        self.assertEqual(cfg["run"]["kind"], "pilot")
+        with self.assertRaisesRegex(ValueError, "tag"):
+            measure.start_run(self.config, "Bad_Tag", self.root)
+
+    def assert_same_keys(self, template, record, where="record"):
+        if isinstance(template, dict) and template:
+            self.assertEqual(set(record), set(template), where)
+            for key in template:
+                self.assert_same_keys(template[key], record[key], f"{where}.{key}")
+
+    def test_record_has_exactly_the_template_keys(self):
+        with measure.recorded_run(self.config, "test", self.root) as (_, _, _, record):
+            record["phases"]["solve"] = 0.5
+        template = json.loads((ROOT / "experiments" / "run-template.json").read_text(encoding="utf-8"))
+        self.assertEqual(template["schema_version"], 2)
+        [written] = records(self.root)
+        self.assert_same_keys(template, written)
+        self.assertEqual(written["status"], "completed")
+        self.assertEqual(written["measurement"]["boundary"], ["package-0", "core"])
+
+    def test_finish_run_refuses_changed_keys_and_nan(self):
+        _, _, _, record = measure.start_run(self.config, "test", self.root)
+        record["measurement"]["run"].update(source_kind="unavailable", notes="test")
+        for change in ({"extra": 1}, {"environment": {}}):
+            with self.assertRaisesRegex(ValueError, "keys differ"):
+                measure.finish_run({**record, **change}, "completed", self.root)
+        record["measurement"]["setup"]["elapsed_s"] = float("nan")
+        with self.assertRaises(ValueError):
+            measure.finish_run(record, "completed", self.root)
+        self.assertEqual(records(self.root), [])
+
+    def test_finish_run_writes_only_under_root(self):
+        repo_ledger = (ROOT / "experiments" / "study-energy.csv").read_bytes()
+        repo_records = sorted((ROOT / "experiments").glob("records/*"))
+        with measure.recorded_run(self.config, "test", self.root) as (_, _, run_dir, _):
+            pass
+        self.assertEqual((ROOT / "experiments" / "study-energy.csv").read_bytes(), repo_ledger)
+        self.assertEqual(sorted((ROOT / "experiments").glob("records/*")), repo_records)
+        self.assertTrue(run_dir.is_relative_to(self.root))
+        self.assertEqual(len(records(self.root)), 1)
+
+    def test_ledger_rows_have_unique_ids_and_header_is_unchanged(self):
+        header = (ROOT / "experiments" / "study-energy.csv").read_text(encoding="utf-8").splitlines()[0]
+        for tag in ("test-a", "test-b"):
+            with measure.recorded_run(self.config, tag, self.root):
+                set_uj(self.powercap, 0, 1500)
+        rows = ledger(self.root)
+        self.assertEqual((self.root / "experiments" / "study-energy.csv").read_text(encoding="utf-8").splitlines()[0], header)
+        self.assertEqual(len(rows), 4)
+        self.assertEqual(len({row["entry_id"] for row in rows}), 4)
+        self.assertEqual({row["source_kind"] for row in rows}, {"counter"})
+        first = records(self.root)[0]
+        self.assertEqual(first["study_energy_entry_ids"], [row["entry_id"] for row in rows[:2]])
+        self.assertEqual(float(rows[0]["energy_j"]), 500 / 1e6)
+
+    def test_duplicate_entry_id_raises(self):
+        _, _, _, record = measure.start_run(self.config, "test", self.root)
+        record["measurement"]["run"].update(source_kind="unavailable", notes="test")
+        with (self.root / "experiments" / "study-energy.csv").open("a", encoding="utf-8", newline="") as file:
+            file.write(f"{record['run_id']}-1,,,,,,,,,,\n")
+        with self.assertRaisesRegex(ValueError, "already has entries"):
+            measure.finish_run(record, "completed", self.root)
+        self.assertEqual(records(self.root), [])
+
+    def test_exception_gives_failed_record(self):
+        with self.assertRaisesRegex(ValueError, "boom"):
+            with measure.recorded_run(self.config, "test", self.root):
+                raise ValueError("boom")
+        [record] = records(self.root)
+        self.assertEqual(record["status"], "failed")
+        self.assertEqual(record["failure_or_stop_reason"], "ValueError: boom")
+        self.assertEqual(record["measurement"]["run"]["source_kind"], "counter")
+
+    def test_keyboard_interrupt_gives_stopped_record(self):
+        with self.assertRaises(KeyboardInterrupt):
+            with measure.recorded_run(self.config, "test", self.root):
+                raise KeyboardInterrupt
+        [record] = records(self.root)
+        self.assertEqual(record["status"], "stopped")
+        self.assertEqual(record["failure_or_stop_reason"], "KeyboardInterrupt")
+
+    def test_missing_counter_gives_failed_record_without_counter_values(self):
+        config = write_config(self.root, self.powercap, zones=["package-0", "dram"])
+        with self.assertRaisesRegex(ValueError, "dram"):
+            with measure.recorded_run(config, "test", self.root):
+                pass
+        [record] = records(self.root)
+        self.assertEqual(record["status"], "failed")
+        self.assertEqual(record["measurement"]["run"]["source_kind"], "unavailable")
+        [row] = ledger(self.root)
+        self.assertEqual((row["energy_j"], row["source_kind"]), ("", "unavailable"))
+        self.assertIn("dram", row["notes"])
+
+    def test_counter_unreadable_at_window_end_is_not_recorded_as_counter(self):
+        with self.assertRaisesRegex(RuntimeError, "counter core"):
+            with measure.recorded_run(self.config, "test", self.root):
+                set_uj(self.powercap, 1, "garbage")
+        [record] = records(self.root)
+        text = json.dumps(record)
+        self.assertNotIn('"source_kind": "counter"', text)
+        self.assertIsNone(record["measurement"]["run"]["energy_j"])
+        self.assertEqual([row["source_kind"] for row in ledger(self.root)], ["unavailable"])
+
+    def test_empty_boundary_only_for_kinds_without_energy_claims(self):
+        config = write_config(self.root, self.powercap, kind="verification", zones=[])
+        with measure.recorded_run(config, "verify", self.root):
+            pass
+        [record] = records(self.root)
+        self.assertEqual(record["status"], "completed")
+        self.assertEqual(record["measurement"]["run"]["source_kind"], "unavailable")
+        self.assertIn("no energy claim", record["measurement"]["run"]["notes"])
+        config = write_config(self.root, self.powercap, kind="trial", zones=[])
+        with self.assertRaisesRegex(ValueError, "boundary cannot be empty"):
+            with measure.recorded_run(config, "trial", self.root):
+                pass
+        self.assertEqual(sorted(r["status"] for r in records(self.root)), ["completed", "failed"])
+
+
+class ThreadsTest(unittest.TestCase):
+    def test_fix_threads_sets_variables_torch_and_record(self):
+        root = make_root(Path(self.enterContext(tempfile.TemporaryDirectory())))
+        config = write_config(root, fake_powercap(root / "powercap", {"package-0": 1000}), zones=["package-0"])
+        code = (
+            "import json, os, sys\n"
+            "from pinn_energy_break_even import measure\n"
+            "measure.fix_threads(2)\n"
+            "import torch\n"
+            "with measure.recorded_run(sys.argv[1], 'threads', sys.argv[2]):\n"
+            "    pass\n"
+            "before = torch.get_num_threads()\n"
+            "measure.fix_threads(3)\n"
+            "print(json.dumps([[os.environ[v] for v in measure.THREAD_VARS], before, torch.get_num_threads()]))\n"
+        )
+        env = {k: v for k, v in os.environ.items() if k not in measure.THREAD_VARS}
+        env["PYTHONPATH"] = str(ROOT / "src")
+        done = subprocess.run(
+            [sys.executable, "-B", "-c", code, str(config), str(root)], env=env, capture_output=True, text=True, timeout=120
+        )
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(json.loads(done.stdout), [["3", "3", "3"], 2, 3])
+        [record] = records(root)
+        self.assertEqual(
+            record["environment"]["threads"],
+            {"OMP_NUM_THREADS": 2, "OPENBLAS_NUM_THREADS": 2, "MKL_NUM_THREADS": 2, "torch": 2},
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()

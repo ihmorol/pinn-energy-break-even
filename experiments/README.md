@@ -6,14 +6,14 @@ There are no research runs or measured results yet. The files here define how to
 
 Use the [experiment-run skill](../.agents/skills/experiment-run/SKILL.md). Confirm that the requested work has an approved machine, purpose, protocol, and compute budget. Do not start training or energy trials just because a run template exists. Full energy trials require usable measurements and both methods passing the accuracy target being tested.
 
-Use a unique run ID in the form `YYYYMMDDTHHMMSSZ-short-task-tag`, based on the actual UTC start time and a short task label. Copy [run-template.json](run-template.json) into `experiments/records/<run-id>.json` when preparing a real run. Create `records/` with the first record. Set `is_template` to false and status to `planned`, then `running`, followed by `completed`, `failed`, or `stopped` as appropriate.
+Use a unique run ID in the form `YYYYMMDDTHHMMSSZ-short-task-tag`, based on the actual UTC start time and a short task label. Every script runs inside `measure.recorded_run(config, tag, root)` from `src/pinn_energy_break_even/measure.py`. It makes the run ID, creates `outputs/<run-id>/` and stops if that folder exists, and always writes `experiments/records/<run-id>.json` from [run-template.json](run-template.json) with `is_template` false and status `completed`, `failed`, or `stopped` (interrupted). A failed or stopped record keeps the error text in `failure_or_stop_reason`. A record prepared by hand starts as a copy of the template with status `planned`.
 
 The blank values are unknown, not zero. Keep a missing reading as `null` with a reason. Do not run with unresolved settings that affect fairness or safety. Set the Git commit and record any uncommitted changes; a commit hash alone cannot reproduce a dirty tree.
 
 ## What a record needs
 
 - The task, operator, start/end time, code commit, configuration path and hash, software versions, hardware, seeds, and device/thread settings.
-- The workload ID (W0 to W3, see the [methodology](../docs/methodology.md#2-workloads)), the run kind (tuning, training, gate, trial, pilot predictor, or warm start), and the device placement.
+- The workload ID (W0 to W3, see the [methodology](../docs/methodology.md#2-workloads)), the run kind (tuning, training, gate, trial, pilot predictor, warm start, counter check, verification, or analysis; `[run] kind` in the config), and the device placement.
 - The protocol version, parameter sets, output grid, accuracy target, reference method, and error result. Use the same held-out workload for both methods.
 - The allowed classical reuse, PINN model/checkpoint, query count, batch size, warm-up, repetition, and GPU synchronization policy.
 - The common measurement boundary, counter coverage, idle/background policy, and sampling interval. Mark values as `counter`, `integrated_power`, `modeled`, or `unavailable` as appropriate.
@@ -24,11 +24,33 @@ Use the same meaning for a field across both methods. If a phase does not apply,
 
 Write large generated files under `outputs/<run-id>/`. They are ignored by Git. Keep small metadata and evidence tables in tracked records or later report files. Before removing local outputs, copy them to approved shared storage and record a location and SHA-256 hash. Ignoring a file does not preserve it for another member.
 
+## Record schema version 2
+
+Version 2 keeps every version 1 key and adds the fields below. `finish_run` refuses a record whose keys differ from the template, and a NaN or infinite value. An empty object or list in the template is filled by the script with its own names or entries.
+
+| Field | Meaning |
+|---|---|
+| `problem_sha256`, `output_grid_sha256` | SHA-256 of the problem definition and of the output grid G, beside `parameter_set_sha256`. Records compared with each other must have the same values |
+| `environment.numpy`, `environment.pyamg`, `environment.nvidia_ml_py` | Installed versions, read when the run starts |
+| `environment.gpu_driver`, `environment.gpu_power_limit_w` | NVML driver version and power limit in W, when the GPU is in the boundary; `environment.gpu` then holds the GPU name |
+| `environment.threads` | `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS`, `MKL_NUM_THREADS` and `torch` (from `torch.get_num_threads()`) when the run starts; null when a variable is unset or torch is not loaded. Scripts call `measure.fix_threads` before they import NumPy, SciPy or torch |
+| `measurement.boundary` | Names of the counters in the boundary, from `[measure]` in the config: powercap zone names such as `package-0` and `core`, and `gpu-<index>` for NVML. It may be empty only for a run kind that the config lists in `no_energy_claim_kinds` (for example `verification`, `analysis`) |
+| `measurement.counters` | Written by `scripts/check_counters.py`: per counter `name`, `source_kind`, `resolution_j` (smallest step seen), `update_interval_s`, `idle_power_w`, `noise_floor_w` (standard deviation of power over the idle windows), `range_j`, and `wrap_period_at_idle_s`. Other runs leave it empty |
+| `measurement.run` | The whole run as one window, metered by `recorded_run`: `energy_j`, `elapsed_s`, `source_kind`, `notes`. The ledger rows come from it |
+| `measurement.query_blocks` | One entry per metered query block: `index`, `query_count`, `energy_j`, `elapsed_s`, `source_kind`. `query_block` stays as their summary |
+| `phases` | Phase name to seconds, from `time.perf_counter` splits (profiling, [implementation plan, Sec. 4](../docs/implementation-plan.md#4-minimal-choice-table)) |
+| `training` | `stop_reason`, `phase_times_s` (phase name to seconds), and `history_path` |
+| `solver` | `method`, `rtol`, and `iteration_counts` (one per query) |
+
+In every window (`setup`, `training`, `query_block`, each of `query_blocks`, and `run`), `energy_j` maps each counter name to joules. It is null when nothing was read. `source_kind` is `counter` only when every value in the window was read from a counter; otherwise it is `unavailable` and `notes` gives the reason. No code path makes an estimate. Zones can nest (a `core` zone is a subzone of its `package` zone), so check the boundary before adding counters.
+
 After a run, keep raw readings and failures unchanged. Correct metadata through a recorded change that explains the correction. Do not reuse a run ID for another attempt. A stopped or failed run still consumed electricity and belongs in the study log.
 
 ## Study electricity ledger
 
 [study-energy.csv](study-energy.csv) contains only a header until real work is measured. Add one row for each non-overlapping measured or estimated activity window, including pilots, validation, tuning, failures, and repeated trials. Each row links back to the run record.
+
+`finish_run` adds the rows for each run from `measurement.run`: one row per counter, with the counter name in `measurement_boundary` and the run ID in `overlap_group`, because the rows of one run share one window. A run with no counter reading (it failed before the meter started, or its kind makes no energy claim) gets one row with a blank `energy_j`, `source_kind` `unavailable`, and the reason in `notes`. Entry IDs are `<run-id>-<n>`; a repeated ID or a changed header stops the write. To total one counter over the study, add its rows across runs.
 
 | Column | Meaning |
 |---|---|
