@@ -23,6 +23,16 @@ Use [GitHub Issues](https://github.com/ihmorol/pinn-energy-break-even/issues) fo
 
 Keep a PR focused on one purpose. For parallel work, split file ownership so agents or members do not overwrite each other. If someone else changed the same file, read the changes before editing. Do not reset another person's work to make a merge easier.
 
+Steps for a code task:
+
+1. Claim the issue and list the files you expect to change.
+2. Create a work branch named by the rules below.
+3. Load the skills the issue lists, then make the smallest change with its tests.
+4. Run the tests for the changed code and the workspace checks.
+5. Run the [research-review skill](.agents/skills/research-review/SKILL.md) on any change to solvers, evaluation, measurement, or analysis.
+6. Open a PR with the template filled in and the issue linked.
+7. A member reviews the PR before it is merged.
+
 A task is done when its acceptance criteria are met, its evidence and settings can be found, relevant checks pass, and the result has been reviewed. A documented convergence failure may be a completed research task. A failed run is not missing work to erase.
 
 ## Branches and commits
@@ -49,7 +59,16 @@ Work branches use `<type>/<kebab-case-description>`:
 
 The description has 2 to 5 words, uses present tense, contains no articles, and describes the change. The full name must be at most 60 characters. Do not use generic names such as `dev`, `patch`, `update`, `temp`, `wip`, `fix-stuff`, `new-feature`, or `test-branch`.
 
-Make small commits grouped by purpose. Include related regression tests with a fix. Inspect `git diff --cached` before committing and exclude secrets, local logs, raw downloads, or unrelated changes. Push the work branch and open a PR against `main`. Do not force-push or rewrite shared history.
+Make small commits grouped by purpose. Include related regression tests with a fix. Inspect `git diff --cached` before committing and exclude secrets, local logs, raw downloads, or unrelated changes.
+
+Check before every commit:
+
+- No secrets, tokens, passwords, or machine-specific paths in code, configs, or notes.
+- No checkpoints, raw outputs, or downloaded files, apart from the paper PDFs already tracked under `downloads/`. Generated files stay in `outputs/<run-id>/`.
+- Notebook outputs are cleared.
+- No commented-out or dead code, and no `TODO` without a linked issue.
+- No result values in code, configs, docs, or plots unless they came from a recorded run.
+- `git diff --cached` was read, and the workspace checks pass. Push the work branch and open a PR against `main`. Do not force-push or rewrite shared history.
 
 Agents need authorization to commit, push, change repository settings, or publish content. A request that clearly authorizes one of these actions is enough for that action; it does not authorize unrelated later work. Members must review AI-written work and follow the teacher's disclosure rules.
 
