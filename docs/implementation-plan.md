@@ -1,152 +1,285 @@
 # Implementation plan
 
-**Status (2026-12-01):** Proposal for the team and the owner. The workloads changed to the chip thermal use case on 2026-12-01 ([model-equations.md](model-equations.md)); rows below that name the chip are updated, and the flowchart figures still show the old 2D W1 wording. No code, training, or energy run exists yet. Nothing here is a measured result. Time and energy figures below are estimates or literature values and are labeled as such. Where this file differs from the [research plan](research-plan.md), the research plan wins until the owner approves the change.
+**Status (2026-12-01):** plan of record for building the study code. No code, training, or energy run exists yet, and nothing here is a measured result. The [research plan](research-plan.md) holds the goal, scope, and approvals; the [methodology](methodology.md) holds the protocol; [model-equations.md](model-equations.md) holds the equations. Where this file and those differ, they win, and this file is corrected. Progress is tracked in the GitHub tracking issue linked from the PR that added this file.
 
-**Figure:** [methodology-flowchart-v3.pdf](figures/methodology-flowchart-v3.pdf) shows every step of the widened design on two pages (26 numbered steps, 5 decisions). Part 1 covers the pilot on W0, the frozen protocol, and building the classical baseline and the PINN. Part 2 covers the accuracy gate, the metered trials and warm start, and the analysis and report. Each part also has its own `.pdf`, `.svg`, `.html`, preview `.png`, and the `.json` spec that builds it (`figures/methodology-flowchart-v3-part1.*`, `-part2.*`).
+This version replaces the earlier proposal of the same name. It is written for the chip thermal workloads the owner approved on 2026-12-01 (W0 cooling case, W1 three-layer chip, W1b floorplan). It was written by an AI agent (Claude Code) and needs a member's review before work starts.
 
-## 1. The widened goal in one paragraph
+## 1. Scope and stages
 
-The old plan measured one break-even count for one 2D diffusion family. The new plan (owner, 2026-11-30) measures when a physics-trained model pays back its full training cost against a strong classical solver, in energy and in runtime, across W0 to W3, and adds two tests: a cheap pilot that predicts N\* (C3) and a PINN warm start for the classical solver (C4). Stage 1 is W1 only, on one machine, in 12 weeks. Stage 2 adds W1b, W2, W3, and the full warm-start study. The [novelty review](reviews/2026-11-30-novelty-review/results.md) is clear that the formula and the decision rule are not new. The contribution is the measurement.
-
-## 2. Pros and cons
-
-### Strengths
-
-| Point | Why it matters |
-|---|---|
-| The gap is real and narrow | No study found meters energy for both methods at matched accuracy with tuning and failures charged (G1, G2). The claim is small enough to defend. |
-| A negative result still counts | "No break-even in a useful range" answers Q1. The study cannot fail by getting the "wrong" answer. |
-| Stage 1 stands alone | W1 alone gives C1, a first C3 check, and maybe C4. The course report does not depend on Stage 2. |
-| The protocol is already written | Methodology, training pipeline, run template, and ledger exist. Code can follow the documents instead of inventing rules. |
-| Small compute | W1 needs a small network and small grids. One desktop is enough (Section 5). |
-
-### Weaknesses and risks
-
-| Risk | Effect | What to do |
-|---|---|---|
-| **The pilot predictor is not blind in the current timeline.** The plan trains the full PINN in weeks 3 to 5 and runs the predictor in week 7. By then the team already knows S_P. | C3 loses its value: a prediction made after seeing the answer is not a test. | Run the predictor right after the pilot tuning and before the full seeded runs (Section 4, week 5). Commit its output to the repo with a timestamp before any full run. Needs owner approval since it changes the week order. |
-| **The plan names Intel RAPL for CPU and DRAM. The candidate machine has an AMD Ryzen 7 7700.** AMD exposes package and core energy through the same RAPL interface on Linux, but no DRAM domain. | The boundary in Methodology Section 6 cannot include DRAM by counter. | State the boundary as "CPU package + GPU board". Label DRAM as not covered. Check package totals against a wall meter if one is found. AMD counter accuracy needs a source check before we rely on it. |
-| **Windows has no RAPL interface.** `/sys/class/powercap` exists only on Linux, and WSL2 cannot read it. CodeCarbon on this setup falls back to a TDP-based estimate, which is exactly what the gap analysis faults in Jediný 2025. | CPU energy would be "modeled", which breaks G1. | Run all energy trials under native Linux (dual boot or a USB install). Windows is fine for writing code and unit tests. |
-| **Consumer GPU and FP64.** The RTX 3070 runs FP64 far slower than FP32 (GA104 has a small FP64 rate). The training plan prefers FP64 (catch C2, C3). | FP64 training on this GPU may cost more than on CPU. S_P depends on this choice. | Pilot measures time and energy per step for FP32 and FP64 on CPU and GPU before freezing (already C3 in the training plan). Record dtype per run. |
-| **The GPU has a 100 W power limit set** (`nvidia-smi`, 2026-12-01). | GPU results depend on this cap. | Record the limit in every run record and keep it fixed. Ask who set it before changing it. |
-| **W1 may be easy for the classical solver.** A 3D chip grid of about 571,000 unknowns with CG and AMG may take about a second per solve (estimate), and W0 is a 1D formula. | N\* may be very large or absent on W1. That is a valid result but may make Stage 1 read as "classical wins". | Keep it (it is the honest hard test). Give the warm start (C4) a fixed slot instead of "if time allows", since it is the most likely place for a PINN payback on W1. |
-| **Short queries are hard to meter.** Millisecond solves sit near counter resolution and Python overhead. | Noisy e_C and e_P. | Block protocol from Methodology Section 6: blocks of K queries lasting several seconds, R repeats, warm-up not counted. Size K on the pilot. |
-| **No incomplete Cholesky in SciPy.** The methodology lists CG with incomplete Cholesky. | A missing baseline candidate. | Use ILU (`scipy.sparse.linalg.spilu`) as the stand-in and record the swap, or add the `ilupp` package if the owner wants true incomplete Cholesky. |
-| **No well-tuned GPU classical solver.** | A weak GPU baseline would fake a break-even. | Classical on CPU only in Stage 1, as the methodology already allows. |
-| **The field moves fast.** Four of the deciding studies are preprints from October and November 2026. | Someone may publish the measurement first. | Finish Stage 1 on W1 before widening anything. Recheck the preprints before submission. |
-| **Scope is wide for the team size.** 5 workloads x 3 targets x 2 placements x 3+ seeds x warm start. | Stage 2 can slip. | Treat W3 (Burgers) as optional in Stage 2. W1b and W2 reuse most W1 code; W3 needs time as an input and Newton steps. |
-| **One machine, approval pending.** The supervisor has not approved the machine, protocol, or budget. | No training or energy trial may start. | Get approval in week 1 with the facts in Section 5. |
-
-### Verdict
-
-The widened idea is worth doing in its staged form. The two changes that matter most before any code: make the predictor blind (run it before the full training), and fix the energy boundary for the AMD machine under Linux. Everything else in the plan can be built as written.
-
-## 3. Tech stack
-
-One Python package, flat modules, versions pinned in `pyproject.toml` with the first code PR ([coding rules](coding-rules.md)). The list is the smallest set that covers the plan.
-
-| Need | Library | Notes |
-|---|---|---|
-| Language | Python 3.12 or 3.13 | 3.13.7 is installed. Use 3.12 in a venv only if a wheel below is missing for 3.13. |
-| Arrays | NumPy | Installed (2.5.3). |
-| Sparse matrices, direct solve, CG, ILU | SciPy (`scipy.sparse`, `splu`, `cg`, `spilu`) | Installed (1.18.1). `splu` gives the direct LU baseline. |
-| Algebraic multigrid | PyAMG (`smoothed_aggregation_solver`, `.aspreconditioner()`) | Not installed. CG with AMG and the warm start (pass `x0`). |
-| Sobol points, bootstrap, curve fit | SciPy (`stats.qmc.Sobol`, `stats.bootstrap`, `optimize.curve_fit`) | Same install. Curve fit drives the pilot predictor. |
-| PINN | PyTorch (`torch.optim.Adam`, `torch.optim.LBFGS` with `line_search_fn="strong_wolfe"`, `torch.autograd.grad`, `torch.inference_mode`) | Not installed. Use the CUDA build for the RTX 3070. |
-| GPU energy | `nvidia-ml-py` (imports as `pynvml`), `nvmlDeviceGetTotalEnergyConsumption` | Not installed. Counter in millijoules, read before and after a block. |
-| CPU energy | Linux powercap files, `/sys/class/powercap/intel-rapl:0/energy_uj` and `max_energy_range_uj` | No package. About 20 lines in `measure.py`, with wraparound handled. Needs root or a read permission set at boot. |
-| Settings | `tomllib` (standard library) | One TOML file per run setting in `configs/`. |
-| Records | `json`, `hashlib`, `csv` (standard library) | Run records follow `experiments/run-template.json`. |
-| Plots | Matplotlib | Installed (3.11.2). Project skills `matplotlib` and `scientific-visualization` set the style. |
-| Tests | `unittest` (standard library) | Matches the existing checks. |
-
-Left out on purpose: CodeCarbon (TDP fallback on this machine, see Section 2), Zeus (adds a dependency for 40 lines we can write and test; useful later as a cross-check), DeepXDE and similar PINN libraries (hide training details the ledger must record), CuPy (no GPU classical baseline in Stage 1), pandas (CSV plus NumPy is enough).
-
-## 4. Code plan
-
-Layout from the [coding rules](coding-rules.md). Line counts are rough targets, not limits.
-
-| Module | What it holds | Key functions | Size |
+| Item | Stage | Design level here | Research plan link |
 |---|---|---|---|
-| `problems.py` | W0 and W1 chip definitions (layers, κ(z), source layout, Robin coefficients), parameter sets, exact W0 solution and manufactured solutions | `chip_layers(cfg)`, `source(x, y, z, layout)`, `w0_exact(z, p_top, p_bot)`, `parameter_sets(cfg, seed)` (train, validation, sealed held-out with box corners, hashes) | ~100 |
-| `classical.py` | 3D seven-point stencil with harmonic face-averaged κ, Robin rows on the cooled faces (matrix = fixed part + p-dependent boundary parts), 1D solver for W0, direct LU, CG with AMG, CG with ILU | `assemble_parts(grid)`, `matrix(parts, p_top, p_bot)`, `solve(A, b, method, tol, x0=None)` | ~140 |
-| `pinn.py` | MLP with tanh and Glorot init, input normalization, one network or one per layer, PDE, Robin, side, and interface residuals, Adam then L-BFGS, stop rule, run label | `Model`, `residuals(model, pts)`, `train(cfg, seed, ledger)` | ~170 |
-| `measure.py` | One context manager that reads RAPL and NVML counters and `perf_counter`, synchronizes the GPU, and returns joules and seconds per block | `meter(devices)`, `idle_power(seconds)` | ~80 |
-| `evaluate.py` | The one shared error check: relative L2 of the temperature rise on the fixed output grid, gate rule | `rel_l2(u, u_ref)`, `gate(errors, target, rule)` | ~40 |
-| `crossover.py` | Cost lines, N\*, outcome class, bootstrap interval, linear-model check, pilot predictor fit | `break_even(S_p, e_p, S_c, e_c)`, `outcome_class(...)`, `predict_n_star(pilot_log, cfg)` | ~120 |
+| W0, cooling case (exact 1D solution) | 1 | Full | [Sec. 5](research-plan.md#5-scope) |
+| W1, three-layer chip, two HTC parameters | 1 | Full | Sec. 5 |
+| C3, pilot predictor on W1 | 1 | Full | Sec. 3, Q5 |
+| C4, warm start on W1 (one check) | 1 | Full | Sec. 3, Q7 |
+| W1b, floorplan with m component positions | 2 | Interface notes | Sec. 5 |
+| W2, transient W1 | 2 | Interface notes | Sec. 5 |
+| W3, Burgers (optional, owner decides) | 2 | Interface notes | Sec. 5 |
+| Full warm-start study, second machine, open release (C5) | 2 | Interface notes | Sec. 6 |
 
-Thin scripts in `scripts/`: `check_counters.py`, `verify_solvers.py`, `sweep_classical.py`, `train_pinn.py`, `predict.py`, `run_trials.py`, `analyze.py`. Each reads one config, writes one new `outputs/<run-id>/` folder, and writes a run record.
+Stage 2 work starts only after the Stage 1 results are checked (research plan, Sec. 6).
 
-Tests in `tests/`, CPU only, seconds each:
+### Stage 2 interface notes
 
-- `test_classical.py`: second-order convergence on a manufactured solution, including the layer interface and Robin faces; the 3D solver on a source that fills the whole area matches the exact W0 solution; the split matrix equals direct assembly for random p; all solvers agree.
-- `test_pinn.py`: residual, Robin, and interface terms vanish on a manufactured θ; derivatives pass through the input normalization; NaN stops the run with label `diverged`.
-- `test_measure.py`: RAPL wraparound arithmetic on fake readings; meter returns non-negative energy.
-- `test_crossover.py`: N\* on hand-made lines; each of the five outcome classes; no N\* when e_C ≤ e_P.
-- `test_evaluate.py`: rel L2 on known arrays; gate rule on worst case and on a quantile.
+These say only what Stage 1 code must not block. No Stage 2 code is written now.
 
-## 5. Workspace resources and what is realistic
+- **W1b.** `problems.heat_source` gains a `centres_m` argument of shape `(m, 2)`. The matrix no longer changes between queries, so `classical.prepare` may factor once or build one AMG hierarchy (valid reuse, counted in `S_C`), and several queries can share one `splu(...).solve(B)` call with `B` of shape `(N, k)`. The PINN input grows to `3 + 2m` columns; a physics-informed DeepONet input needs owner approval ([research plan, Sec. 5](research-plan.md#methods)).
+- **W2.** `classical` adds one implicit time stepper that reuses `assemble_parts`; load the [time-stepping](../.agents/skills/time-stepping/SKILL.md) and [numerical-stability](../.agents/skills/numerical-stability/SKILL.md) skills then. The PINN adds `t` as an input and an initial-condition loss term. Density and heat capacity need a source first.
+- **W3.** A separate problem with Newton steps in the classical solver; the known PINN failure on steep fronts applies ([Krishnapriyan et al. 2021](../references/krishnapriyan-2021-failure-modes.md)).
 
-### What exists
+## 2. Module design
 
-| Resource | State |
+Layout from the [coding rules](coding-rules.md#layout). All settings come from one TOML file per run in `configs/`, read with the standard library `tomllib`. Arrays are NumPy `float64` in SI units unless a row says otherwise: lengths in m, conductivity in W/(m K), heat transfer coefficient h in W/(m² K), heat source q in W/m³, temperature rise in K, energy in J, time in s. The PINN works internally in the scaled units of [model-equations.md, Sec. 3](model-equations.md#3-scaling-ours) and converts at its edges.
+
+Cost phases stay apart in code: every script wraps setup, training, and each query block in its own `measure.Meter` window, and the record stores them in the separate `setup`, `training`, and `query_block` fields of the [run template](../experiments/run-template.json). Reference solves for the validation set get their own window, so they can be charged to `S_P` or left out under open decision 5; held-out references are study electricity only.
+
+### 2.1 `problems.py` (about 130 lines; W0, W1)
+
+Job: define the chip, its layers and heat sources, the parameter sets, the shared output grid, and the exact W0 solution.
+
+| Function | Inputs and outputs |
 |---|---|
-| Plan, methodology, training pipeline, model equations | Written, consistent with the widened goal |
-| Literature | 59-paper evidence table, gap analysis, novelty review, 56 PDFs under `downloads/` |
-| Run record template and study electricity ledger | Ready (`experiments/`), empty |
-| Code | None yet. No `src/`, `configs/`, or `pyproject.toml` |
-| Project skills | `research-coding`, `experiment-run`, `convergence-study`, `benchmark-and-mms-planner`, `linear-solvers`, `performance-profiling`, `statistical-analysis`, `matplotlib` cover each module above |
-| Paper drafts | Old IEEE drafts removed in the restructure; templates and `build_paper.py` remain in `writings/` |
+| `load_problem(cfg: dict) -> dict` | Returns `size_m (3,)`, `layer_z_m (L+1,)`, `k_w_per_mk (L,)`, `sources (S, 7)` as rows `x0, x1, y0, y1, z0, z1` in m and `q` in W/m³, `t_amb_k`, `dt_ref_k`, `h_box (2, 2)`. Raises if a source is outside the chip or a layer is empty. |
+| `conductivity(z_m: (N,), problem) -> (N,)` | k at each height, W/(m K). |
+| `heat_source(xyz_m: (N, 3), problem) -> (N,)` | q at each point, W/m³. |
+| `w0_exact(z_m: (N,), h: (2,), problem) -> (N,)` | Exact temperature rise for W0 in K, `h = (h_top, h_bot)`. |
+| `parameter_sets(cfg) -> dict` | `val (n_val, 2)` and `heldout (n_heldout, 2)` values of h, each with a SHA-256 of its bytes. Held-out uses its own seed and includes the four box corners. Raises if any row appears in both sets. |
+| `output_grid(cfg, problem) -> (M, 3)` | The shared grid G in m. |
 
-### Candidate machine (checked 2026-12-01)
+Config keys: `[problem] workload, size_m, layer_z_m, k_w_per_mk, t_amb_k, dt_ref_k, sources`; `[params] h_min, h_max, n_val, n_heldout, seed_val, seed_heldout`; `[grid_out] n_xyz`.
 
-| Part | Found | Fit for the plan |
+Test, `tests/test_problems.py`: conductivity per layer; the source integrates to the sum of component powers; `w0_exact` meets both Robin conditions and its outflow equals the input power; parameter sets are disjoint, contain the corners, and give the same hash for the same seed.
+
+### 2.2 `classical.py` (about 160 lines; W0, W1)
+
+Job: second-order finite differences on a cell-centred 3D grid with harmonic face conductivity and Robin faces, with reusable parts and the candidate solvers.
+
+| Function | Inputs and outputs |
+|---|---|
+| `make_grid(problem, n_cells: (3,)) -> dict` | Cell centres and widths in m, layer index per cell. Raises unless every layer interface lies on a cell face. W0 uses `n_cells = (1, 1, n_z)`, so one code path serves both workloads. |
+| `assemble_parts(problem, grid) -> dict` | `A0` (CSR, `(N, N)`, W/K) for conduction and the side faces; the top and bottom face cell indices, face areas (m²), and half-cell resistances (m² K/W); `b (N,)`, the source times cell volume, W. Built once per grid: setup cost `S_C`. |
+| `system(parts, h: (2,)) -> csr (N, N)` | `A0` plus the two Robin diagonals for this h. Per-query cost. |
+| `prepare(parts, method, cfg) -> object or None` | Reusable solver setup: an AMG hierarchy built once at the box centre when `amg_reuse = "fixed"`, otherwise None. Counted in `S_C`. This reuse is valid because CG still solves the system for the new h to `rtol`; only the iteration count can change, and the accuracy gate checks the result. |
+| `solve(A, b, method, setup, rtol, x0=None) -> (x (N,), iters)` | `"lu"`: `scipy.sparse.linalg.splu`. `"cg_amg"`: `cg` with an AMG preconditioner. `"cg_ilu"`: `cg` with `spilu` as preconditioner. Raises if CG does not reach `rtol`. `x0` is the warm-start entry point. |
+| `on_grid(x, grid, G) -> (M,)` | Temperature rise on G by linear interpolation from cell centres. Counted in the per-query cost, because the PINN is charged for producing G too. |
+
+Config keys: `[classical] n_cells, method, rtol, amg_kind, amg_reuse, amg_cycle, ilu_drop_tol, ilu_fill_factor, threads`.
+
+Test, `tests/test_classical.py`: observed order of at least 1.9 on three refinements against a manufactured solution, once for one layer and once with the layer jump and both Robin faces; the W0 grid matches `w0_exact` at second order; `system(parts, h)` equals direct assembly for random h; all three methods agree within `rtol`; CG raises at its iteration cap. Load the [benchmark-and-mms-planner](../.agents/skills/benchmark-and-mms-planner/SKILL.md) skill to design the manufactured solution, which must keep T and k ∂T/∂z continuous at the interface.
+
+### 2.3 `pinn.py` (about 200 lines; W0, W1)
+
+Job: the parametric PINN of [model-equations.md](model-equations.md), its residuals, two-phase training with stop reasons and run labels, and batched queries.
+
+| Function or class | Inputs and outputs |
+|---|---|
+| `scaled(problem) -> dict` | κ per layer, source strength s per source, p ranges, as in model-equations Sec. 3 and 4. |
+| `class Model(torch.nn.Module)` | `Model(cfg_pinn, bounds (d, 2))`. `forward(X (B, d)) -> (B, 1)` gives θ. Inputs are mapped to [-1, 1] inside, so autograd keeps the chain rule. `interface = "single"` uses one MLP; `"per_layer"` uses one MLP per layer and routes rows by z. `d = 3` for W0 `(z, p_top, p_bot)`, `d = 5` for W1. |
+| `sample(sp, counts: dict, gen) -> dict` | Point sets for interior rows per layer, top, bottom, sides, and interface, each with sampled p. Tensors `(n, d)`. |
+| `residuals(u, pts, sp) -> dict` | Residual tensors from model-equations Sec. 7. `u` is any callable, so tests can pass a manufactured function. |
+| `train(model, sp, cfg_train, seed, val) -> dict` | Adam phase, then L-BFGS on a fixed Sobol set. Returns the history (loss, gradient norm, validation error every `val_every` steps), the stop reason, phase times, and one label from [training-pipeline.md, Sec. 6](training-pipeline.md#6-run-labels-for-training-records). Raises `FloatingPointError` on NaN or infinity; the script records the run as `diverged`. |
+| `query_input(G_scaled, d) -> Tensor (M, d)` | Built once at setup. |
+| `predict(model, Xq, p: (2,)) -> (M,)` | Fills the p columns, runs under `torch.inference_mode`, and returns θ. The script converts to K with `dt_ref_k`. |
+
+Config keys: `[pinn] width, depth, activation, interface, dtype, device`; `[train] adam_steps, lr, lr_decay_rate, lr_decay_steps, clip_norm, points, lbfgs_points, lbfgs_max_iter, lbfgs_history, tolerance_grad, tolerance_change, weights, val_every, budget_s`.
+
+Test, `tests/test_pinn.py` (CPU): residuals vanish for a manufactured θ, including the Robin and interface terms; autograd derivatives through the normalization match finite differences; two runs with the same seed and config give the same 20-step loss history; a NaN raises; `per_layer` sends each row to the right network.
+
+### 2.4 `measure.py` (about 140 lines; all workloads)
+
+Job: energy and time windows from the CPU and GPU counters, and the run folder and record for every run.
+
+| Function or class | Inputs and outputs |
+|---|---|
+| `counters(cfg) -> dict` | Opens the powercap files listed in config and the NVML handle. Raises if a counter cannot be read; it never falls back to an estimate. |
+| `class Meter` | Context manager. On entry and exit it synchronizes the GPU when one is in use, then reads `time.perf_counter` and every counter. A background thread reads RAPL every `poll_s` seconds to count wraps against `max_energy_range_uj`. Exposes `elapsed_s` and `energy_j` per counter. It is a class because the thread and the readings share state. |
+| `idle_power(c, seconds) -> dict` | Mean idle power per counter, W. |
+| `start_run(config_path, tag) -> (cfg, cfg_sha256, run_dir, record)` | Parses the TOML, hashes the file bytes, makes the run ID `YYYYMMDDTHHMMSSZ-tag`, creates `outputs/<run-id>/` and stops if it exists, and fills the commit, dirty-tree flag, versions, and thread count. |
+| `finish_run(record, status) -> None` | Writes `experiments/records/<run-id>.json` and appends rows to `experiments/study-energy.csv`. |
+
+Config keys: `[measure] rapl_files, gpu_index, poll_s, warmup_s, block_min_s, trials, gap_s, rise_discard_s, idle_s`.
+
+Test, `tests/test_measure.py`: wrap arithmetic on fake counter files in a temporary folder; energy is never negative; `start_run` refuses an existing folder; the record has exactly the template's keys; the config hash is stable.
+
+### 2.5 `evaluate.py` (about 40 lines; all workloads)
+
+Job: the one error check both methods use.
+
+| Function | Inputs and outputs |
+|---|---|
+| `rel_l2(rise (M,), ref (M,)) -> float` | Relative L2 error of the temperature rise. |
+| `errors(predict, params (n, 2), refs (n, M)) -> (n,)` | `predict` maps one parameter row to the rise on G. The classical solver, the PINN, and the warm start all pass through here. |
+| `passes(errors, target, rule, quantile=None) -> bool` | `rule` is `"worst"` or `"quantile"`. |
+
+Config keys: `[gate] targets, rule, quantile`.
+
+Test, `tests/test_evaluate.py`: known arrays; two callables that return the same arrays give the same errors; worst case and quantile rules on hand-made errors.
+
+### 2.6 `crossover.py` (about 130 lines; all workloads)
+
+Job: break-even points, their intervals and outcome classes, the linear-model check, and the pilot predictor.
+
+| Function | Inputs and outputs |
+|---|---|
+| `n_star(s_p, e_p, s_c, e_c) -> float or None` | [Methodology, Sec. 1](methodology.md#1-cost-model-and-break-even). None when `e_c <= e_p`. Used once in J and once in s. |
+| `expected_setup(t_tune, t_attempt, p_pass) -> float` | `S_P = T_tune + T_attempt / p`. |
+| `interval(samples: dict, n_resamples, confidence, seed) -> (lo, hi)` | Bootstrap over seeds and repeated blocks with `scipy.stats.bootstrap`. |
+| `outcome(lo, hi, n_measured_max, ...) -> str` | One of the five classes in methodology Sec. 1. |
+| `drift(per_query (k,), position (k,)) -> float` | Relative slope of per-query cost across blocks. |
+| `predict_n_star(pilot: dict, cfg) -> (n, lo, hi)` | The C3 recipe of [methodology, Sec. 8](methodology.md#8-pilot-predictor-test-c3): fit error against training cost with `scipy.optimize.curve_fit`, extrapolate to each target, add the declared tuning budget, and apply `n_star`. |
+
+Config keys: `[analysis] n_resamples, confidence, drift_max, predictor_fraction, predictor_model, agreement_factor`.
+
+Test, `tests/test_crossover.py`: `n_star` on hand-made lines; None when `e_c <= e_p`; each outcome class; `expected_setup`; the predictor recovers the parameters of a synthetic power law.
+
+### 2.7 Scripts and configs
+
+Each script reads one config, calls `start_run`, writes one run folder and one record, and ends with `finish_run`. About 40 to 80 lines each, `argparse` only.
+
+| Script | Job | Workloads |
 |---|---|---|
-| CPU | AMD Ryzen 7 7700, 8 cores, 16 threads | Enough for all classical solves. Package energy readable under Linux only, no DRAM counter. |
-| GPU | NVIDIA RTX 3070, 8 GB, power limit 100 W | Enough for W1 to W3 PINNs. NVML energy counter available. Slow FP64. |
-| Memory | 31 GB | Enough for fine-grid 3D references with CG and AMG (the 101 x 101 x 56 grid is about 571,000 unknowns; a direct 3D factorization needs a memory check). |
-| OS | Windows 11 | Code and tests yes; metered CPU energy no. Linux needed for trials. |
-| Disk | G: 121 GB free, D: 546 GB free, C: 26 GB free | Keep `outputs/` off C:. |
-| Wall meter | Unknown | Ask the team. A plug meter with logging would check the counters. |
-| Python | 3.13.7 with NumPy, SciPy, Matplotlib | PyTorch, PyAMG, `nvidia-ml-py` still to install (needs the go-ahead). |
+| `scripts/check_counters.py` | Counter access, resolution, idle power, noise floor, wrap period, FP32 and FP64 step cost | pilot |
+| `scripts/verify_classical.py` | Observed order on refined grids and the W0 exact check; writes the verification record | W0, W1 |
+| `scripts/make_reference.py` | Fine-grid references on the validation and held-out sets, with a refinement check | W1 |
+| `scripts/sweep_classical.py` | Error-matching sweep over grids, methods, and tolerances on the validation set | W1 |
+| `scripts/train_pinn.py` | One training attempt for one config and seed | W0, W1 |
+| `scripts/predict_break_even.py` | The frozen C3 pilot predictor | W1 |
+| `scripts/run_trials.py` | Metered query blocks for `method = classical`, `pinn`, or `warm` and a device placement | W0, W1 |
+| `scripts/analyze.py` | `N*` in J and in s, intervals, outcome classes, drift, predictor check | W1 |
 
-### Realistic scope
+The existing workspace scripts (`check_workspace.py`, `to_markdown.py`) stay as they are. Configs are named `configs/<workload>-<purpose>.toml`, for example `configs/w1-train.toml`. The first code PR adds `pyproject.toml` with the pins in Section 3.
 
-| Item | Realistic on this machine? | Note |
+## 3. Evidence for each design choice
+
+A source is used only if we checked it on 2026-12-01: a note in `references/`, or a repository or package pinned to a release or commit that we confirmed exists. "Not reused" means we read it for design only.
+
+### 3.1 Comparison design
+
+| Choice | Evidence |
+|---|---|
+| Error-matched classical baseline: the cheapest grid, method, and tolerance that passes each target | [McGreivy and Hakim 2024](../references/mcgreivy-hakim-2024-weak-baselines.md), rule 1 (Sec. 2); [Zhang et al. 2026](../references/zhang-2026-breakeven-complexity.md) (preprint), coarsening by factors of 2, Eq. 2 |
+| Try both a sparse direct solve and multigrid | McGreivy and Hakim 2024, Methods 6.1.4: LU fastest for small elliptic problems, multigrid for large ones. DeepOHeat-v1 uses GMRES with AMG as its reference (Sec. VI-B2; [chip-thermal-feasibility.md](literature/chip-thermal-feasibility.md)) |
+| Charge tuning and failed attempts in `S_P` | [Huang et al. 2026](../references/huang-2026-solver-review.md) (preprint), Sec. 4.5: tuning multiplies τ; Zhang et al. 2026 leave sweeps out (App. B); [Winkler and Stoll 2026](../references/winkler-stoll-2026-flow-surrogates.md), Sec. 5.4 |
+| Average and worst-case `N*` | Zhang et al. 2026, Sec. 4.4 |
+| Pilot predictor input: training cost scales with classical query cost | Huang et al. 2026, Eq. 2 and S10 (preprint) |
+| Warm start through `x0` | [Eshaghi et al. 2026](../references/eshaghi-2026-nows-warm-start.md), runtime break-even with CG (Sec. S2.4); DeepOHeat-v1, Sec. V-C |
+
+### 3.2 PINN
+
+| Choice | Evidence |
+|---|---|
+| Adam, then L-BFGS with strong Wolfe line search | [Rathore et al. 2024](../references/rathore-2024-loss-landscape.md), Sec. 6; [Markidis 2021](../references/markidis-2021-pinn-linear-solvers.md), Sec. 2.1 |
+| L-BFGS tolerances set in config above the dtype epsilon | [Xu et al. 2025](../references/xu-2025-fp64.md), Sec. 5.2. PyTorch [v2.15.0 `torch/optim/lbfgs.py`](https://github.com/pytorch/pytorch/blob/v2.15.0/torch/optim/lbfgs.py) defaults: `tolerance_grad=1e-7`, `tolerance_change=1e-9`, `history_size=100`, `line_search_fn=None` |
+| float64 by default, with a measured FP32 fallback | Xu et al. 2025, Sec. 5.5; [coding rules](coding-rules.md#research-correctness) |
+| Robin faces and interface as loss terms; insulated sides by loss or input transform | DeepOHeat code (read, not run) in [chip-thermal-feasibility.md](literature/chip-thermal-feasibility.md#21-deepoheat-dac-2023); [Sukumar and Srivastava 2022](../references/sukumar-2022-exact-bc.md) |
+| Two interface candidates | DeepOHeat-v1 code uses one network with an averaged k on the interface plane (our reading, chip-thermal-feasibility.md Sec. 2.2) |
+| Sobol set for the L-BFGS phase, resampling in the Adam phase | [Wu et al. 2023](../references/wu-2023-adaptive-sampling.md); Markidis 2021; [Grossmann et al. 2024](../references/grossmann-2024-pinn-vs-fem.md), Sec. 3.1 |
+| Frozen stop rule and run labels, all attempts kept | [Chuang and Barba 2022](../references/chuang-barba-2022-pinn-pitfalls.md), Sec. 3 (stopped by judgment); [training-pipeline.md](training-pipeline.md) C15, C16 |
+| At least three seeds; report failure counts, not rates | [PINNacle](../references/hao-2024-pinnacle.md), Sec. 4.1; training-pipeline.md C23 |
+
+### 3.3 Measurement
+
+| Choice | Evidence |
+|---|---|
+| CPU energy from Linux powercap files `energy_uj` and `max_energy_range_uj` | Linux [v6.18 `Documentation/power/powercap/powercap.rst`](https://github.com/torvalds/linux/blob/v6.18/Documentation/power/powercap/powercap.rst) |
+| Read as root or after a permission change set at boot | Linux v6.18 [`drivers/powercap/powercap_sys.c`](https://github.com/torvalds/linux/blob/v6.18/drivers/powercap/powercap_sys.c): `energy_uj` mode is `S_IRUSR` |
+| On our AMD CPU: package and core counters only, no DRAM | Linux v6.18 [`intel_rapl_common.c`](https://github.com/torvalds/linux/blob/v6.18/drivers/powercap/intel_rapl_common.c) maps AMD families 17h, 19h, and 1Ah to the AMD RAPL defaults; [`intel_rapl_msr.c`](https://github.com/torvalds/linux/blob/v6.18/drivers/powercap/intel_rapl_msr.c) defines package and core registers for AMD. That the Ryzen 7 7700 is family 19h is our reading; confirm in `/proc/cpuinfo` |
+| AMD RAPL values come from a model; check against a wall meter if one is found | [Jay et al. 2023](../references/jay-2023-software-power-meters.md), Sec. II.A.3 |
+| Two minutes of warm-up; reads can be slow because the counter accumulates; handle wrap | [Khan et al. 2018](../references/khan-2018-rapl-in-action.md), Sec. 5.3, 6.2, 6.5 (Intel measurements) |
+| GPU energy from `nvmlDeviceGetTotalEnergyConsumption`: mJ since the driver was loaded, Volta or newer | `nvml.h` in [NVIDIA/go-nvml@a301c00ad8ff](https://github.com/NVIDIA/go-nvml/blob/a301c00ad8ff/gen/nvml/nvml.h). The Python names (`pynvml.nvmlInit`, `nvmlDeviceGetHandleByIndex`, `nvmlDeviceGetTotalEnergyConsumption`) are used the same way in Zeus [`zeus/device/gpu/nvidia.py` at zeus-v0.17.0](https://github.com/ml-energy/zeus/blob/zeus-v0.17.0/zeus/device/gpu/nvidia.py), which depends on `nvidia-ml-py` (13.615.71 on PyPI) |
+| GPU blocks of at least 5 s, four trials with random gaps, rise time dropped | [Yang et al. 2024](../references/yang-2024-nvml-power-sensor.md), Sec. 5.1 |
+| One boundary for both methods, CPU package plus GPU board | [methodology, Sec. 6](methodology.md#6-measurement-protocol); [Henderson et al. 2020](../references/henderson-2020-energy-reporting.md), Sec. 4.3.1 |
+
+### 3.4 Libraries and repositories
+
+| Source (checked 2026-12-01) | What we reuse | What we do not, and why |
 |---|---|---|
-| W0 pilot and solver checks | Yes | Days, not weeks. |
-| W1 classical baseline, error-matched, 1e-2 and 1e-3 | Yes | 3D grids up to about 571,000 unknowns; the sweep takes minutes, not hours (estimate). |
-| W1 PINN at 1e-2 | Uncertain | Smooth in the two parameters, but a conductivity jump (1 to 20) and sharp source edges in space. The interface candidates decide this. |
-| W1 PINN at 1e-3 | Uncertain | DeepOHeat reports small errors in kelvin, but measured on the rise they are several percent in the cooling case (our arithmetic). Held-out error on the rise is the real test. |
-| W1 at 1e-4 | Uncertain | Stretch target, as the plan says. |
-| Energy trials, CPU and GPU | Yes, under Linux | Blocked on Windows. |
-| Pilot predictor (C3) | Yes, if run blind | See the reorder below. |
-| Warm start on W1 (C4) | Yes | Same CG with AMG code, `x0` from the PINN. Cheap to add. |
-| W1b, W2 (Stage 2) | Yes, later | Reuse W1 code; W1b adds moving sources and up to 20 inputs; W2 adds time stepping and needs material data. |
-| W3 Burgers (Stage 2, optional) | Risky | Outside the chip use case. Known PINN failure on steep fronts; Newton solver work. |
-| Second machine | No | Not available; needs approval anyway. |
+| SciPy [v1.18.1](https://github.com/scipy/scipy/tree/v1.18.1), installed | `sparse.linalg.splu`, `spilu`, `cg(A, b, x0, *, rtol, atol, maxiter, M)`, `stats.qmc.Sobol`, `stats.bootstrap`, `optimize.curve_fit`, `interpolate.RegularGridInterpolator` | Nothing excluded. SciPy has no incomplete Cholesky, so `spilu` stands in and the swap is recorded |
+| PyAMG [v5.4.1](https://github.com/pyamg/pyamg/tree/v5.4.1), MIT, new pin | `smoothed_aggregation_solver`, `ruge_stuben_solver`, `MultilevelSolver.aspreconditioner(cycle="V")` | Its own Krylov wrappers: we use SciPy `cg` so all methods share one stopping rule |
+| PyTorch [v2.15.0](https://github.com/pytorch/pytorch/tree/v2.15.0), new pin (CUDA build) | `nn`, `optim.Adam`, `optim.LBFGS`, `autograd.grad`, `inference_mode`, `cuda.synchronize` | Nothing beyond these |
+| `nvidia-ml-py` 13.615.71 (PyPI), new pin | `nvmlInit`, `nvmlDeviceGetHandleByIndex`, `nvmlDeviceGetTotalEnergyConsumption` | Power-sample polling: the energy counter is enough |
+| Zeus [zeus-v0.17.0](https://github.com/ml-energy/zeus/tree/zeus-v0.17.0), Apache-2.0 | Design only: `ZeusMonitor.begin_window` and `end_window` with GPU sync, a RAPL wrap tracker, and the same `/sys/class/powercap/intel-rapl` path | Not a dependency. Our two counters need about 60 lines, and a separate tool makes it harder to show which readings were used. Possible cross-check later, with approval |
+| ML.ENERGY benchmark [v3.0](https://github.com/ml-energy/benchmark/tree/v3.0), Apache-2.0 | The idea of dividing a steady block's energy by its query count ([Chung et al. 2025](../references/chung-2025-ml-energy-benchmark.md), Eq. 1) | Its GPU-only boundary (Chung et al. 2025, Sec. 2.1): our classical solver runs on the CPU |
+| CodeCarbon [v3.3.3](https://github.com/mlco2/codecarbon/tree/v3.3.3), MIT | Nothing | Its README says it falls back to an estimate from CPU load when RAPL is not readable; Jay et al. 2023 report a TDP fallback and values almost twice those of other RAPL tools (Sec. III.A.2, V.A.3) |
+| DeepXDE [v1.15.1](https://github.com/lululxvi/deepxde/tree/v1.15.1), LGPL-2.1 | Nothing | It hides the training loop, and the ledger needs each phase timed and every stop reason |
+| PINNacle [i207M/PINNacle@6f8d69c9c84c](https://github.com/i207M/PINNacle/tree/6f8d69c9c84c), MIT | Protocol facts from our note only | Built on a copy of DeepXDE; its cases retrain per parameter value |
+| Chuang and Barba package [barbagroup/scipy-2022-repro-pack, tag 20220530](https://github.com/barbagroup/scipy-2022-repro-pack/tree/20220530), BSD-3 | Their lessons, through our note | Code: its README says Modulus "is not an open-source software" |
+| Yang et al. benchmark [JimZeyuYang/GPU_Power_Benchmark@ab12c0606775](https://github.com/JimZeyuYang/GPU_Power_Benchmark/tree/ab12c0606775) | Its findings, through our note | Running it needs conda on Linux and is third-party code; only with approval, as a pilot check of the RTX 3070 |
+| DeepOHeat [Cadence-Celsius/DeepOHeat@46ccfe3fd43d](https://github.com/Cadence-Celsius/DeepOHeat/tree/46ccfe3fd43d), MIT, and [xlyu0127/DeepOHeat-v1@3ef3d9c41666](https://github.com/xlyu0127/DeepOHeat-v1/tree/3ef3d9c41666) | Equations, scalings, and settings, already in model-equations.md | Code: we use a plain parametric PINN, and DeepOHeat-v1 has no license file, so its code cannot be copied |
 
-Training budget, as a literature anchor only: physics-only parametric training in Wang, Wang, Perdikaris 2021 took 0.03 to 9.25 GPU-hours across their problems. W1 with two parameters and a small network should sit near the low end. This is an expectation to check in the pilot, not a number to plan around.
+Candidate pins for `pyproject.toml`, checked on PyPI on 2026-12-01: `numpy==2.5.3` and `scipy==1.18.1` (installed), `pyamg==5.4.1`, `torch==2.15.0`, `nvidia-ml-py==13.615.71`. SciPy 1.18.1 needs Python 3.12 or newer, but CI runs Python 3.11 (`.github/workflows/workspace-checks.yml`), so the same PR moves CI to 3.12 or 3.13. Installing these packages needs the owner's go-ahead.
 
-### Proposed Stage 1 schedule (changes in bold)
+## 4. Minimal-choice table
 
-| Week | Work | Done when |
-|---|---|---|
-| 1 | Approval request. Linux on the desktop. `measure.py` with tests. Idle power and counter noise. FP32 and FP64 step cost. | Counter readings in a pilot record |
-| 2 | W0 solver and order check. Small W0 PINN run through the full pipeline. **Owner freezes the W1 protocol and the AMD boundary.** | Checks pass, protocol committed |
-| 3 | W1 classical: 3-part assembly, LU, CG with AMG, CG with ILU, reference, error-matching sweep | `test_classical.py` passes; S_C and e_C candidates |
-| 4 | W1 PINN code and declared tuning budget; tuning runs logged | `test_pinn.py` passes; tuning ledger |
-| **5** | **Pilot predictor run and committed before full training** | Predicted N\* with interval in the repo |
-| 6 to 7 | Full training, 3 or more seeds, failures kept; accuracy gate | Gate results, training ledger |
-| 8 to 9 | Energy and time trials, CPU and GPU placement | Trial records, block data |
-| **10** | **Warm start on W1 (fixed slot)** | Warm-start records |
-| 11 to 12 | N\*, intervals, outcome classes, predictor check, report | Course report |
+An efficiency claim in this table is a hypothesis until the named measurement exists.
 
-## 6. Decisions needed from the owner
+| Module | Options considered | Chosen | Reason |
+|---|---|---|---|
+| Config | TOML with `tomllib`; YAML; dataclasses | TOML, plain dicts | Standard library; the coding rules name TOML |
+| `problems` | Separate 1D code for W0; reuse the 3D grid with one lateral cell | Reuse 3D | One code path; the W0 exact solution then tests the 3D assembly |
+| `classical` grid | Vertex-centred; cell-centred | Cell-centred | Layer interfaces fall on faces and harmonic face k gives flux continuity ([model-equations.md, Sec. 9](model-equations.md#9-classical-solve)) |
+| `classical` solvers | `splu`; CG with AMG per query; CG with AMG built once; CG with ILU; CHOLMOD | First four | Measured per target in the sweep: the fastest passing one is the baseline. CHOLMOD needs a new package; add it only if `splu` is the bottleneck and the owner approves |
+| `classical` output on G | Solve on G; interpolate from cells | Interpolate, cost charged | Error-matched grids are coarser than G; check the interpolation order in the test |
+| `pinn` framework | DeepXDE; JAX (as DeepOHeat-v1); plain PyTorch | Plain PyTorch | Every phase and stop reason visible to the ledger; the research plan names PyTorch |
+| `pinn` interface | One network; one per layer | Both, as one switch | The pilot decides; both costs are charged |
+| `pinn` training | Adam only; Adam then L-BFGS | Adam then L-BFGS | Section 3.2 |
+| `pinn` precision | FP32; FP64 | FP64 default | Check: step time and energy in both, measured by `check_counters.py` |
+| `measure` counters | Own code; Zeus; CodeCarbon | Own code | Section 3.4. Check: compare against a wall meter if one is found |
+| `measure` RAPL wrap | Read only at window ends; poll in a thread | Poll in a thread | Training windows can be longer than one wrap; the wrap period is measured by `check_counters.py` |
+| `evaluate` | One function per method; one shared function taking a callable | Shared | Coding rules: one evaluation path |
+| `crossover` intervals | Hand-written bootstrap; `scipy.stats.bootstrap` | SciPy | Installed and tested |
+| Scripts | One CLI with subcommands; one script per job | One per job, `argparse` | Each script maps to one run kind in the record |
 
-1. Move the pilot predictor before full training (week 5) so C3 is a blind test.
-2. Accept "CPU package + GPU board" as the energy boundary on the AMD machine, with DRAM declared not covered.
-3. Run all energy trials under native Linux on the desktop.
-4. Use ILU as the stand-in for incomplete Cholesky, or approve `ilupp`.
-5. Give the warm start a fixed week in Stage 1.
-6. Approve installing PyTorch (CUDA build), PyAMG, and `nvidia-ml-py` and starting the first code PR.
+Not built: base classes, registries, plugin systems, subpackages, a logging framework, a config schema library, pandas tables, adaptive sampling, FiLM conditioning (only if the owner approves after a gate failure), and a GPU classical solver in Stage 1 (methodology Sec. 6 allows CPU only when no well-tuned GPU solver exists).
+
+What to profile, with the [performance-profiling](../.agents/skills/performance-profiling/SKILL.md) skill on pilot runs only: for the classical solver, assembly, AMG or ILU setup, solve, and interpolation onto G; for the PINN, point sampling, residual and backward pass, optimizer step, and validation. Each phase gets a `perf_counter` split in the record. Profiling runs are study electricity, not `S_P` or `S_C`.
+
+## 5. Run order and gates
+
+Approval gate A (AGENTS.md): the owner and supervisor approve the machine, the protocol, and the compute budget before any training or energy trial. Tasks 1 to 6 build and verify code and need no such approval; installing packages for them still needs the go-ahead.
+
+Verification gate V: the classical solver must show an observed order of at least 1.9 on the manufactured solution and match the W0 exact solution, and the references must have an estimated error at least ten times below the tightest target ([methodology, Sec. 3](methodology.md#3-accuracy-check-and-reference-solutions)), before any energy trial. The references come from the same finite-difference code on a finer grid, so a code error would be shared; the manufactured-solution and W0 checks are what guard against that. Load the [convergence-study](../.agents/skills/convergence-study/SKILL.md) skill; its `scripts/h_refinement.py` (standard library only) computes the observed order and GCI from recorded errors.
+
+| # | Task | Depends on | Gate before it | Files |
+|---|---|---|---|---|
+| 1 | Pin dependencies, move CI to Python 3.12 or newer, install deps in CI | owner go-ahead to install | none | `pyproject.toml`, `.github/workflows/workspace-checks.yml` |
+| 2 | `problems.py`, `evaluate.py`, W0 and W1 configs | 1 | none | `src/`, `configs/`, `tests/` |
+| 3 | `classical.py` and `verify_classical.py` | 2 | none | `src/`, `scripts/`, `tests/` |
+| 4 | `pinn.py` | 2 | none | `src/`, `tests/` |
+| 5 | `crossover.py` and `analyze.py` on synthetic data | 1 | none | `src/`, `scripts/`, `tests/` |
+| 6 | `measure.py` and `check_counters.py`; counter access, boundary, idle power, wrap period, step costs | 1 | A for the measurement runs | `src/`, `scripts/`, `tests/`, `docs/research-plan.md` |
+| 7 | Verification run: observed order and W0 exact | 3 | none | `experiments/records/` |
+| 8 | W0 end-to-end pilot with both methods | 4, 6, 7 | A | `configs/`, `experiments/` |
+| 9 | Freeze the W1 protocol: layout, ΔT_ref, G, gate, stop and retry rules, budgets, interface candidate, block sizes, predictor recipe and agreement criterion | 8 | none | `docs/research-plan.md`, `docs/methodology.md` |
+| 10 | W1 references with refinement check | 3, 9 | V | `scripts/make_reference.py` |
+| 11 | W1 classical error-matching sweep | 10 | V | `scripts/sweep_classical.py` |
+| 12 | W1 PINN tuning under the declared budget | 4, 9, 10 | A | `configs/`, `experiments/` |
+| 13 | C3 pilot predictor, committed before task 14 | 5, 11, 12 | A | `scripts/predict_break_even.py` |
+| 14 | W1 full training, three or more seeds, accuracy gate | 13 | A | `scripts/train_pinn.py` |
+| 15 | W1 energy and time trials, CPU and GPU placement | 6, 11, 14 | A, V, both methods pass the target | `scripts/run_trials.py` |
+| 16 | W1 warm start | 15 | A | `scripts/run_trials.py` |
+| 17 | Analysis and course report | 15, 16 | none | `scripts/analyze.py` |
+| 18 | Stage 2 design | 17 checked | owner | this file |
+
+Task 13 before task 14 keeps the predictor blind, which is open decision 3 below. The research plan's Stage 1 table now runs the predictor in week 7, after training.
+
+## 6. Rules for contributors and agents
+
+The rules already live in [AGENTS.md](../AGENTS.md), [CONTRIBUTING.md](../CONTRIBUTING.md), and the [coding rules](coding-rules.md). This plan adds no rules file. The PR that adds this plan adds the missing pieces where they belong:
+
+- CONTRIBUTING.md: the steps for a code task, and a check before every commit.
+- coding-rules.md: thread counts fixed and recorded; counters never replaced by estimates in code; tests that need NumPy, SciPy, or PyTorch run in CI, never skipped.
+
+Skills to load for each task are listed in its issue. For every task: [research-coding](../.agents/skills/research-coding/SKILL.md), then [research-review](../.agents/skills/research-review/SKILL.md) before the PR, and [research-writing](../.agents/skills/research-writing/SKILL.md) for all prose.
+
+## 7. Open decisions for the owner
+
+1. Approve the machine (AMD Ryzen 7 7700, 8 cores and 16 threads; NVIDIA RTX 3070, 8 GB, power limit 100 W, driver 616.56; 31 GB memory; confirmed on 2026-12-01), the protocol, and the compute budget.
+2. Approve installing the pinned packages and moving CI to Python 3.12 or newer.
+3. Run the pilot predictor before full training (task 13 before 14) so C3 is a blind test.
+4. Accept "CPU package plus GPU board" as the energy boundary, with DRAM not covered and AMD RAPL marked as model-based; run all energy trials under native Linux, since Windows has no powercap interface. Is a wall meter available?
+5. Gate rule, stop rule, maximum retries, and whether validation solves count in setup cost ([training-pipeline.md, Sec. 10](training-pipeline.md#10-decisions-needed-from-the-team)).
+6. Give the warm start a fixed slot in Stage 1, or keep "if time allows".
+7. W1 layout, component shape (needs the DeepOHeat-v1 data files: a download that needs approval), ΔT_ref, and the output grid G.
+8. Use `spilu` as the stand-in for incomplete Cholesky, or approve a package for true incomplete Cholesky.
+9. Keep or drop W3, and a source for density and heat capacity before W2.
