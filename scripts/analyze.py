@@ -1,7 +1,8 @@
 """N* in J and in s, side by side, per accuracy target and placement pair, from the run records named in the config.
 
-Tuning and training records are charged to S_P whatever their status. Trial records give e_P, e_C and S_C only when
-completed. Failed and stopped records are listed in analysis.json.
+Tuning and training records are charged to S_P whatever their status. A training record passes when a completed PINN
+gate record at its target holds its model_sha256 and passes. Trial records give e_P, e_C and S_C only when completed.
+Gate records are not charged. Failed and stopped records are listed in analysis.json.
 """
 
 import argparse
@@ -39,11 +40,10 @@ def per_query(record, unit, counters):
     return [cost(record, b, unit, counters) / b["query_count"] for b in record["measurement"]["query_blocks"]]
 
 
-def break_even(tuning, attempts, pinn, classical, unit, a):
+def break_even(tuning, attempts, p_pass, pinn, classical, unit, a):
     """Point N*, interval and outcome in one unit for one cell; N* is not quoted when a trial drifts."""
     counters = a["counters"]
     run = [cost(r, r["measurement"]["run"], unit, counters) for r in attempts]
-    p_pass = sum(r["status"] == "completed" and r["accuracy"]["passes"] is True for r in attempts) / len(attempts)
     t_tune = sum(cost(r, r["measurement"]["run"], unit, counters) for r in tuning)
     samples = {
         "s_p": [crossover.expected_setup(t_tune, c, p_pass) for c in run],
@@ -85,24 +85,32 @@ def analyze(recs, a):
         if (
             r["schema_version"] != 2
             or r["status"] not in ("completed", "failed", "stopped")
-            or r["run_kind"] not in ("tuning", "training", "trial")
-            or (r["run_kind"] == "trial" and r["method"] not in ("pinn", "classical"))
+            or r["run_kind"] not in ("tuning", "training", "gate", "trial")
+            or (r["run_kind"] in ("gate", "trial") and r["method"] not in ("pinn", "classical"))
         ):
             raise ValueError(f"record {r['run_id']}: schema, status, run kind or method is not one analyze.py reads")
     tuning = [r for r in recs if r["run_kind"] == "tuning"]
     trials = [r for r in recs if r["run_kind"] == "trial" and r["status"] == "completed"]
+    passed = {
+        (target(r), r["model_sha256"])
+        for r in recs
+        if r["run_kind"] == "gate" and r["method"] == "pinn" and r["status"] == "completed"
+        and r["accuracy"]["passes"] is True and r["model_sha256"] is not None
+    }
     cells = []
     for t in sorted({target(r) for r in trials}):
         attempts = [r for r in recs if r["run_kind"] == "training" and target(r) == t]
         by = {m: [r for r in trials if target(r) == t and r["method"] == m] for m in ("pinn", "classical")}
         if not (attempts and by["pinn"] and by["classical"]):
             raise ValueError(f"target {t}: needs training attempts and completed pinn and classical trials")
+        # An attempt without a passing gate record, a diverged one included, counts as not passed.
+        p_pass = sum((t, r["model_sha256"]) in passed for r in attempts) / len(attempts)
         places = [sorted({r["device_placement"] for r in by[m]}) for m in ("pinn", "classical")]
         for p_place, c_place in itertools.product(*places):
             pinn = [r for r in by["pinn"] if r["device_placement"] == p_place]
             classical = [r for r in by["classical"] if r["device_placement"] == c_place]
             cell = {"target": t, "pinn_placement": p_place, "classical_placement": c_place}
-            cells.append(cell | {unit: break_even(tuning, attempts, pinn, classical, unit, a) for unit in UNITS})
+            cells.append(cell | {unit: break_even(tuning, attempts, p_pass, pinn, classical, unit, a) for unit in UNITS})
     return cells
 
 

@@ -23,12 +23,12 @@ def window(energy_j, elapsed_s):
 
 
 def record(run_id, kind, status="completed", target=None, method="pinn", placement=None, run=(1.0, 1.0),
-           setup=(0.0, 0.0), blocks=(), passes=True):
+           setup=(0.0, 0.0), blocks=(), passes=None, model=None):
     r = copy.deepcopy(TEMPLATE)
     r.update(is_template=False, run_id=run_id, status=status, run_kind=kind, method=method,
-             device_placement=placement, parameter_set_sha256="p", output_grid_sha256="g", problem_sha256="q")
+             device_placement=placement, model_sha256=model, parameter_set_sha256="p", output_grid_sha256="g", problem_sha256="q")
     r["protocol"]["commit"] = "c"
-    r["accuracy"].update(target_relative_l2=target, passes=passes if status == "completed" else None)
+    r["accuracy"].update(target_relative_l2=target, passes=passes)
     r["measurement"]["run"].update(window(*run))
     r["measurement"]["setup"].update(window(*setup))
     r["measurement"]["query_blocks"] = [
@@ -39,22 +39,35 @@ def record(run_id, kind, status="completed", target=None, method="pinn", placeme
     return r
 
 
+def attempt(run_id, target, run):
+    """A completed training record and the passing gate record that judged its model."""
+    return [
+        record(run_id, "training", target=target, run=run, model=f"model-{run_id}"),
+        record(f"gate-{run_id}", "gate", target=target, passes=True, model=f"model-{run_id}"),
+    ]
+
+
 def study():
     """Target A crosses; target B has the PINN cheaper first and classical cheaper later."""
     flat_pinn, flat_classical = [(2.0, 0.5)] * 3, [(20.0, 1.0)] * 3
     return [
         record("tune", "tuning", run=(100.0, 10.0)),
-        record("train-a1", "training", target=A, run=(200.0, 20.0)),
-        record("train-a2", "training", target=A, run=(200.0, 20.0)),
+        *attempt("train-a1", A, (200.0, 20.0)),
+        *attempt("train-a2", A, (200.0, 20.0)),
+        # Diverged: no model and no gate record.
         record("train-a3", "training", status="failed", target=A, run=(100.0, 10.0)),
+        # A failed gate and a pass at another target do not make this attempt pass at A.
+        record("train-a4", "training", target=A, run=(100.0, 10.0), model="model-a4"),
+        record("gate-a4", "gate", target=A, passes=False, model="model-a4"),
+        record("gate-a4-b", "gate", target=B, passes=True, model="model-a4"),
         record("pinn-a1", "trial", target=A, placement="gpu", blocks=flat_pinn),
         record("pinn-a2", "trial", target=A, placement="gpu", blocks=flat_pinn),
         record("pinn-a3", "trial", status="failed", target=A, placement="gpu", blocks=flat_pinn[:1]),
         record("pinn-a4", "trial", target=A, placement="cpu", blocks=[(2.0, 0.5), (3.0, 0.75), (4.0, 1.0)]),
         record("cl-a1", "trial", target=A, method="classical", placement="cpu", setup=(10.0, 1.0), blocks=flat_classical),
         record("cl-a2", "trial", target=A, method="classical", placement="cpu", setup=(10.0, 1.0), blocks=flat_classical),
-        record("train-b1", "training", target=B, run=(20.0, 2.0)),
-        record("train-b2", "training", target=B, run=(20.0, 2.0)),
+        *attempt("train-b1", B, (20.0, 2.0)),
+        *attempt("train-b2", B, (20.0, 2.0)),
         record("pinn-b1", "trial", target=B, placement="gpu", blocks=[(30.0, 2.0)] * 3),
         record("pinn-b2", "trial", target=B, placement="gpu", blocks=[(30.0, 2.0)] * 3),
         record("cl-b1", "trial", target=B, method="classical", placement="cpu", setup=(400.0, 52.0), blocks=flat_classical),
@@ -103,11 +116,11 @@ class AnalyzeTest(unittest.TestCase):
         crossing = cells[A, "gpu", "cpu"]
         self.assertNotIn("n_star", crossing)
         # Sums and divisions of decimal values; a few roundings each.
-        # J: S_P = 100 + mean(200, 200, 100) / (2/3) = 350, e_P = 0.2, S_C = 10, e_C = 2.
-        # s: S_P = 10 + mean(20, 20, 10) / (2/3) = 35, e_P = 0.05, S_C = 1, e_C = 0.1.
-        for unit, expected in (("J", 340 / 1.8), ("s", 34 / 0.05)):
+        # J: S_P = 100 + mean(200, 200, 100, 100) / (2/4) = 400, e_P = 0.2, S_C = 10, e_C = 2.
+        # s: S_P = 10 + mean(20, 20, 10, 10) / (2/4) = 40, e_P = 0.05, S_C = 1, e_C = 0.1.
+        for unit, expected in (("J", 390 / 1.8), ("s", 39 / 0.05)):
             cell = crossing[unit]
-            self.assertAlmostEqual(cell["p_pass"], 2 / 3, delta=1e-12)
+            self.assertEqual(cell["p_pass"], 0.5)
             self.assertAlmostEqual(cell["n_star"], expected, delta=1e-9 * expected)
             self.assertEqual(cell["n_measured_max"], 30)
             self.assertEqual(cell["outcome"], "crossing_extrapolated")
@@ -123,6 +136,20 @@ class AnalyzeTest(unittest.TestCase):
             cell = cells[B, "gpu", "cpu"][unit]
             self.assertEqual((cell["n_star"], cell["outcome"]), (None, "no_crossing"))
             self.assertAlmostEqual(cell["reverse_crossing"], expected, delta=1e-9 * expected)
+
+    def test_diverged_training_record_lowers_pass_rate(self):
+        recs = [r for r in study() if r["run_id"] not in ("train-a4", "gate-a4", "gate-a4-b")]
+        p_pass = {}
+        for name, kept in (("without", [r for r in recs if r["run_id"] != "train-a3"]), ("with", recs)):
+            root = self.new_root()
+            done = run_analyze(root, kept)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            result = json.loads(next(root.glob("outputs/*/analysis.json")).read_text(encoding="utf-8"))
+            [cell] = [c for c in result["cells"] if (c["target"], c["pinn_placement"]) == (A, "gpu")]
+            p_pass[name] = cell["J"]["p_pass"]
+        self.assertEqual(p_pass["without"], 1.0)
+        # Two passing attempts out of three.
+        self.assertAlmostEqual(p_pass["with"], 2 / 3, delta=1e-12)
 
     def test_records_with_different_hashes_are_refused(self):
         for key in ("problem_sha256", "protocol.commit"):
