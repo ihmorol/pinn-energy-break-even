@@ -13,7 +13,10 @@ __pycache__/
 
 # Generated data and external downloads
 /outputs/
-/downloads/
+# Paper PDFs in downloads/ are tracked (private repo); other downloads are not.
+/downloads/**
+!/downloads/**/
+!/downloads/**/*.pdf
 *.pt
 *.pth
 *.ckpt

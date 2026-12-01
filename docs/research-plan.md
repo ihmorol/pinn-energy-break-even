@@ -2,138 +2,134 @@
 
 **Project:** Reaching the energy and computational break-even point between PINNs, and classical solvers.
 
-**Course:** Green Computing
+**Course:** Green Computing. The longer goal is a journal paper.
 
-**Status:** Proposal submitted; implementation and experiments have not started.
+**Status (2026-11-30):** The goal was widened on 2026-11-30 by the repository owner, after a documented novelty review. No solver, PINN, or energy run exists yet. Nothing in this plan is a measured result.
 
-## 1. Submission baseline
+This file holds the goal, scope, stages, and open decisions. The [methodology](methodology.md) holds the detailed protocol. The [gap analysis](literature/gap-analysis.md) holds the evidence for why this work is needed.
 
-The [submitted two-page proposal](proposal/ENERGY_CROSSOVER_PROPOSAL.pdf) sets the research scope. The [Word source](proposal/ENERGY_CROSSOVER_PROPOSAL.docx) and PDF stay unchanged as the submission record. This plan is the team's working reference. Follow the [writing guide](writing-style.md) when editing it.
+## 1. Goal
 
-The question is whether the setup and training costs of a parametric PINN are recovered through repeated use on **new parameter settings**, compared with an efficient classical PDE solver at matched accuracy. We will estimate the energy and runtime break-even points separately. Computational cost means measured runtime in this project, not an assumed operation count.
+Measure when a physics-trained neural PDE solver pays back its full training cost against a strong classical solver, in energy and in runtime, and test whether that point can be predicted cheaply.
 
-No crossover, an impractically distant crossover, and insufficient evidence for a reliable crossover are all valid outcomes. We have no measured results yet and do not know which method will use less energy.
+"Physics-trained" means a physics-informed neural network (PINN), or a physics-informed operator, trained from the PDE alone, with no solutions from a classical solver. "Full training cost" means every training attempt, the tuning search, and failed runs, not only the final run.
 
-## 2. Fixed workload and methods
+## 2. Why this work
 
-| Component | Committed scope |
-|---|---|
-| Pilot | A 1D heat problem with a known solution. Validate the solver implementations, energy telemetry, timing approach, and feasible budget. This is a pilot, not a second full benchmark campaign. |
-| Main problem | Steady diffusion on a 2D square. Two bounded parameters control a spatially varying conductivity; geometry and boundary conditions remain fixed. |
-| PINN | A small parametric network implemented in PyTorch. Inputs are spatial coordinates and the two conductivity parameters; output is the solution value. Train across the parameter family, rather than retrain a separate network for every query. |
-| Classical solver | Finite differences implemented with SciPy sparse solvers. Establish accuracy through grid refinement and an exact or independently checked reference solution. |
-| Query | For one previously unseen parameter setting, return the solution on the common fixed output grid. Include the work needed to produce that output, not just an isolated kernel call. |
-| Workload | Both methods receive the same held-out parameter settings and output grid. Keep final held-out parameters out of training and tuning. |
+Earlier work leaves a specific gap. The [gap analysis](literature/gap-analysis.md) gives the evidence with page locations. In short:
 
-The exact equations, conductivity function, source term, fixed boundary values, parameter bounds, and reference construction will be specified during the pilot. These are implementation decisions within the submitted scope, not an invitation to add benchmark families.
+- The break-even formula itself is not new. Several 2026 papers use the same form, cost(N) = setup + N × per-query cost, and some give decision rules for choosing a learned or a classical solver.
+- None of those frameworks uses energy. The only PINN energy break-even found estimates energy from chip power ratings (TDP), not from meters or counters.
+- None has been tested by measurement on physics-trained models under a full cost ledger: matched accuracy, a strong classical baseline, the same machine, seeds, and failed runs.
+- No study found checks whether a cheap pilot can predict the break-even point. One review reports that its own advance estimate understated the training cost.
 
-Changing geometry, varying boundary conditions, extra parameter dimensions, additional PDE families, and broad solver/model surveys are outside this study. The 0.01% accuracy target is optional; the two-parameter PINN is not.
+So the contribution is a careful measurement that tests what others have proposed. It is not a new framework.
 
-### Reuse and query fairness
+## 3. Contributions
 
-- Retain meshes, sparsity patterns, and any mathematically valid factorization or preconditioner reuse in the classical baseline. A new conductivity setting can change the matrix, so factorization reuse must remain valid for that setting.
-- Retain the trained PINN and reusable inference setup across queries.
-- Neither method is charged for recomputing an identical cached answer. Repeated-query blocks must represent the defined workload of new parameter settings, not an artificial cache advantage.
-- Document necessary assembly, data movement, and output-grid evaluation costs. Account for setup and per-query work consistently rather than assuming the classical solver starts from zero or PINN inference is free.
-
-## 3. Accuracy and validation gate
-
-Compare results using relative L2 error on the shared output grid:
-
-$$
-\varepsilon_{\mathrm{rel}} = \frac{\lVert u-u_{\mathrm{ref}}\rVert_2}{\lVert u_{\mathrm{ref}}\rVert_2}.
-$$
-
-| Target | Relative L2 error | Role |
+| ID | Contribution | What it adds |
 |---|---|---|
-| 1% | 1e-2 | Primary target |
-| 0.1% | 1e-3 | Primary target |
-| 0.01% | 1e-4 | Stretch target, only within the fixed training budget |
+| C1 | A measured break-even under a full cost ledger | Energy and runtime break-even for a physics-trained model against an error-matched, strong classical solver on one machine, with tuning, failed runs, and seed spread charged |
+| C2 | A break-even map | How the break-even point moves across PDE types, accuracy targets, parameter dimension, and CPU or GPU placement |
+| C3 | A pilot predictor, checked | Whether a short pilot (a few classical solves and a short training run) predicts the measured break-even point, and how far off it is |
+| C4 | A physics-trained warm start | Whether using the PINN output as the starting guess for the classical solver pays back its training sooner than using the PINN alone |
+| C5 | Open release | The measurement harness, run records, and data, so others can check or reuse them. This is a deliverable, not a novelty claim. |
 
-Use a known solution for the 1D pilot. For the main experiment, use an exact or independently checked reference and classical grid refinement; the baseline is not automatically its own ground truth. Define the reference-error allowance and the acceptance rule across held-out parameters before the full comparison.
+## 4. Research questions
 
-Full energy trials for a target begin only when usable measurements are established and **both methods pass the accuracy check for that target**. Record errors and convergence failures separately for runs that miss the target. Do not compare an inaccurate fast run against an accurate slow run as though they solve the same task.
+None of these is assumed to have a positive answer. A result of "no break-even in a useful range" is a valid result.
 
-## 4. Measurement and cost accounting
-
-### Hardware and measurement boundary
-
-Run the comparison on one controlled machine. During the pilot, record the CPU/GPU, software versions, available counters, sampling resolution, and operating conditions. Define a common measurement boundary for both methods and state which components it includes or excludes. Device readings must not be described as whole-machine electricity without that coverage.
-
-Available CPU and GPU energy counters will establish what can be measured. CodeCarbon may log readings or estimates, but estimates must be labeled as estimates. Do not silently compare GPU-only PINN readings with CPU-only classical readings as equivalent system totals. If the available telemetry requires modeled power, revise the measurement claim with the supervisor before the main trials.
-
-### Trial protocol
-
-- Separate setup, PINN training, and repeated-query energy and runtime. Classical setup is not assumed to be zero.
-- Warm up before timed query blocks, synchronize GPU work for timing, and use long enough blocks to resolve energy above measurement noise.
-- Repeat trials and use at least **three training seeds**. Record seed-to-seed and measurement variability, not just the best run.
-- Fix and record the query distribution/order, batching, thread settings, device placement, repetition count, and treatment of idle/background energy. State how warm-up and preprocessing enter the accounting.
-- Record energy units, elapsed-time units, counter coverage, and whether each value is measured or estimated. Energy is accumulated over the measurement interval, not inferred from a single instantaneous power sample without justification.
-
-### Deployment cost versus study cost
-
-Maintain a complete experiment log, including failed attempts and tuning. State a retry policy and which setup, training, failed-attempt, and tuning costs enter each deployment-cost estimate. Do not hide failures or assume a successful seed can always be selected at no cost.
-
-Report the electricity used by the entire study in a separate log. This includes exploratory runs, validation, tuning, failures, and repeated measurements; it is distinct from the cost model for deploying one solver/model under the stated policy. Set a compute budget during the pilot and keep the stretch target inside it.
-
-## 5. Break-even analysis
-
-For a fixed workload, hardware configuration, and accuracy target, estimate cumulative energy as:
-
-$$
-E_P(N) = S_P + N e_P, \qquad E_C(N) = S_C + N e_C.
-$$
-
-Here, P is the PINN, C is the classical solver, S is setup energy including training where applicable, e is the measured or explicitly estimated mean energy per query, and N is the number of new parameter queries. The linear model assumes the stated workload and reuse policy; validate its adequacy rather than treating every query as inherently identical in cost.
-
-When the per-query costs differ, the candidate intersection is:
-
-$$
-N^* = \frac{S_P-S_C}{e_C-e_P}.
-$$
-
-Use the actual cost curves to determine which method is cheaper on each side and whether the intersection is meaningful for nonnegative query counts. Equal or statistically indistinguishable slopes do not justify a reliable finite crossover. Distinguish no crossing, one method already being cheaper throughout, an uncertain crossing, and an extrapolated crossing beyond practical usage.
-
-Replacing energy with runtime gives the separate computational break-even model. A faster method need not consume less energy, and an energy crossover need not coincide with a runtime crossover.
-
-Report uncertainty ranges from repeated trials and training seeds. Keep runs that fail accuracy separate from accuracy-qualified comparisons. State any extrapolation, the usable query-count range, and the limits imposed by hardware, parameter bounds, measurement coverage, and solver/model choices.
-
-## 6. Twelve-week work plan
-
-| Weeks | Phase | Decision or output |
+| ID | Question | Contribution |
 |---|---|---|
-| 1–2 | Pilot and protocol | Check energy readings; solve the 1D pilot; confirm hardware and compute budget; freeze parameter ranges and evaluation protocol. |
-| 3–5 | Classical and neural implementations, in parallel | Build and validate the reusable 2D finite-difference baseline; train the parametric PINN and log all attempts. |
-| 6 | Accuracy check | Evaluate unseen parameters on the same grid. Admit only accuracy-qualified comparisons to full energy trials. |
-| 7–9 | Energy trials | Measure setup and repeated-query costs with synchronized timing, repeated trials, and the declared measurement boundary. |
-| 10–12 | Analysis and report | Estimate energy/runtime crossovers and uncertainty; report failures or absent crossovers; prepare figures, comparison table, and final report. |
+| Q1 | For each problem and accuracy target, is there an energy break-even within a practical number of queries? | C1, C2 |
+| Q2 | Do the energy and runtime break-even points agree, or differ? | C1, C2 |
+| Q3 | How does the break-even point move when the accuracy target tightens from 1e-2 to 1e-3, and to 1e-4 where feasible? | C2 |
+| Q4 | How wide is the uncertainty on the break-even point from seeds, failed runs, and repeated measurements? | C1 |
+| Q5 | How close is the break-even point predicted from a pilot to the measured one? | C3 |
+| Q6 | Which inputs move the break-even point most: PDE type, parameter dimension, accuracy target, or device placement? | C2 |
+| Q7 | Does a physics-trained warm start reach break-even sooner than the standalone PINN, and in which problems? | C4 |
 
-## 7. Pilot decisions still to freeze
+## 5. Scope
 
-The direction is settled; the following protocol details are not yet settled:
+### Workloads
 
-- [ ] Controlled machine, energy-counter access, common component coverage, and any supervisor-approved estimation fallback.
-- [ ] Exact 1D pilot and 2D diffusion specification, conductivity parameterization and bounds, boundary values, source, and reference construction.
-- [ ] Training/validation/held-out parameter sets, fixed output grid, classical refinement procedure, and accuracy acceptance rule.
-- [ ] Small network configuration, training budget, at least three seeds, stopping rules, and deployment retry policy.
-- [ ] Query workload, batching, warm-up, repetitions, timing synchronization, background-energy treatment, and uncertainty method.
-- [ ] Reproducible run settings and the experiment/study-energy logging format.
+The exact equations, parameter bounds, and grids are frozen during the pilot. The [methodology](methodology.md#2-workloads) gives the candidates.
 
-Freeze these after the pilot and before main trials. Record any necessary later protocol change and its reason; do not silently change the comparison to favor either method.
+| ID | Problem | Why it is in the set | Stage |
+|---|---|---|---|
+| W0 | 1D heat equation with a known solution | Pilot. Checks the solvers, timing, energy counters, and budget. Not a result. | 1 |
+| W1 | 2D steady diffusion on the unit square, conductivity set by 2 parameters | Elliptic problem; classical solvers are very efficient here, so it is a hard test for the PINN | 1 |
+| W1b | W1 with more conductivity parameters (for example 4 to 6) | Tests how parameter dimension moves the break-even point (Q6) | 2 |
+| W2 | 2D transient heat equation with a parameterized conductivity or source | Time stepping makes each classical query more expensive | 2 |
+| W3 | A nonlinear or advection-dominated problem, such as viscous Burgers' equation with a viscosity parameter | Harder for both methods; PINN training is known to fail on strong advection | 2 |
 
-## 8. Deliverables and limits
+### Methods
 
-- Validated classical solver and parametric PINN code.
-- Trained models or documented convergence failures under the stated budget.
-- Energy and runtime crossover plots, including uncertainty and cases with no reliable crossover.
-- A comparison table at each attempted accuracy target, separating accuracy failures from qualified measurements.
-- Reproducible run settings, hardware/software details, seeds, and complete experiment records.
-- A separate log of the electricity used by the study itself.
-- The final research report explaining when the lower-energy method can be selected for this workload.
+- **PINN:** a parametric PINN in PyTorch with the parameters as extra inputs, trained once across the parameter range from the PDE alone. The training recipe follows the [training pipeline plan](training-pipeline.md).
+- **Classical solver:** finite differences with the strongest solver that fits each problem: a sparse direct solver, or conjugate gradient (CG) with algebraic multigrid (AMG), and Newton's method for W3. For each accuracy target, the classical setting is the cheapest grid and tolerance that meets the target ("error-matched").
+- **Warm start:** the PINN prediction used as the initial guess for the classical iterative solver, compared with the same solver started from zero.
 
-Conclusions will remain specific to the tested hardware, problem family, parameter range, and accuracy requirements. The study does not promise that PINNs win, that energy and runtime rankings differ, or that its result generalizes to every PDE solver.
+### Accuracy targets
 
-## 9. References from the submitted proposal
+Relative L2 error on a shared output grid: 1e-2 and 1e-3 are primary; 1e-4 is a stretch target inside the fixed budget. Both methods must pass the accuracy check before full energy trials for that target.
 
-1. Grossmann, T. G., Komorowska, U. J., Latz, J., & Schönlieb, C.-B. (2024). *Can physics-informed neural networks beat the finite element method?* IMA Journal of Applied Mathematics. https://doi.org/10.1093/imamat/hxae011
-2. Huang, Y., Wang, X., Yao, S., Zeng, F., & Peng, W. (2026). *Classical, machine learning, and hybrid solvers for partial differential equations: An evidence-weighted review and decision framework* [Preprint]. arXiv. https://arxiv.org/abs/2610.32911
+### Hardware and measurement
+
+One controlled machine with a CPU and a GPU. Energy comes from hardware counters (Intel RAPL for CPU and DRAM, NVIDIA NVML for the GPU) over one declared measurement boundary. Both methods are measured on CPU and on GPU where that is feasible. A wall-power meter, if available, checks the counters. A second machine is a Stage 2 option and needs approval.
+
+### Out of scope
+
+Inverse problems, changing geometry, 3D problems, turbulence, models trained on solver data (except as context from the literature), and broad surveys of many solvers or many network types.
+
+## 6. Stages
+
+The vision is wide, but delivery is in two stages so that Stage 1 is a complete result on its own.
+
+### Stage 1: course timeline (12 weeks)
+
+| Weeks | Work | Output |
+|---|---|---|
+| 1-2 | Pilot on W0. Check energy counters and their noise. Confirm machine and compute budget. Freeze the W1 protocol. | Pilot record, frozen protocol |
+| 3-5 | Build the error-matched classical baseline for W1 (direct and CG with AMG). Build and train the parametric PINN with full logging. | Validated solvers, training ledger |
+| 6 | Accuracy gate on held-out parameters at 1e-2 and 1e-3 | Gate results, failures recorded |
+| 7 | Pilot predictor run for W1, done before the full trials | Predicted break-even with its interval |
+| 8-9 | Energy and runtime trials for W1, CPU and GPU placement, three or more seeds | Measured break-even with uncertainty |
+| 10 | Warm-start check on W1, if time allows | First warm-start result or a recorded reason it was skipped |
+| 11-12 | Analysis and course report | Report with measured results and their limits |
+
+### Stage 2: journal version
+
+W1b, W2 and W3 with the same protocol; the full device-placement comparison; the full warm-start study; a second machine if approved; and the open release (C5). Stage 2 starts only after Stage 1 results are checked.
+
+## 7. Approvals and records
+
+- The repository owner approved the wider goal on 2026-11-30. The supervisor still needs to approve the machine, protocol, and compute budget before any training or energy trial.
+- Cloud jobs, paid compute, external uploads, and large runs need explicit approval.
+- The submitted proposal in `docs/proposal/` stays unchanged as the record of what was first submitted. It describes the original single-problem study. This plan is the current reference.
+
+## 8. Decisions to freeze during the pilot
+
+- [ ] Machine, counter access (RAPL, NVML), common measurement boundary, and whether a wall meter is available.
+- [ ] Exact W1 equation, conductivity function, parameter bounds, source, boundary values, and reference solution.
+- [ ] Training, validation, and held-out parameter sets; output grid; accuracy acceptance rule.
+- [ ] Classical solver candidates and the error-matching sweep (grid sizes and tolerances).
+- [ ] PINN architecture range, tuning budget, training budget, number of seeds (three or more), stopping and retry rules.
+- [ ] Query workload, batching, warm-up, repetitions, timing synchronization, idle-power treatment, and uncertainty method.
+- [ ] Pilot predictor recipe and the agreement criterion, written down before the full trials.
+- [ ] Run-record and ledger formats.
+
+Record any later change and its reason. Do not change the comparison silently to favor either method.
+
+## 9. Deliverables
+
+- Validated classical solvers and the parametric PINN code, with tests.
+- Trained models or documented training failures within the stated budget.
+- Energy and runtime break-even results with uncertainty, including cases with no reliable break-even.
+- A comparison table for each problem and accuracy target that keeps accuracy failures separate from qualified measurements.
+- The pilot predictor result and its error against the measurement.
+- Complete run records, the study electricity ledger, and the hardware and software details.
+- The course report (Stage 1) and the journal paper draft (Stage 2).
+
+## 10. Limits of what we will claim
+
+Results hold for the tested problems, parameter ranges, accuracy targets, machine, and software. We will not claim that PINNs win, that a break-even point exists, or that energy and runtime rankings differ, unless the measurements show it. We will cite the existing break-even frameworks and decision rules and state how our work differs from them.

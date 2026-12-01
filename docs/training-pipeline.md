@@ -1,12 +1,14 @@
 # PINN training pipeline plan
 
-This is a design record for how we will train, check, and cost the parametric PINN. It turns the training methods in the literature into a pipeline for our one workload: steady diffusion on the unit square with two conductivity parameters, after the 1D heat pilot. Nothing here has been run or measured. It adds detail to Section 3 of the [reference solution](reference-solution.md) and does not change the scope in the [research plan](research-plan.md). Values marked "candidate" are proposals for the pilot to confirm or replace; they are not frozen.
+This is a design record for how we will train, check, and cost the parametric PINN. It turns the training methods in the literature into a pipeline, written first for workload W1 (steady diffusion on the unit square with two conductivity parameters), after the 1D heat pilot W0. Nothing here has been run or measured. It adds detail to Section 5 of the [methodology](methodology.md); the scope is in the [research plan](research-plan.md). Values marked "candidate" are proposals for the pilot to confirm or replace; they are not frozen.
 
-**Notation.** This plan follows [model-equations.md](model-equations.md): inputs (x, y, μ₁, μ₂), network output v, prediction û. [problem-definition.md](problem-definition.md) writes the parameters as θ; the meaning is the same. Network weights are w.
+The later workloads (W1b with more parameters, W2 transient heat, W3 Burgers' equation) need additions before Stage 2: time as an input, initial-condition terms, and the known PINN failures on advection and steep fronts (Krishnapriyan et al. 2021). The rules on logging, charging, stopping, and retries below apply to every workload unchanged.
 
-**Evidence rule.** As in the [gap analysis](gap-analysis.md), each design rule rests on at least one peer-reviewed source. Preprints are marked and only add detail or contingency ideas.
+**Notation.** This plan follows [model-equations.md](model-equations.md): inputs (x, y, μ₁, μ₂), network output v, prediction û. Network weights are w.
 
-The sources were read on 2026-11-17, focusing on methods, training settings, and failure reports. Notes are listed in the [shortlist](../references/shortlist.md) (Tiers B, D, and E); Section 9 lists what this pass added.
+**Evidence rule.** Each design rule rests on at least one peer-reviewed source. Preprints are marked and only add detail or contingency ideas. The sources are listed in the [evidence table](literature/evidence-table.csv).
+
+The sources were first read on 2026-11-17, focusing on methods, training settings, and failure reports, and read again in full on 2026-11-30. Section 9 lists the notes.
 
 ## 1. How the literature trains PINNs
 
@@ -76,7 +78,7 @@ Each row is a way the PINN side can fail or the comparison can become unfair. "H
 
 ## 3. Pipeline stages
 
-Each stage lists what it produces and which cost bucket its energy and time go to. S_P is PINN setup including training, e_P is per-query cost, and "study" is the research ledger only (research plan, Section 4).
+Each stage lists what it produces and which cost bucket its energy and time go to. S_P is PINN setup including training, e_P is per-query cost, and "study" is the research ledger only (methodology, Section 5).
 
 | Stage | What it does | Output | Cost bucket |
 |---|---|---|---|
@@ -115,7 +117,7 @@ Starting values with the source range they come from. The pilot confirms or repl
 | Fixed L-BFGS set | Sobol points in the 4D input space | Wu 2023; Markidis 2021; Mishra and Molinaro 2022 |
 | Loss weights | none needed with Candidate A; gradient-norm weights only as contingency | Wang 2021 |
 | Safeguards | gradient-norm clipping in Adam; keep the best L-BFGS checkpoint by validation error | Lazareva and Tarakanov 2026 (preprint); kept because they are cheap and change no settled choice |
-| Seeds | at least 3 per frozen setting | research plan, Section 4 |
+| Seeds | at least 3 per frozen setting | methodology, Section 5 |
 
 ## 5. Stopping, selection, and retry rules
 
@@ -124,7 +126,7 @@ These choices change S_P directly, so they need an owner decision before the mai
 1. **Stop rule.** Train with a fixed budget per target (Adam steps plus an L-BFGS cap), then gate. A rule that stops as soon as validation error meets the target is cheaper but needs references for the validation set, and its result depends on how often we check. If it is used, the check interval is frozen and the validation solves are charged (C18). Either way, no stop by judgment (C15).
 2. **What "establishing accuracy" costs.** Treat both methods the same way. The classical grid-refinement study that picks the coarsest passing grid goes into S_C; the validation reference solves and monitoring go into S_P. Report the crossover with and without these terms so readers can see their effect.
 3. **Selection.** If several seeds are trained, the deployed model is the one with the lowest validation error. The deployment estimate charges all seeds trained under the policy, not only the winner (C16).
-4. **Retry.** A run that diverges, stops early without meeting the target, or fails the gate is kept and labeled. The deployment policy states the maximum attempts before the PINN is declared to fail that target. That failure is a valid outcome (research plan, Section 1).
+4. **Retry.** A run that diverges, stops early without meeting the target, or fails the gate is kept and labeled. The deployment policy states the maximum attempts before the PINN is declared to fail that target. That failure is a valid outcome (research plan, Section 4).
 5. **Gate rule.** A target passes only if every held-out parameter setting meets it, or a stated quantile does. The plan does not yet say which; worst case is stricter and fits C8. Decide before the gate and apply the same rule to the classical solver.
 
 ## 6. Run labels for training records
@@ -145,7 +147,7 @@ Where the cause is clear, add a short note: network too small, optimizer stalled
 
 ## 7. Pilot checks before freezing
 
-Small runs, each with its own record and ledger row. They fill the open items in research plan Section 7.
+Small runs, each with its own record and ledger row. They fill the open items in research plan Section 8.
 
 1. Cost per training step in FP32 and FP64, on CPU and on GPU if available, measured with the planned energy counters (C2, C3).
 2. On the 1D heat pilot: hard versus soft boundary handling, and Adam only versus Adam then L-BFGS (C1, C4, C5).
@@ -179,11 +181,11 @@ Tests, all fast and on CPU:
 
 ## 9. Sources used in this pass
 
-All checked on 2026-11-17. PDFs are stored under the ignored `downloads/` path with SHA-256 hashes in each note, and read through the Markdown cache.
+First checked on 2026-11-17 and read again in full on 2026-11-30. PDFs are stored under the ignored `downloads/` path with SHA-256 hashes in each note.
 
-- New notes, shortlist Tier E: [Rathore et al. 2024](../references/rathore-2024-loss-landscape.md), [Xu et al. 2025](../references/xu-2025-fp64.md), [Sukumar and Srivastava 2022](../references/sukumar-2022-exact-bc.md), [Sun et al. 2020](../references/sun-2020-surrogate-no-data.md) (promoted from the background list), [Urbán et al. 2025](../references/urban-2025-optimization.md), [De Ryck et al. 2024](../references/deryck-2024-operator-preconditioning.md), [Wu et al. 2023](../references/wu-2023-adaptive-sampling.md), and [Wang et al. 2023](../references/wang-2023-expert-guide.md) (preprint).
-- Full-text methods sections added to existing notes: Wang 2021, Wang 2022, Krishnapriyan 2021, Mishra and Molinaro 2022, PINNacle, Grossmann 2024, and the Tier D notes for Markidis 2021, Chuang and Barba 2022, Wang, Wang, Perdikaris 2021, Yang et al. 2024 (preprint version), and McGreivy and Hakim 2024.
-- Background list only: Lazareva and Tarakanov 2026 and Zhang et al. 2026 (preprints, training and cost details added to their entries), and DeepXDE (Lu et al. 2021), moved there because other notes cover its points.
+- Training-method notes: [Rathore et al. 2024](../references/rathore-2024-loss-landscape.md), [Xu et al. 2025](../references/xu-2025-fp64.md), [Sukumar and Srivastava 2022](../references/sukumar-2022-exact-bc.md), [Sun et al. 2020](../references/sun-2020-surrogate-no-data.md), [Urbán et al. 2025](../references/urban-2025-optimization.md), [De Ryck et al. 2024](../references/deryck-2024-operator-preconditioning.md), [Wu et al. 2023](../references/wu-2023-adaptive-sampling.md), and [Wang et al. 2023](../references/wang-2023-expert-guide.md) (preprint).
+- Other notes used: Wang 2021, Wang 2022, Krishnapriyan 2021, Mishra and Molinaro 2022, PINNacle, Grossmann 2024, Markidis 2021, Chuang and Barba 2022, Wang, Wang, Perdikaris 2021, Yang et al. 2024, and McGreivy and Hakim 2024.
+- Also used: Lazareva and Tarakanov 2026 and Zhang et al. 2026 (preprints), and DeepXDE (Lu et al. 2021), listed in [background-papers.md](../references/background-papers.md) or the evidence table.
 
 All reads were by an AI agent; a team member should check the claims used in the final report.
 

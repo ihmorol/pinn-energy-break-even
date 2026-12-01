@@ -2,9 +2,9 @@
 
 **Project:** Reaching the energy and computational break-even point between PINNs, and classical solvers.
 
-This document explains the mathematical design discussed in the chat. It uses readable Unicode symbols and plain-text equations so the notation remains visible in Markdown viewers without a math renderer. It is a technical explanation, not a session transcript or a frozen experiment protocol.
+This document explains the mathematical design of the PINN and the classical solve for W1. It uses readable Unicode symbols and plain-text equations so the notation stays visible without a math renderer. It is a technical explanation, not a frozen experiment protocol.
 
-The [research plan](research-plan.md) remains the source of approved scope and protocol decisions. The main study is 2D steady diffusion with two conductivity parameters. Exact conductivity functions, parameter bounds, source values, and boundary values still need to be frozen during the pilot. No solver run or measured result is reported here.
+The [research plan](research-plan.md) holds the scope and the [methodology](methodology.md) holds the protocol. This file gives the equations for workload W1, 2D steady diffusion with two conductivity parameters, which is the first main workload. The other workloads (W1b, W2, W3) get the same level of detail before Stage 2. Exact conductivity functions, parameter bounds, source values, and boundary values still need to be frozen during the pilot. No solver run or measured result is reported here.
 
 ## 1. Model input and output
 
@@ -108,7 +108,7 @@ Substitution gives:
 −(1 + μ₁x + μ₂y)(uₓₓ + uᵧᵧ) − μ₁uₓ − μ₂uᵧ = 1
 ```
 
-The formula, bounds, and source above are proposed implementation choices from this discussion. They are not equations copied from a reference paper or approved protocol settings.
+The formula, bounds, and source above are proposed implementation choices. They are not equations copied from a reference paper or approved protocol settings.
 
 ## 4. Input format and deployment queries
 
@@ -293,97 +293,11 @@ Use at least three training seeds, as required by the research plan. Architectur
 
 ## 9. Energy measurement and break-even analysis
 
-### Measurement quantity
-
-For a declared set of covered components, energy is the integral of their combined power over the measurement window:
-
-```text
-E = ∫ P_total(t) dt       from start time to end time
-
-P_total(t) = sum of component powers within the declared boundary
-
-Watts × seconds = joules
-```
-
-For cumulative energy counters, use the corrected start-to-end counter difference instead. The integral above is a measurement formulation, not a displayed equation quoted from Henderson et al.
-
-Henderson et al., Section 4.3.1, page 10, Equation (1), give the process-attribution formula:
-
-```text
-e_total = PUE × Σ_processes
-          (p_dram × e_dram + p_cpu × e_cpu + p_gpu × e_gpu)
-```
-
-Here, the p terms are resource-usage shares for attributable processes, and the e terms are component energies. This sum is over processes, not time samples. PUE is a facility-overhead factor, not an additional direct counter reading. Do not apply it without a justified model or present component readings as whole-machine electricity. See [source 3](#source-3-energy-accounting).
-
-### Complete query cost
-
-For one new parameter pair:
-
-- PINN: evaluate the trained physical model on the common output grid, including necessary data movement and output handling.
-- Classical solver: calculate conductivity, assemble or update the sparse system, solve it using valid reuse, and return the field on the same output grid.
-
-A previously trained PINN does not retrain for each query. Classical meshes, sparsity patterns, and mathematically valid factorization or preconditioner reuse are retained.
-
-### Cumulative energy model
-
-```text
-PINN:       E_P(N) = S_P + N × e_P
-Classical:  E_C(N) = S_C + N × e_C
-```
-
-| Symbol | Meaning |
-|---|---|
-| S_P | PINN setup and training energy under the declared deployment policy |
-| S_C | Classical setup energy |
-| e_P | Mean PINN energy per complete parameter query |
-| e_C | Mean classical energy per complete parameter query |
-| N | Number of new parameter queries |
-
-Setting the cumulative energies equal gives the candidate intersection:
-
-```text
-N_E* = (S_P − S_C) / (e_C − e_P)
-```
-
-The separate runtime intersection is:
-
-```text
-N_T* = (T_P,upfront − T_C,upfront) / (t_C − t_P)
-```
-
-T denotes upfront time; t denotes mean query time. Energy and runtime intersections need not coincide.
-
-For the usual case S_P > S_C, the PINN recovers its extra upfront energy only if e_P < e_C. Equal or statistically uncertain slopes do not support a reliable finite crossover. Check the cost curves, nonnegative query counts, uncertainty, and linear-model adequacy before reporting either intersection.
-
-### Reference-paper amortization equation
-
-Huang et al., Section 4.5, page 16, Equation (1), state:
-
-```text
-N* = (N_tr × c_gen + C_train) / (c_cl − c_nn)
-
-   = (γ × N_tr + τ) / (1 − 1/S),    for S > 1
-```
-
-```text
-N_tr     : number of solver-generated training solutions
-c_gen    : cost of generating one training solution
-C_train  : training and tuning cost
-c_cl     : classical cost per query at matched accuracy
-c_nn     : neural surrogate cost per query
-γ        : c_gen / c_cl
-τ        : C_train / c_cl
-S        : c_cl / c_nn
-```
-
-This is a computational-cost equation for learned surrogates; the paper's measured experiment uses FNO, not our residual-trained PINN, and it does not establish our electricity crossover. Our energy model adapts the amortization structure, includes both methods' setup costs, and requires our own measurements.
-
-Training-data generation in that equation must not be confused with sampling PINN collocation points. Any reference generation, validation, tuning, or failed runs we carry out still belongs in the separate study-electricity account. The declared deployment model must state which of those costs it includes.
+The cost model, the break-even formula, the way failures and tuning are charged, and the measurement protocol are in the [methodology](methodology.md), Sections 1 and 6. They are kept in one place so the two files cannot disagree.
 
 ## 10. Source evidence and access limits
 
-The following equations and passages were checked against the existing local PDFs on 2026-11-13. This document was prepared with AI assistance from that source check and the discussion; it needs team review before being used in a submission.
+The following equations and passages were checked against the existing local PDFs on 2026-11-13. This document was prepared with AI assistance from that source check; it needs team review before being used in a submission.
 
 ### Source 1: variable-coefficient equation and break-even
 

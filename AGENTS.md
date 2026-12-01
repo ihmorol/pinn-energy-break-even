@@ -4,13 +4,15 @@ These rules apply to this repository and to work written for it. Members and AI 
 
 ## Start here
 
-Read [README.md](README.md), the [research plan](docs/research-plan.md), and the [writing guide](docs/writing-style.md) before changing research content. Read [CONTRIBUTING.md](CONTRIBUTING.md) before changing files or running work. Check the current files and Git status; preserve other members' changes.
+Read [README.md](README.md), the [research plan](docs/research-plan.md), the [methodology](docs/methodology.md), and the [writing guide](docs/writing-style.md) before changing research content. The evidence for the goal is in [docs/literature/](docs/literature/README.md). Read [CONTRIBUTING.md](CONTRIBUTING.md) before changing files or running work. Check the current files and Git status; preserve other members' changes.
 
 The project title is exactly:
 
 > Reaching the energy and computational break-even point between PINNs, and classical solvers.
 
-The proposal is submitted. The project has a 1D heat pilot and one main 2D steady-diffusion study. Do not reopen topic selection, add benchmark families, or present planned work as completed work. The research plan holds the scope and the protocol decisions still to be made.
+The goal was widened on 2026-11-30 by the repository owner. The study measures when a physics-trained model pays back its full training cost against a strong classical solver, in energy and runtime, across a fixed set of workloads, and tests a pilot predictor and a warm start. The [research plan](docs/research-plan.md) holds the scope, the two stages, and the decisions still open. Do not add workloads, methods, or claims beyond that plan without the owner's approval recorded there. Do not present planned work as completed work.
+
+The original proposal in `docs/proposal/` is the submission record. It describes the earlier single-problem study and is not the current plan.
 
 ## Read files cheaply
 
@@ -31,11 +33,11 @@ Follow the [coding rules](docs/coding-rules.md) for all code and use the [resear
 ## Research must be traceable
 
 - Keep measured results, estimates, hypotheses, and plans distinct. Never invent references, runs, data, plots, hardware access, or test outcomes.
-- Compare both methods on the same held-out parameters, output grid, and accuracy target. Allow valid classical reuse. Do not assume either method wins or a crossover exists.
+- Compare both methods on the same held-out parameters, output grid, and accuracy target. Use an error-matched, strong classical baseline and a well-trained PINN. Allow valid classical reuse. Do not assume either method wins or a crossover exists.
 - Keep setup, training, and query costs separate. State the common energy-measurement boundary. Label modeled power and energy estimates.
 - Keep failed runs and tuning costs. Use at least three training seeds for the planned comparison. Report study electricity separately from the declared deployment-cost model.
 - Get approval for the machine, protocol, and compute budget before training or energy trials. Cloud jobs, paid compute, external uploads, and large runs need explicit authorization.
-- Use the [source guide](references/README.md) for literature and the [experiment guide](experiments/README.md) for runs. Do not treat a search result, abstract, or tool response as a verified paper claim.
+- Use the [source guide](references/README.md) for literature and the [experiment guide](experiments/README.md) for runs. Do not treat a search result, abstract, or tool response as a verified paper claim. Do not call the break-even formula or a decision framework new: earlier work already gives both (see the [gap analysis](docs/literature/gap-analysis.md)).
 - The submitted files in `docs/proposal/` are immutable. Do not retitle or rewrite them. Use the manifest to verify their bytes; do not change expected hashes to hide a change.
 
 ## Shared work and permissions

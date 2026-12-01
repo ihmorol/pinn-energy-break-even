@@ -4,38 +4,36 @@
 
 - Title: When and why PINNs fail to train: A neural tangent kernel perspective
 - Authors: Sifan Wang, Xinling Yu, Paris Perdikaris
-- Year and publication or preprint version: 2022, Journal of Computational Physics 449:110768 (January 2022); preprint arXiv:2007.14527v1 (2020-07-28)
+- Year and publication or preprint version: 2022, Journal of Computational Physics 449:110768 (January 2022). Read as preprint arXiv:2007.14527v1 (28 Jul 2020). Crossref search on 2026-11-30 confirmed the journal record (DOI below).
 - DOI or source URL: https://doi.org/10.1016/j.jcp.2021.110768 ; preprint https://arxiv.org/abs/2007.14527
-- Date checked: 2026-11-12
-- Reader: ZCode AI agent (automated literature check); not yet independently read by a human member
-- Access: abstract and verified metadata; preprint PDF stored locally
+- Date checked: 2026-11-30
+- Reader: Claude Code AI agent, full-text read of the arXiv v1 preprint; not yet independently read by a human member
+- Access: full text of the preprint, all 29 pages; proofs in Appendices A to D skimmed, not checked
 - Local file: `downloads/wang-2022-pinn-ntk-failure/wang-2022-pinn-ntk-failure.pdf`, SHA-256 d705ee59d92d888ee0f017e30c7b10ae538f2273408597bfbe8c0ba2f670c398
 
-OpenAlex cited_by_count 1,839 (checked 2026-11-12). Do not confuse with arXiv:2001.04536, the different gradient-pathologies paper by overlapping authors.
+Do not confuse with arXiv:2001.04536 (gradient pathologies), by overlapping authors.
 
 ## Question and setting
 
-Training-dynamics analysis of PINNs through the neural tangent kernel: derivation of the PINN NTK, its infinite-width limit, the convergence-rate discrepancy between loss components, and an adaptive gradient descent algorithm that uses NTK eigenvalues to calibrate convergence.
+Training dynamics of PINNs through the neural tangent kernel (NTK). Theory for a one-hidden-layer network on the 1D Poisson equation; experiments on 1D Poisson (u = sin(pi x) and sin(4 pi x)) and the 1D wave equation. Single-instance solves. Accuracy is relative L2 error. No runtime, hardware or energy is reported.
 
 ## Claims we may use
 
-- PINN training can fail to converge because the PDE residual and data loss components converge at very different rates; the NTK analysis explains this as a property of the kernel spectrum. Abstract.
-- The authors propose an adaptive algorithm that uses NTK eigenvalues to balance convergence across loss terms. Abstract.
-- Direct consequence for cost accounting: PINN training cost and seed-to-seed variance are not incidental; they reflect known optimization pathologies. Our protocol must log failed attempts and keep at least three seeds.
+- In the infinite-width limit the PINN NTK stays near its initial value during training (Theorems 4.3 and 4.4, Section 4). Experiments with widths 10, 100, 500 over 10,000 full-batch gradient descent steps at learning rate 1e-5 show the kernel change shrinks with width (Section 7.1, Figures 2 and 3, pp. 10 to 11).
+- The residual kernel block K_rr has much larger eigenvalues than the boundary block K_uu, so the residual loss converges much faster than the boundary loss; the authors call this "one of the key fundamental reasons" PINNs fail (Section 5, p. 8). NTK eigenvalues decay fast, so high-frequency parts converge slowly (spectral bias, Section 5).
+- Stable gradient descent needs learning rate at most 2/lambda_max of the kernel (Section 6, p. 9).
+- Algorithm 1 sets loss weights from traces of the kernel blocks; updates can run every step or at a user interval, "e.g., every 10 gradient descent steps" (Section 6, p. 9). Changing batch size instead was avoided because it "may involve extra computational costs" (Section 6).
+- Poisson, u = sin(4 pi x), one hidden layer of width 100, 40,000 full-batch gradient descent steps at learning rate 1e-5: relative L2 error 2.40e-01 with equal weights and 1.63e-03 with lambda_b = 100 from the NTK rule (Figure 4 caption, p. 13). Errors for lambda_b in [1, 500] are averaged over 10 independent trials; large lambda_b gives larger spread (Section 7.2 and Figure 5, pp. 12 to 13).
+- Wave equation, 5 hidden layers of 500 neurons, Adam, batch 300, 80,000 iterations: relative L2 error 4.518e-01 for the plain PINN and 1.728e-03 with Algorithm 1 (Figure 6 caption, p. 15). Weights updated every 1,000 iterations, "hence the extra computational costs compared to a standard PINNs approach is negligible" (Section 7.3, p. 14). That cost claim is not measured in the paper.
+- Limitation stated: loss weighting "cannot change the distribution of eigenvalues of the NTK" and so does not cure spectral bias; weighting can make the kernel indefinite and training unstable (Section 8, p. 16). Theory covers one hidden layer and linear PDEs (Section 7.1).
 
 ## Relevance to this project
 
-Justifies the failure-logging and seed rules in our plan and explains why the PINN side of the break-even model carries setup and training cost with high variance. Supports framing training cost S_P as a measured quantity, not a constant.
+- GC4: seeds appear only in Figure 5 (10 trials); the main wave and Poisson results are single runs with no stated seed. Our reading: this is typical of the failure literature and supports reporting seed spread ourselves.
+- How cost grows with problem hardness: the theory links slow convergence to the kernel spectrum and to high-frequency content, but the paper reports error at fixed iteration counts, not iterations or time needed to reach a target.
+- GC1 to GC3, GC5, NC1 to NC5: not addressed. No classical comparator, no runtime, no energy.
+- Our reading: if our pilot uses NTK-based weights, the kernel-trace computation is an extra per-update cost and its interval must be fixed and logged.
 
 ## Check status and gaps
 
-Journal, volume, article number, DOI, and preprint verified via Crossref and the arXiv API. Gaps: abstract-level access only; read the full text before quoting the specific pathologies (ill-conditioned NTK, imbalanced eigenspectrum) or the fix details in the report.
-
-## Full-text methods check, 2026-11-17
-
-Reader: Claude Code AI agent; targeted read of the methods and training sections of the locally stored PDF (hash above matched on re-download). Not yet independently read by a human member.
-
-- Sections 3 to 5: in the infinite-width limit the PINN NTK stays near its initial value during training; the boundary block K_uu and residual block K_rr have very different eigenvalue scales, so the two loss terms converge at different rates (Definition 5.1, average convergence rate).
-- Section 5: PINNs also show spectral bias (slow learning of high-frequency parts).
-- Section 6, Algorithm 1: the weights lambda_b and lambda_r use the sums of NTK eigenvalues, computed as traces of the kernel blocks; the update can run every iteration or at a user-set interval (the text gives every 10 steps as an example). The kernel blocks need per-point Jacobians, which costs more than an ordinary gradient step; that interval is a cost setting to log if this method is used.
-- The analysis assumes infinite width; transfer to our small networks is an inference.
+Full text of the arXiv v1 read; the JCP version was not read and may differ. Earlier note facts confirmed (Definition 5.1, every-10-steps example, infinite-width assumption). Added: exact error values, iteration counts and the 1,000-iteration update interval. Not reported: wall-clock time, hardware, number of seeds for the main results.

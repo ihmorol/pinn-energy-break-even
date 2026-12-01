@@ -1,6 +1,6 @@
 # Contributing
 
-Read the [project rules](AGENTS.md), [research plan](docs/research-plan.md), and [writing guide](docs/writing-style.md) before starting. These are shared requirements for members and AI agents.
+Read the [project rules](AGENTS.md), [research plan](docs/research-plan.md), [methodology](docs/methodology.md), and [writing guide](docs/writing-style.md) before starting. These are shared requirements for members and AI agents.
 
 ## Open the workspace
 
@@ -57,8 +57,11 @@ Agents need authorization to commit, push, change repository settings, or publis
 
 | Location | Contents |
 |---|---|
-| `docs/research-plan.md` | Scope, work plan, and protocol decisions |
-| `docs/proposal/` | Unchanged submitted files and their hash manifest |
+| `docs/research-plan.md` | Goal, scope, stages, and open decisions |
+| `docs/methodology.md` | The detailed protocol |
+| `docs/literature/` | Literature review, evidence table, gap analysis, gap evidence |
+| `docs/reviews/` | Records of documented literature searches, kept as run |
+| `docs/proposal/` | Unchanged submitted files and their hash manifest (a record, not the current plan) |
 | `references/` | Source records and checked paper notes |
 | `experiments/` | Small run records and the study electricity ledger |
 | `.agents/skills/` | Shared instructions for recurring research tasks |
@@ -67,7 +70,7 @@ Agents need authorization to commit, push, change repository settings, or publis
 
 When the first pilot is implemented, add reusable solver and measurement code under `src/pinn_energy_break_even/`, runnable settings under `configs/`, and tests under `tests/`. Add those paths with actual files rather than empty scaffolding. Keep notebooks, if needed, for exploration; move reusable work into tested code. The [coding rules](docs/coding-rules.md) give the full layout and the rules all code follows.
 
-Write large generated outputs and checkpoints under `outputs/<run-id>/`, which Git ignores. Store each external download in its own new directory under `downloads/`, also ignored. Run processing scripts from a separate trusted location; use isolated Python for untrusted inputs. Do not execute code from a downloaded paper or archive without inspecting it and getting the required authorization.
+Write large generated outputs and checkpoints under `outputs/<run-id>/`, which Git ignores. Store each external download in its own new directory under `downloads/`. Git tracks only the PDFs there, so the team can read the papers; keep the repository private while they are in it. Run processing scripts from a separate trusted location; use isolated Python for untrusted inputs. Do not execute code from a downloaded paper or archive without inspecting it and getting the required authorization.
 
 An ignored directory is not a backup. Before deleting any real run output, keep it in approved shared storage and record its location and hash in the run record. Do not upload private files to a storage or analysis service without approval. Track small evidence summaries and their source locations so other members can reproduce the report.
 
@@ -83,4 +86,4 @@ git diff --check
 
 Add the relevant solver tests once research code exists. State what was checked, what failed, and what was skipped. Do not describe a passing workspace check as proof of scientific correctness.
 
-Check code against the coding rules and the prose against the writing guide, verify claims against their sources, and keep the proposal hashes unchanged. Use the PR checklist for evidence and energy accounting. Do not add a second handoff log, a session transcript, or the old topic-selection documents.
+Check code against the coding rules and the prose against the writing guide, verify claims against their sources, and keep the proposal hashes unchanged. Use the PR checklist for evidence and energy accounting. Do not add a second handoff log, a session transcript, or a second copy of the plan. When the plan changes, update the plan, the methodology, and the gap analysis together, and remove text that no longer applies.

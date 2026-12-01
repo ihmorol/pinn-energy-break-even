@@ -13,6 +13,7 @@ The blank values are unknown, not zero. Keep a missing reading as `null` with a 
 ## What a record needs
 
 - The task, operator, start/end time, code commit, configuration path and hash, software versions, hardware, seeds, and device/thread settings.
+- The workload ID (W0 to W3, see the [methodology](../docs/methodology.md#2-workloads)), the run kind (tuning, training, gate, trial, pilot predictor, or warm start), and the device placement.
 - The protocol version, parameter sets, output grid, accuracy target, reference method, and error result. Use the same held-out workload for both methods.
 - The allowed classical reuse, PINN model/checkpoint, query count, batch size, warm-up, repetition, and GPU synchronization policy.
 - The common measurement boundary, counter coverage, idle/background policy, and sampling interval. Mark values as `counter`, `integrated_power`, `modeled`, or `unavailable` as appropriate.

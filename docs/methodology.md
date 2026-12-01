@@ -1,0 +1,154 @@
+# Methodology
+
+**Project:** Reaching the energy and computational break-even point between PINNs, and classical solvers.
+
+**Status (2026-11-30):** Design only. No run has been done. Items marked "candidate" are proposals to confirm or replace during the pilot. The [research plan](research-plan.md) holds the goal, stages, and approvals. The [gap analysis](literature/gap-analysis.md) explains which earlier results each design choice responds to.
+
+## 1. Cost model and break-even
+
+For one problem, one accuracy target, one machine, and one device placement, the cumulative cost of answering N new parameter queries is:
+
+```text
+E_P(N) = S_P + N · e_P        (PINN)
+E_C(N) = S_C + N · e_C        (classical solver)
+E_W(N) = S_W + N · e_W        (classical solver with a PINN warm start)
+```
+
+- `S` is setup cost. For the PINN it is the whole training ledger: the tuning search, every training attempt, failed runs, and the final run. For the classical solver it is any reusable setup, such as building the sparsity pattern or an AMG hierarchy when it can be reused across queries.
+- `e` is the mean cost of one query: everything needed to return the solution on the output grid for one new parameter setting. For the classical solver this includes matrix assembly and the solve. For the PINN it includes the forward pass and output sampling.
+- Costs are measured twice, once in joules (energy) and once in seconds (runtime). The two give two separate break-even points.
+
+When `e_C > e_P`, the break-even point is:
+
+```text
+N* = (S_P − S_C) / (e_C − e_P)
+```
+
+Each result is put into one of five classes: no crossing (the PINN never becomes cheaper); one method cheaper from the start; a crossing inside the measured range; a crossing that needs extrapolation beyond the measured range; or a crossing that cannot be told apart from no crossing within the uncertainty.
+
+**Charging failures and tuning.** With a declared retry policy, the expected PINN setup cost is:
+
+```text
+S_P = T_tune + T_attempt / p
+```
+
+where `T_tune` is the tuning search, `T_attempt` is the mean cost of one training attempt, and `p` is the measured fraction of attempts that pass the accuracy gate. All attempts are logged, so both the measured ledger total and this expected value can be reported. This form follows the accounting that recent frameworks recommend but do not measure for PINNs (see the [gap analysis](literature/gap-analysis.md)).
+
+The linear model assumes each query costs about the same. The analysis checks this (Section 10). If the per-query cost drifts, we report that the linear model does not fit, instead of quoting N*.
+
+## 2. Workloads
+
+All workloads keep geometry and boundary type fixed. Parameters enter through coefficients or sources. Each query is one new parameter vector drawn from a recorded distribution; the answer is the solution on a fixed output grid. The final held-out parameters are never used for training or tuning.
+
+| ID | Candidate equation | Parameters | Stage |
+|---|---|---|---|
+| W0 | 1D heat equation, `u_t = α u_xx` on (0, 1), with a known exact solution | α, or none | 1 (pilot) |
+| W1 | `−∇·(k(x, y; μ) ∇u) = f` on the unit square, Dirichlet boundary, with `k = 1 + μ₁x + μ₂y`, `μ ∈ [−1/4, 1/4]²`, `f = 1` | 2 | 1 |
+| W1b | Same as W1 with `k = 1 + Σᵢ μᵢ φᵢ(x, y)` for a fixed set of smooth shapes `φᵢ` | 4 to 6 | 2 |
+| W2 | `u_t − ∇·(k(x, y; μ) ∇u) = f` on the unit square, zero boundary values, a fixed initial state; query returns `u` at the final time | 2 | 2 |
+| W3 | Viscous Burgers' equation, `u_t + u u_x = ν u_xx` on (−1, 1), `u(x, 0) = −sin(πx)`, zero boundary values | ν in a range that includes steep fronts | 2 |
+
+The W1 details (inputs, normalization, boundary handling, residual, and loss) are in [model-equations.md](model-equations.md). W1b, W2, and W3 get the same level of detail before Stage 2 starts. An alternative for W3 is 2D advection-diffusion with a Péclet-number parameter; the pilot decides which is more informative for the cost of the work.
+
+## 3. Accuracy check and reference solutions
+
+- **Error measure:** relative L2 error on the shared output grid, per held-out parameter:
+
+  ```text
+  ε_rel = ‖u − u_ref‖₂ / ‖u_ref‖₂
+  ```
+
+- **Targets:** 1e-2 and 1e-3 primary; 1e-4 a stretch target inside the fixed budget.
+- **Reference:** an exact or manufactured solution where possible (W0, and manufactured cases for checking the code). Otherwise a fine-grid solution with a grid-refinement check, so that the reference error is at least ten times smaller than the tightest target. The classical solver under test is never its own reference.
+- **Acceptance rule (candidate):** a method passes a target when a declared summary of the per-parameter errors (for example the 95th percentile over the held-out set) is at or below the target. The rule is fixed before the gate is run.
+- **Gate:** full energy trials for a target start only when both methods pass it. A method that fails is recorded with its errors and its full cost. A failing PINN is a result, not missing work.
+
+## 4. Classical baseline
+
+The baseline must be strong, because a weak baseline creates a false break-even. McGreivy and Hakim found that most papers claiming a neural speedup used a weak baseline (see [their note](../references/mcgreivy-hakim-2024-weak-baselines.md)).
+
+- **Discretization:** second-order finite differences. For W1, a five-point stencil with face-averaged conductivity.
+- **Solvers to compare (candidates):** a sparse direct solver (a direct LU solve beat multigrid-preconditioned CG on small 2D Poisson grids in [McGreivy and Hakim 2024](../references/mcgreivy-hakim-2024-weak-baselines.md)); CG with AMG (for example PyAMG); CG with incomplete Cholesky. For W2, an implicit time stepper with the same linear solvers. For W3, Newton's method inside an implicit time stepper. The fastest option that reaches the target becomes the baseline, and the choice is recorded.
+- **Error matching:** for each target, sweep grid size and solver tolerance on validation parameters, then use the cheapest setting that passes. This follows the error-matched comparison in [Zhang et al. 2026](../references/zhang-2026-breakeven-complexity.md), rather than comparing against one fixed fine grid.
+- **Valid reuse:** keep the sparsity pattern and any setup that stays valid for a new parameter. A new conductivity changes the matrix, so a factorization is not reused unless that is shown to be valid. Do not reuse cached answers for repeated identical queries.
+- **Cost split:** measure assembly, setup, solve, and output sampling separately.
+
+## 5. PINN training and the cost ledger
+
+The [training pipeline plan](training-pipeline.md) gives the training stages, failure checks, candidate settings, and stopping rules. The points that matter for cost are:
+
+- **Strong PINN, too.** A weak PINN is the same error as a weak baseline in the other direction. Use the stronger training methods in the training plan (exact boundary conditions, Adam then a quasi-Newton optimizer, precision checks), and charge their cost.
+- **Tuning budget:** declare the tuning search (which settings, how many trials) before it starts. Every trial is charged to `S_P`.
+- **Seeds:** at least three training seeds for each problem and target; more if the spread is wide.
+- **Retry policy:** declare when a run is stopped and restarted. Keep failed runs in the ledger.
+- **Separate ledgers:** the deployment cost (`S_P` under the retry policy) is kept apart from the study's total electricity, which also includes development, debugging, and repeated measurements.
+
+## 6. Measurement protocol
+
+- **Counters:** Intel RAPL for CPU package and DRAM; NVIDIA NVML for the GPU. Check access and resolution on the pilot machine first. If a counter is missing, any replacement estimate must be approved and labeled "modeled".
+- **Known counter limits:** on some NVIDIA GPUs the built-in power sensor samples only part of the runtime, so short runs can be badly measured ([Yang et al. 2024](../references/yang-2024-nvml-power-sensor.md)). Use long enough measurement blocks and the mitigations from that paper. RAPL was within 1.7% to 4.3% of plug power in [Khan et al. 2018](../references/khan-2018-rapl-in-action.md), after about 2 minutes of warm-up; its counter wraps about every 52 minutes, so long runs must handle the wrap. State its coverage (package, DRAM). On a shared machine RAPL also counts other jobs ([Henderson et al. 2020](../references/henderson-2020-energy-reporting.md)), so no other jobs run during a trial.
+- **Energy value:** the integral of power over the measured window, from counter differences. Not a single power reading.
+- **One boundary for both methods:** declare which components are covered. Report two values for every result: the energy of the active devices, and the energy of the whole declared boundary including the idle draw of devices the method does not use. Never present one device's reading as whole-machine electricity.
+- **Wall meter (if available):** use it to check the counter totals on the pilot.
+- **Block protocol:** a warm-up block that is not counted; K queries per block; R repeated blocks; K large enough that block energy is well above counter noise (sized on the pilot). Synchronize the GPU before stopping a timer. Fix the query order, batch size, thread count, and device placement. Fix GPU clocks where the hardware allows it.
+- **Idle power:** record it once per session. Do not add it silently to either method.
+- **Device placement:** measure both methods on CPU, and the PINN on GPU. Measure the classical solver on GPU only if a well-tuned GPU solver is available, so the GPU option is not a weak baseline.
+
+## 7. Fairness rules for queries
+
+- Both methods get the same held-out parameters, the same output grid, and the same accuracy target.
+- Batching is allowed for both methods if the workload allows it, and the batch size is recorded.
+- Neither method is charged twice for the same answer, and neither gets credit for cached answers.
+- The PINN is not credited for points or quantities it does not produce on the output grid.
+
+## 8. Pilot predictor test (C3)
+
+The question is whether a cheap pilot can predict the measured N*. The recipe is written down and frozen before the full trials, so the test is honest.
+
+1. **Classical side:** run the error-matching sweep on a few validation parameters. This gives `S_C` and `e_C` at each target directly. It is cheap.
+2. **PINN query cost:** time and meter a block of forward passes. This gives `e_P` directly.
+3. **PINN training cost (candidate method):** train a few seeds for a small fraction of the budget (for example 5 to 10 percent). Fit the error-against-cost curve and extrapolate the cost to reach each target. Combine it with the planned tuning budget and the pilot pass rate to get a predicted `S_P` with an interval. A candidate extra input is the conditioning of the discrete problem, since training steps to a tolerance grow with the condition number in a linear model ([De Ryck et al. 2024](../references/deryck-2024-operator-preconditioning.md)).
+4. **Predicted N*:** from the formula in Section 1, with an interval.
+5. **Check:** after the full trials, report the ratio of predicted to measured N* for each problem and target. The agreement criterion (for example, within a factor of 2) is fixed before the full trials.
+
+A known risk: one earlier review reported that its own advance estimate understated the training cost ([Huang et al. 2026](../references/huang-2026-solver-review.md)). A poor prediction is still a useful result.
+
+## 9. Warm start (C4)
+
+- The trained PINN predicts the solution for a new parameter. The classical iterative solver (CG with AMG, or Newton for W3) starts from that prediction instead of zero, and runs to the same stopping rule as the error-matched baseline.
+- Accuracy is then set by the classical solver, so the PINN does not need to pass the gate itself. A shorter, cheaper training run may be enough. Whether it is enough is a question to test, not an assumption.
+- Costs: `S_W` is the PINN training ledger used for the warm start; `e_W` is the forward pass plus the warm-started solve. Report iterations, runtime, and energy per query, and the break-even against the plain solver.
+
+## 10. Analysis and reporting
+
+- **Estimates:** `S` and `e` for each method, problem, target, and placement, in joules and seconds, with intervals from seeds and repeated blocks (bootstrap over both, or a stated alternative).
+- **Linear-model check:** compare per-query cost across block positions and block sizes. If it drifts, say so and do not quote a single N*.
+- **Break-even:** N* with an interval, and the outcome class from Section 1. Energy and runtime are reported side by side, never merged.
+- **Sensitivity (Q6):** report how N* changes with PDE type, parameter dimension, target, and placement. These are descriptive comparisons over the tested cases, not general laws.
+- **Tables:** one per problem and target, with accuracy failures kept separate from qualified measurements.
+- **Ledgers:** the deployment-cost ledger and the study electricity ledger stay separate ([experiment records](../experiments/README.md)).
+
+## 11. Threats to validity
+
+| Threat | What we do about it |
+|---|---|
+| Weak classical baseline creates a false break-even | Compare direct, CG with AMG, and incomplete Cholesky; error-match the grid and tolerance; record the choice |
+| Weak PINN hides a real break-even | Use the stronger training methods in the training plan and charge their cost |
+| Picking the best seed | Report all seeds and failed runs; use the expected-cost form for `S_P` |
+| GPU energy and CPU energy are not the same system total | One declared boundary; report active-device and whole-boundary values |
+| GPU power sensor samples only part of the runtime | Long blocks; mitigations from Yang et al. 2024; wall-meter check if available |
+| Reference error decides a close comparison | Reference error at least ten times below the tightest target |
+| Results depend on one machine | State this limit; a second machine is a Stage 2 option |
+| Closest earlier results are preprints | Cite them as preprints and recheck for published versions before submission |
+
+## 12. Which result answers which gap
+
+The gap IDs are defined in the [gap analysis](literature/gap-analysis.md).
+
+| Gap | Result that answers it |
+|---|---|
+| G1 Measured energy for both methods at matched accuracy | Energy per query and setup energy for both methods on W1 (Stage 1), then W1b, W2, W3 |
+| G2 Physics-trained break-even under a full cost ledger | N* with tuning, failures, and seed spread charged, error-matched baseline, one machine |
+| G3 Break-even across problems, targets, and parameter dimension | The N* table over W1 to W3, two or three targets, and W1 against W1b |
+| G4 A pilot predictor checked against measurement | Predicted against measured N*, with the ratio and the pre-set criterion |
+| G5 Physics-trained warm start charged in a break-even, in energy | N* for the warm start against the plain error-matched solver |
