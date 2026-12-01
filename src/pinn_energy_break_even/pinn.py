@@ -1,0 +1,264 @@
+"""Parametric PINN for W0 and W1: model, residuals, Adam then L-BFGS training, batched queries."""
+
+import copy
+import functools
+import time
+
+import numpy as np
+import torch
+
+from pinn_energy_break_even import evaluate, problems
+
+MM_PER_M = 1e3
+
+
+def scaled(problem, cfg_pinn):
+    """The problem in network units (model-equations Sec. 3): lengths and p in mm, κ (L,), s (S,), as config tensors."""
+    for key, options in (("interface", ("single", "per_layer")), ("sides", ("loss", "transform"))):
+        if cfg_pinn[key] not in options:
+            raise ValueError(f"[pinn] {key} = {cfg_pinn[key]!r}, expected one of {options}")
+    k_ref, src, size_m = cfg_pinn["k_ref_w_per_mk"], problem["sources"], problem["size_m"]
+    # With insulated sides, sources over the whole x-y area leave θ free of x and y (W0), so z is the only coordinate.
+    flat = np.all(src[:, [0, 2]] == 0) and np.all(src[:, [1, 3]] == size_m[:2])
+    cols = [2] if flat else [0, 1, 2]
+    # Rows (top, bottom), columns (min, max); the largest p comes from the smallest h.
+    p_box = np.sort(problems.p_from_h(problem["h_box"].T, problem).T * MM_PER_M, axis=1)
+    coords = np.stack([np.zeros(len(cols)), size_m[cols] * MM_PER_M], axis=1)
+    tensor = functools.partial(torch.as_tensor, dtype=getattr(torch, cfg_pinn["dtype"]), device=cfg_pinn["device"])
+    return {
+        "problem": problem,
+        "interface": cfg_pinn["interface"],
+        "sides": cfg_pinn["sides"],
+        "zc": len(cols) - 1,
+        "bounds": tensor(np.vstack([coords, p_box])),
+        "layer_z_mm": tensor(problem["layer_z_m"] * MM_PER_M),
+        "kappa": tensor(problem["k_w_per_mk"] / k_ref),
+        "src_lo": tensor(src[:, 0:6:2][:, cols] * MM_PER_M),
+        "src_hi": tensor(src[:, 1:6:2][:, cols] * MM_PER_M),
+        "s": tensor(src[:, 6] / MM_PER_M**2 / (k_ref * problem["dt_ref_k"])),
+    }
+
+
+def rise_k(theta, problem):
+    """Temperature rise in K from θ of any shape; the only place θ is converted to kelvin."""
+    return theta * problem["dt_ref_k"]
+
+
+def _layer(z_mm, layer_z_mm):
+    """Layer index (B,) of each height in mm; a point exactly on an interface takes the layer above."""
+    return torch.searchsorted(layer_z_mm[1:-1], z_mm.detach().contiguous(), right=True)
+
+
+class Model(torch.nn.Module):
+    """θ from inputs (B, d) in mm: (z, p_top, p_bot) for W0, (x, y, z, p_top, p_bot) for W1."""
+
+    def __init__(self, cfg_pinn, sp, seed):
+        super().__init__()
+        bounds = sp["bounds"]
+        gen = torch.Generator(bounds.device).manual_seed(seed)
+        sizes = [len(bounds)] + [cfg_pinn["width"]] * cfg_pinn["depth"] + [1]
+        self.nets = torch.nn.ModuleList()
+        for _ in range(len(sp["kappa"]) if sp["interface"] == "per_layer" else 1):
+            layers = []
+            for n_in, n_out in zip(sizes[:-1], sizes[1:]):
+                linear = torch.nn.Linear(n_in, n_out, dtype=bounds.dtype, device=bounds.device)
+                torch.nn.init.xavier_normal_(linear.weight, generator=gen)
+                torch.nn.init.zeros_(linear.bias)
+                layers += [linear, getattr(torch.nn, cfg_pinn["activation"])()]
+            self.nets.append(torch.nn.Sequential(*layers[:-1]))
+        self.register_buffer("lo", bounds[:, 0])
+        self.register_buffer("hi", bounds[:, 1])
+        self.register_buffer("layer_z_mm", sp["layer_z_mm"])
+        self.zc = sp["zc"]
+        self.side_transform = sp["zc"] == 2 and sp["sides"] == "transform"
+
+    def forward(self, X, layer=None):
+        """θ (B, 1) at X (B, d); layer (B,) picks each row's network, otherwise the row's z picks it."""
+        unit = (X - self.lo) / (self.hi - self.lo)
+        Xn = 2 * unit - 1
+        if self.side_transform:
+            # -cos(π t) also maps [0, 1] to [-1, 1] and has zero slope at both ends, so ∂θ/∂x = ∂θ/∂y = 0 on the sides.
+            Xn = torch.cat([-torch.cos(torch.pi * unit[:, :2]), Xn[:, 2:]], dim=1)
+        if len(self.nets) == 1:
+            return self.nets[0](Xn)
+        if layer is None:
+            layer = _layer(X[:, self.zc], self.layer_z_mm)
+        theta = Xn.new_empty((len(X), 1))
+        for index, net in enumerate(self.nets):
+            rows = layer == index
+            theta[rows] = net(Xn[rows])
+        return theta
+
+
+def sample(sp, counts, draw):
+    """Point sets (n, d) in mm with p in its box: interior (counts per layer), top, bottom, side_x, side_y, interface.
+
+    draw(n) returns n rows (n, d) in [0, 1). Side sets exist only for W1 with sides = "loss", and the interface
+    set only with interface = "per_layer" and more than one layer.
+    """
+    lo, hi, zc, z = sp["bounds"][:, 0], sp["bounds"][:, 1], sp["zc"], sp["layer_z_mm"]
+
+    def rows(n, z0, z1):
+        u = draw(n)
+        X = lo + u * (hi - lo)
+        X[:, zc] = z0 + u[:, zc] * (z1 - z0)
+        return X
+
+    pts = {
+        "interior": torch.cat([rows(counts["interior"], a, b) for a, b in zip(z[:-1], z[1:])]),
+        "top": rows(counts["top"], z[-1], z[-1]),
+        "bottom": rows(counts["bottom"], z[0], z[0]),
+    }
+    if zc == 2 and sp["sides"] == "loss":
+        for axis, key in ((0, "side_x"), (1, "side_y")):
+            X = rows(counts["side"], z[0], z[-1])
+            # Move each row to the nearer face of this axis.
+            X[:, axis] = torch.where(X[:, axis] - lo[axis] < (hi[axis] - lo[axis]) / 2, lo[axis], hi[axis])
+            pts[key] = X
+    if sp["interface"] == "per_layer" and len(z) > 2:
+        pts["interface"] = torch.cat([rows(counts["interface"], a, a) for a in z[1:-1]])
+    return pts
+
+
+def residuals(u, pts, sp):
+    """Residuals (n,) of model-equations Sec. 7 keyed pde, top, bottom, side, interface; u(X, layer) gives θ (B, 1)."""
+    zc, kappa = sp["zc"], sp["kappa"]
+
+    def grad(X, layer=None):
+        X = X.detach().requires_grad_(True)
+        theta = u(X, layer)
+        (g,) = torch.autograd.grad(theta.sum(), X, create_graph=True)
+        return X, theta[:, 0], g
+
+    X, _, g = grad(pts["interior"])
+    lap = sum(torch.autograd.grad(g[:, c].sum(), X, create_graph=True)[0][:, c] for c in range(zc + 1))
+    coords = X.detach()[:, : zc + 1, None]
+    source = ((sp["src_lo"].T <= coords) & (coords <= sp["src_hi"].T)).all(dim=1).to(X.dtype) @ sp["s"]
+    r = {"pde": kappa[_layer(X[:, zc], sp["layer_z_mm"])] * lap + source}
+    _, theta, g = grad(pts["top"])
+    r["top"] = theta + pts["top"][:, -2] * g[:, zc]
+    _, theta, g = grad(pts["bottom"])
+    r["bottom"] = theta - pts["bottom"][:, -1] * g[:, zc]
+    if "side_x" in pts:
+        r["side"] = torch.cat([grad(pts["side_x"])[2][:, 0], grad(pts["side_y"])[2][:, 1]])
+    if "interface" in pts:
+        below = _layer(pts["interface"][:, zc], sp["layer_z_mm"]) - 1
+        _, theta_b, g_b = grad(pts["interface"], below)
+        _, theta_a, g_a = grad(pts["interface"], below + 1)
+        r["interface"] = torch.cat([theta_b - theta_a, kappa[below] * g_b[:, zc] - kappa[below + 1] * g_a[:, zc]])
+    return r
+
+
+def _grad_max(model):
+    return float(torch.cat([p.grad.flatten() for p in model.parameters()]).abs().max())
+
+
+def train(model, sp, cfg_train, seed, val):
+    """Adam, then L-BFGS on a fixed Sobol set; leaves the model at its best L-BFGS state by validation error.
+
+    val holds h (n, 2) in W/(m² K), rise_k (n, M) reference rises in K on G, and coords_m (M, 3), the points of G.
+    Returns the history, the stop reason, the phase times in s and the best validation error. Raises
+    FloatingPointError when the loss is NaN or infinite; the caller records that run as diverged.
+    """
+    cfg, bounds, problem = cfg_train, sp["bounds"], sp["problem"]
+    adam_seed, sobol_seed = (int(s) for s in np.random.SeedSequence(seed).generate_state(2))
+    gen = torch.Generator(bounds.device).manual_seed(adam_seed)
+    sobol = torch.quasirandom.SobolEngine(len(bounds), scramble=True, seed=sobol_seed)
+    Xq = query_input(val["coords_m"], sp)
+    p_val = problems.p_from_h(val["h"], problem) * MM_PER_M
+    history = []
+
+    def uniform(n):
+        return torch.rand(n, len(bounds), generator=gen, dtype=bounds.dtype, device=bounds.device)
+
+    def rise_on_g(p):
+        return rise_k(predict(model, Xq, p).cpu().numpy(), problem)
+
+    def val_error():
+        # The largest error over the validation rows, the stricter of the two gate rules.
+        return float(np.max(evaluate.errors(rise_on_g, p_val, val["rise_k"])))
+
+    def loss_of(pts):
+        loss = sum(cfg["weights"][key] * torch.mean(r**2) for key, r in residuals(model, pts, sp).items())
+        if not torch.isfinite(loss):
+            raise FloatingPointError(f"training loss is {loss.item()}")
+        return loss
+
+    start, stop = time.perf_counter(), None
+    adam = torch.optim.Adam(model.parameters(), lr=cfg["lr"])
+    decay = torch.optim.lr_scheduler.LambdaLR(adam, lambda k: cfg["lr_decay_rate"] ** (k / cfg["lr_decay_steps"]))
+    for step in range(cfg["adam_steps"]):
+        if time.perf_counter() - start > cfg["budget_s"]:
+            stop = "stopped"
+            break
+        adam.zero_grad()
+        loss = loss_of(sample(sp, cfg["points"], uniform))
+        loss.backward()
+        entry = {"phase": "adam", "step": step, "loss": loss.item(), "grad_max": _grad_max(model)}
+        if step % cfg["val_every"] == 0:
+            entry["val_error"] = val_error()
+        history.append(entry)
+        torch.nn.utils.clip_grad_norm_(model.parameters(), cfg["clip_norm"])
+        adam.step()
+        decay.step()
+    # loss.item() waits for the device, so this timer read follows the last step.
+    adam_s = time.perf_counter() - start
+
+    lbfgs = torch.optim.LBFGS(model.parameters(), history_size=cfg["lbfgs_history"], line_search_fn="strong_wolfe",
+                              tolerance_grad=cfg["tolerance_grad"], tolerance_change=cfg["tolerance_change"])
+    state = lbfgs.state[next(model.parameters())]
+    fixed = sample(sp, cfg["lbfgs_points"], lambda n: sobol.draw(n, dtype=bounds.dtype).to(bounds.device))
+    best_error, best_state = np.inf, None
+
+    def closure():
+        lbfgs.zero_grad()
+        loss = loss_of(fixed)
+        loss.backward()
+        return loss
+
+    def check():
+        nonlocal best_error, best_state
+        # One extra evaluation per check gives the loss and gradient at the current state for the record.
+        entry = {"phase": "lbfgs", "step": state.get("n_iter", 0), "loss": closure().item(),
+                 "grad_max": _grad_max(model), "val_error": val_error()}
+        history.append(entry)
+        if entry["val_error"] < best_error:
+            best_error, best_state = entry["val_error"], copy.deepcopy(model.state_dict())
+        return entry
+
+    check()
+    while stop is None:
+        n_iter, n_eval = state.get("n_iter", 0), state.get("func_evals", 0)
+        if n_iter >= cfg["lbfgs_max_iter"] or n_eval >= cfg["lbfgs_max_eval"]:
+            stop = "budget_done"
+        elif time.perf_counter() - start > cfg["budget_s"]:
+            stop = "stopped"
+        else:
+            want = min(cfg["val_every"], cfg["lbfgs_max_iter"] - n_iter)
+            lbfgs.param_groups[0].update(max_iter=want, max_eval=cfg["lbfgs_max_eval"] - n_eval)
+            lbfgs.step(closure)
+            entry = check()
+            # Fewer iterations than asked, with evaluations left, means L-BFGS met one of its tolerances.
+            # shortcut: a stall on a chunk's last iteration shows a chunk later (never with val_every = 1), fix if the
+            # pilot needs val_every = 1.
+            if state["n_iter"] - n_iter < want and state["func_evals"] < cfg["lbfgs_max_eval"]:
+                stop = "lbfgs_converged" if entry["grad_max"] <= cfg["tolerance_grad"] else "optimizer_stalled"
+    model.load_state_dict(best_state)
+    phase_s = {"adam": adam_s, "lbfgs": time.perf_counter() - start - adam_s}
+    return {"history": history, "stop_reason": stop, "phase_s": phase_s, "val_error": best_error}
+
+
+def query_input(coords_m, sp):
+    """Network input (M, d) in mm for any points coords_m (M, 3) in m, built once; predict fills the p columns."""
+    n_coords = sp["zc"] + 1
+    bounds = sp["bounds"]
+    Xq = torch.full((len(coords_m), len(bounds)), torch.nan, dtype=bounds.dtype, device=bounds.device)
+    Xq[:, :n_coords] = torch.as_tensor(coords_m[:, 3 - n_coords :] * MM_PER_M)
+    return Xq
+
+
+def predict(model, Xq, p):
+    """θ (M,) at the rows of Xq (M, d) for p = (p_top, p_bot) in mm, under torch.inference_mode."""
+    with torch.inference_mode():
+        Xq[:, -2:] = torch.as_tensor(p)
+        return model(Xq)[:, 0]
