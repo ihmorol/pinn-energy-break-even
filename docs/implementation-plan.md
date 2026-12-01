@@ -125,20 +125,20 @@ Test, `tests/test_evaluate.py`: known arrays; bad input raises; two callables th
 
 ### 2.6 `crossover.py` (about 130 lines; all workloads)
 
-Job: break-even points, their intervals and outcome classes, the linear-model check, and the pilot predictor.
+Job: break-even points, their intervals and outcome classes, the linear-model check, and the pilot predictor. Built in [#20](https://github.com/ihmorol/pinn-energy-break-even/issues/20). Each call works in one unit, J or s, so energy and runtime are never merged.
 
 | Function | Inputs and outputs |
 |---|---|
-| `n_star(s_p, e_p, s_c, e_c) -> float or None` | [Methodology, Sec. 1](methodology.md#1-cost-model-and-break-even). None when `e_c <= e_p`. Used once in J and once in s. |
-| `expected_setup(t_tune, t_attempt, p_pass) -> float` | `S_P = T_tune + T_attempt / p`. |
-| `interval(samples: dict, n_resamples, confidence, seed) -> (lo, hi)` | Bootstrap over seeds and repeated blocks with `scipy.stats.bootstrap`. |
-| `outcome(lo, hi, n_measured_max, ...) -> str` | One of the five classes in methodology Sec. 1. |
-| `drift(per_query (k,), position (k,)) -> float` | Relative slope of per-query cost across blocks. |
-| `predict_n_star(pilot: dict, cfg) -> (n, lo, hi)` | The C3 recipe of [methodology, Sec. 8](methodology.md#8-pilot-predictor-test-c3): fit error against training cost with `scipy.optimize.curve_fit`, extrapolate to each target, add the declared tuning budget, and apply `n_star`. |
+| `n_star(s_p, e_p, s_c, e_c) -> float or None` | [Methodology, Sec. 1](methodology.md#1-cost-model-and-break-even). None when `e_c <= e_p`; a value at or below 0 means the PINN is cheaper from the start. Used once in J and once in s. With the roles swapped it gives the reverse crossing (PINN cheaper first, classical cheaper later). |
+| `expected_setup(t_tune, t_attempt, p_pass) -> float` | `S_P = T_tune + T_attempt / p`. Raises unless `0 < p_pass <= 1`. |
+| `interval(samples: dict, n_resamples, confidence, seed) -> dict` | `samples` holds independent `s_p` (k,) per training attempt, `e_p` (r,) and `e_c` (r,) per query block, and `s_c` (r_c,). `scipy.stats.bootstrap` with `paired=False` and `method="percentile"`. Returns `lo`, `hi` (None where the percentile falls among resamples with no crossing) and `frac_none`, the share of resamples with no crossing. With three seeds the mean of `s_p` takes at most 10 distinct values (27 ordered resamples), so the interval is coarse. |
+| `outcome(n_point, lo, hi, frac_none, n_measured_max, confidence) -> str` | One of `no_crossing`, `cheaper_from_start`, `crossing_measured`, `crossing_extrapolated`, `indistinguishable` (methodology Sec. 1). A point without a crossing is `no_crossing` only when `lo` is None too; otherwise `indistinguishable`. A point with a crossing is `indistinguishable` when `frac_none > (1 - confidence) / 2`. The other classes use `hi`: at or below 0, at or below `n_measured_max`, or above it. |
+| `drift(per_query (k,), position (k,)) -> float` | Least-squares slope of per-query cost against block position over the mean cost. |
+| `predict_n_star(pilot: dict, cfg) -> dict` | The C3 recipe of [methodology, Sec. 8](methodology.md#8-pilot-predictor-test-c3): fit `error = a * cost**-b + floor` to the pilot curve with `scipy.optimize.curve_fit` in log error, extrapolate the attempt cost to each target, apply `expected_setup` with the declared tuning budget and pilot pass rate, and apply `n_star`. Returns `a`, `b`, `floor` and one row per target; a target at or below the floor, or any target when `b <= 0`, is `unreachable`. No interval yet: the predictor recipe is open in [#3](https://github.com/ihmorol/pinn-energy-break-even/issues/3). |
 
-Config keys: `[analysis] n_resamples, confidence, drift_max, predictor_fraction, predictor_model, agreement_factor`.
+Config keys: `[analysis] threads, records, counters, n_resamples, confidence, seed, drift_max, predictor_model`. `predictor_model` takes only `power_law_floor` until #3 freezes the recipe. `predictor_fraction` (pilot training) and `agreement_factor` (predictor check) are read by the scripts that need them, not here. `configs/w1-analyze.toml` holds only the decided values.
 
-Test, `tests/test_crossover.py`: `n_star` on hand-made lines; None when `e_c <= e_p`; each outcome class; `expected_setup`; the predictor recovers the parameters of a synthetic power law.
+Test, `tests/test_crossover.py`: `n_star` on hand-made lines; None when `e_c <= e_p`; each outcome class from synthetic samples, and the reverse crossing; `expected_setup` and its pass-rate check; `interval` repeats with a fixed seed, gives the true N* on noise-free samples, and widens with noise; `drift` flags a planted slope; the predictor recovers the parameters of a synthetic power law within 1% and flags a target below the floor.
 
 ### 2.7 Scripts and configs
 
@@ -153,7 +153,7 @@ Each script reads one config, calls `start_run`, writes one run folder and one r
 | `scripts/train_pinn.py` | One training attempt for one config and seed | W0, W1 |
 | `scripts/predict_break_even.py` | The frozen C3 pilot predictor | W1 |
 | `scripts/run_trials.py` | Metered query blocks for `method = classical`, `pinn`, or `warm` and a device placement | W0, W1 |
-| `scripts/analyze.py` | `N*` in J and in s, intervals, outcome classes, drift, predictor check | W1 |
+| `scripts/analyze.py` | `N*` in J and in s side by side, intervals, outcome classes and drift, per target and pair of PINN and classical placements, written to `outputs/<run-id>/analysis.json` (run kind `analysis`). Reads the schema 2 records in `[analysis] records` and refuses them unless they share `parameter_set_sha256`, `output_grid_sha256`, `problem_sha256` and `protocol.commit`. Energy is the sum of `[analysis] counters` only. `tuning` and `training` records (run window) are charged to `S_P` whatever their status. The pass rate at a target is the share of its training records whose `model_sha256` has a completed `gate` record (`method` `pinn`) with `accuracy.passes` true at that target; an attempt without one, a diverged one included, counts as not passed. Gate records are not charged; completed `trial` records give `e_P`, `e_C` (query blocks) and `S_C` (setup window). Failed and stopped records are listed. A drifting trial leaves N* out. The predictor check waits for `prediction.json` from #33 and `agreement_factor` from #3 | W1 |
 
 The existing workspace scripts (`check_workspace.py`, `to_markdown.py`) stay as they are. Configs are named `configs/<workload>-<purpose>.toml`, for example `configs/w1-train.toml`. The first code PR adds `pyproject.toml` with the pins in Section 3.
 
