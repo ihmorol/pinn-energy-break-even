@@ -88,21 +88,23 @@ Config keys: `[pinn] k_ref_w_per_mk, width, depth, activation, interface, sides,
 
 Test, `tests/test_pinn.py` (CPU, float64, settings in `tests/fixtures/w0-pinn.toml` and `tests/fixtures/w1-like-pinn.toml`): residuals vanish for a manufactured θ, including the Robin and interface terms, for both interface candidates; autograd derivatives through the normalization match central differences; two runs with the same seed and config give the same 20-step loss history; a NaN or infinite loss raises; `per_layer` sends each row to the right network; the side transform zeroes ∂θ/∂n; `predict` builds no graph; every stop reason except `diverged` is reached; the best L-BFGS state is returned; a 100-step run lowers the loss.
 
-### 2.4 `measure.py` (about 140 lines; all workloads)
+### 2.4 `measure.py` (about 330 lines; all workloads)
 
-Job: energy and time windows from the CPU and GPU counters, and the run folder and record for every run.
+Job: energy and time windows from the CPU and GPU counters, and the run folder, record, and ledger rows for every run. Built in [#31](https://github.com/ihmorol/pinn-energy-break-even/issues/31). It does not import NumPy, so scripts can fix thread counts first. Paths in the record are relative to the `root` argument; tests pass a temporary folder.
 
 | Function or class | Inputs and outputs |
 |---|---|
-| `counters(cfg) -> dict` | Opens the powercap files listed in config and the NVML handle. Raises if a counter cannot be read; it never falls back to an estimate. |
-| `class Meter` | Context manager. On entry and exit it synchronizes the GPU when one is in use, then reads `time.perf_counter` and every counter. A background thread reads RAPL every `poll_s` seconds to count wraps against `max_energy_range_uj`. Exposes `elapsed_s` and `energy_j` per counter. It is a class because the thread and the readings share state. |
+| `fix_threads(n) -> None` | Sets `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS`, and `MKL_NUM_THREADS`, and calls `torch.set_num_threads` if torch is already imported. Scripts call it before importing NumPy, SciPy, or torch; `start_run` writes the values to `environment.threads`. |
+| `counters(cfg) -> dict` | Finds each zone named in `[measure] zones` by its `name` file under `powercap_root`, reads `max_energy_range_uj`, and checks that `energy_uj` reads; with `gpu = true`, opens NVML once to check the energy counter and read the driver and power limit. Raises, naming the counter, if a zone is missing or found twice, a file cannot be read, or NVML is missing; it never falls back to an estimate. An empty boundary is allowed only for a run kind listed in `no_energy_claim_kinds`. |
+| `class Meter(c)` | Context manager. On entry and exit it synchronizes the GPU when one is in use, then reads `time.perf_counter` and every counter. A background thread calls `read()` every `poll_s` seconds under a lock to count wraps against `max_energy_range_uj`; an error in the thread is raised when the window closes, and the thread is joined on every exit path. It opens NVML on entry and shuts it down on exit. Exposes `elapsed_s`, `energy_j` per counter (J), `source_kind` (`counter`, or `unavailable` when there are no counters), `read()` for the energy so far, and `result()` for the record. It is a class because the thread and the readings share state. |
 | `idle_power(c, seconds) -> dict` | Mean idle power per counter, W. |
-| `start_run(config_path, tag) -> (cfg, cfg_sha256, run_dir, record)` | Parses the TOML, hashes the file bytes, makes the run ID `YYYYMMDDTHHMMSSZ-tag`, creates `outputs/<run-id>/` and stops if it exists, and fills the commit, dirty-tree flag, versions, and thread count. |
-| `finish_run(record, status) -> None` | Writes `experiments/records/<run-id>.json` and appends rows to `experiments/study-energy.csv`. |
+| `start_run(config_path, tag, root) -> (cfg, cfg_sha256, run_dir, record)` | Parses the TOML, hashes the file bytes, makes the run ID `YYYYMMDDTHHMMSSZ-tag`, fills the record from the template with the commit, dirty-tree flag, versions, and thread values, and then creates `root/outputs/<run-id>/` with `exist_ok=False`. |
+| `finish_run(record, status, root) -> None` | Checks the record keys against the template and refuses NaN or infinity, writes `root/experiments/records/<run-id>.json` (never over an existing file), and appends one ledger row per counter of `measurement.run` to `root/experiments/study-energy.csv`, or one `unavailable` row with the reason. |
+| `recorded_run(config_path, tag, root)` | Context manager used by every script. Calls `start_run`, meters the whole run into `measurement.run`, and calls `finish_run` with `completed`, `failed` (exception text in `failure_or_stop_reason`), or `stopped` (`KeyboardInterrupt`), then re-raises. Yields what `start_run` returns. |
 
-Config keys: `[measure] rapl_files, gpu_index, poll_s, warmup_s, block_min_s, trials, gap_s, rise_discard_s, idle_s`.
+Config keys: `[run] kind`; `[measure] powercap_root, zones, gpu, gpu_index, poll_s, idle_s`, and `no_energy_claim_kinds` in configs with an empty boundary. `run_trials.py` (#34) adds `warmup_s, block_min_s, trials, gap_s, rise_discard_s`. Example: `configs/pilot-counters.toml`.
 
-Test, `tests/test_measure.py`: wrap arithmetic on fake counter files in a temporary folder; energy is never negative; `start_run` refuses an existing folder; the record has exactly the template's keys; the config hash is stable.
+Test, `tests/test_measure.py`, on a fake powercap tree in a temporary folder with the GPU disabled: window energy equals the counter difference, and wraps add `(max - start) + end`; energy is never negative; a missing zone raises and names it; an unreadable counter raises and is never recorded as `counter`; an error in the polling thread is raised and the thread stops; NVML is not needed with the GPU disabled and raises when enabled but missing; `start_run` refuses an existing folder; the run ID pattern and the config hash; the record has exactly the template's keys; `finish_run` writes only under the root with unique entry IDs; `recorded_run` gives `failed` and `stopped`; `fix_threads` in a subprocess.
 
 ### 2.5 `evaluate.py` (about 40 lines; all workloads)
 
@@ -141,7 +143,7 @@ Each script reads one config, calls `start_run`, writes one run folder and one r
 
 | Script | Job | Workloads |
 |---|---|---|
-| `scripts/check_counters.py` | Counter access, resolution, idle power, noise floor, wrap period, FP32 and FP64 step cost | pilot |
+| `scripts/check_counters.py` | Counter access, resolution, idle power, noise floor, and wrap period at idle, in one record (`configs/pilot-counters.toml`). The FP32 and FP64 step cost moved to `train_pinn.py` with `configs/w0-stepcost.toml` ([#33](https://github.com/ihmorol/pinn-energy-break-even/issues/33)) | pilot |
 | `scripts/verify_classical.py` | Observed order on refined grids and the W0 exact check; writes the verification record | W0, W1 |
 | `scripts/make_reference.py` | Fine-grid references on the validation and held-out sets, with a refinement check | W1 |
 | `scripts/sweep_classical.py` | Error-matching sweep over grids, methods, and tolerances on the validation set | W1 |
