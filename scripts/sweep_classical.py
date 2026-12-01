@@ -1,7 +1,8 @@
 """Error-matching sweep of the classical solver over grids, methods and tolerances, on the validation set only.
 
 Every setting is listed, failing ones included, with its errors, pass or fail per target, setup cost S_C, per-query
-cost, phase times and CG iterations. Per target, the cheapest passing setting is chosen once by energy and once by
+cost, phase times and CG iterations. A setting whose CG solve reaches maxiter is listed as failing every target,
+with the error in "failure". Per target, the cheapest passing setting is chosen once by energy and once by
 runtime: lowest per-query cost, then lowest setup cost, then the first in sweep order. Only the validation arrays of
 the references file are read.
 """
@@ -70,24 +71,41 @@ def main():
                 grid = classical.make_grid(problem, n)
                 parts = timed(phases, "assembly", classical.assemble_parts, problem, grid)
                 setup = timed(phases, "setup", classical.prepare, parts, method, {**c, "amg_reuse": reuse})
-            rises, iterations = [], []
+            rises, iterations, failure = [], [], None
             with measure.Meter(counters) as query_window:
                 for h in val_h:
                     A = timed(phases, "system", classical.system, parts, h)
-                    x, iters = timed(phases, "solve", classical.solve, A, parts["b"], method, setup, rtol, c["maxiter"])
+                    try:
+                        x, iters = timed(
+                            phases, "solve", classical.solve, A, parts["b"], method, setup, rtol, c["maxiter"]
+                        )
+                    except RuntimeError as error:
+                        # CG at its iteration cap makes this setting fail; any other error fails the run.
+                        if "at its cap" not in str(error):
+                            raise
+                        failure = str(error)
+                        iterations.append(c["maxiter"])
+                        break
                     rises.append(timed(phases, "interpolation", classical.on_grid, x, grid, G))
                     iterations.append(iters)
-            # Errors are computed after the window, so the query cost holds only what a query needs.
-            rise = iter(rises)
-            errors = evaluate.errors(lambda _: next(rise), val_h, val_rise_k)
-            q = len(val_h)
+            if failure:
+                errors, passes = None, {repr(t): False for t in g["targets"]}
+            else:
+                # Errors are computed after the window, so the query cost holds only what a query needs.
+                rise = iter(rises)
+                errors = evaluate.errors(lambda _: next(rise), val_h, val_rise_k)
+                passes = {repr(t): evaluate.passes(errors, t, g["rule"], g.get("quantile")) for t in g["targets"]}
+                errors = errors.tolist()
+            # Queries attempted; a failed setting stops at its first capped solve.
+            q = len(iterations)
             candidates.append({
                 "n_cells": n,
                 "method": method,
                 "amg_reuse": reuse,
                 "rtol": rtol,
-                "errors": errors.tolist(),
-                "passes": {repr(t): evaluate.passes(errors, t, g["rule"], g.get("quantile")) for t in g["targets"]},
+                "errors": errors,
+                "passes": passes,
+                "failure": failure,
                 "setup": {"energy_j": setup_window.energy_j, "elapsed_s": setup_window.elapsed_s},
                 "per_query": {
                     "energy_j": {k: e / q for k, e in query_window.energy_j.items()},

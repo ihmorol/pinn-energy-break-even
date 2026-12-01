@@ -17,24 +17,28 @@ REFERENCES = ('"outputs/RUN-ID-OF-THE-W0-REFERENCE-RUN/references.npz"', '"refs/
 TARGETS = ("targets = [1.0e-2, 1.0e-3]", "targets = [1.0e-2, 1.0e-3, 1.0e-9]")
 
 
+def sweep_root(folder, changes=()):
+    """Root with the sweep config and a parameter file that holds the validation set only, from w0_exact."""
+    root, config = script_root(folder, "w0-sweep.toml", [REFERENCES, TARGETS, *changes])
+    cfg = tomllib.loads(config.read_text(encoding="utf-8"))
+    problem = problems.load_problem(cfg)
+    G = problems.output_grid(cfg, problem)
+    val = problems.parameter_sets(cfg)["val"]
+    (root / "refs").mkdir()
+    np.savez(
+        root / "refs" / "val-only.npz",
+        val_h=val, val_rise_k=np.array([problems.w0_exact(G[:, 2], h, problem) for h in val]), coords_m=G,
+    )
+    return root, config, cfg
+
+
 class SweepClassicalTest(ScriptChecks, unittest.TestCase):
     script, config_name, tag = "sweep_classical", "w0-sweep.toml", "sweep-classical"
     failing_change = REFERENCES[0], '"refs/missing.npz"'
 
     @classmethod
     def setUpClass(cls):
-        folder = cls.enterClassContext(tempfile.TemporaryDirectory())
-        cls.root, config = script_root(folder, cls.config_name, [REFERENCES, TARGETS])
-        cls.cfg = tomllib.loads(config.read_text(encoding="utf-8"))
-        problem = problems.load_problem(cls.cfg)
-        G = problems.output_grid(cls.cfg, problem)
-        val = problems.parameter_sets(cls.cfg)["val"]
-        (cls.root / "refs").mkdir()
-        # The parameter file holds the validation set only, from the exact W0 solution.
-        np.savez(
-            cls.root / "refs" / "val-only.npz",
-            val_h=val, val_rise_k=np.array([problems.w0_exact(G[:, 2], h, problem) for h in val]), coords_m=G,
-        )
+        cls.root, config, cls.cfg = sweep_root(cls.enterClassContext(tempfile.TemporaryDirectory()))
         cls.done = run(cls.script, "--config", config, "--root", cls.root)
 
     def setUp(self):
@@ -59,6 +63,7 @@ class SweepClassicalTest(ScriptChecks, unittest.TestCase):
         self.assertEqual([(c["n_cells"], c["method"], c["amg_reuse"], c["rtol"]) for c in candidates], expected)
         self.assertTrue(any(not c["passes"]["0.001"] for c in candidates))
         for c in candidates:
+            self.assertIsNone(c["failure"])
             self.assertEqual(len(c["errors"]), self.cfg["params"]["n_val"])
             self.assertEqual(c["passes"], {repr(t): max(c["errors"]) <= t for t in g["targets"]})
             self.assertEqual(set(c["setup"]["energy_j"]), {"package-0", "core"})
@@ -82,6 +87,32 @@ class SweepClassicalTest(ScriptChecks, unittest.TestCase):
         # The 11- and 22-cell grids miss 1e-3 on W0, so the choice is on the 44-cell grid.
         self.assertEqual(candidates[chosen["0.001"]["by_energy"]]["n_cells"], [1, 1, 44])
         self.assertIn("by energy", self.record["notes"])
+
+    def test_cg_at_its_iteration_cap_is_a_failing_candidate(self):
+        # One CG iteration is too few for AMG at either rtol on W0, while lu needs none.
+        changes = [
+            ('methods = ["lu", "cg_amg", "cg_ilu"]', 'methods = ["lu", "cg_amg"]'),
+            ("maxiter = 1000", "maxiter = 1"),
+        ]
+        root, config, cfg = sweep_root(self.enterContext(tempfile.TemporaryDirectory()), changes)
+        done = run(self.script, "--config", config, "--root", root)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        [record] = records(root)
+        self.assertEqual(record["status"], "completed")
+        sweep = json.loads(artifacts(self, root, record)["sweep.json"].read_text(encoding="utf-8"))
+        candidates = sweep["candidates"]
+        targets = [repr(t) for t in cfg["gate"]["targets"]]
+        for c in candidates:
+            if c["method"] == "lu":
+                self.assertIsNone(c["failure"])
+                continue
+            self.assertIn("at its cap", c["failure"])
+            self.assertIsNone(c["errors"])
+            self.assertEqual(c["passes"], dict.fromkeys(targets, False))
+            self.assertEqual(c["iterations"][-1], 1)
+        # Only lu on the 44-cell grid passes 1e-3, so both choices are that candidate.
+        [chosen] = [i for i, c in enumerate(candidates) if c["method"] == "lu" and c["n_cells"] == [1, 1, 44]]
+        self.assertEqual(sweep["chosen"]["0.001"], {"by_energy": chosen, "by_runtime": chosen})
 
     def test_choose_ranks_by_per_query_then_setup_then_order(self):
         choose = load_script("sweep_classical").choose
