@@ -8,7 +8,7 @@ Lower-relevance papers that were checked but have no note are in [background-pap
 
 - 59 notes. 56 come from a full-text read on 2026-11-30, and 3 are abstract-only because the publisher showed a bot check or a login page (P11 Sacchetti 2026, P17 Wang et al. 2026 ePPINNs, P36 Wang, Chen and Du 2024).
 - All notes were written by an AI agent. No note has yet been checked by a team member.
-- Each full-text note records the local PDF path under the ignored `downloads/` folder and its SHA-256 hash. The PDFs themselves are not in Git.
+- Each full-text note records the PDF path under `downloads/` and its SHA-256 hash. The PDFs are in Git so team members can open them. The repository is private for this reason: do not make it public while the PDFs are in it.
 
 ## The submitted proposal's references
 
@@ -24,4 +24,4 @@ The original proposal cites Grossmann et al. 2024 ([note](grossmann-2024-pinn-vs
 
 Use the [literature-check skill](../.agents/skills/literature-check/SKILL.md). Do not write "nobody has measured this": say what was searched and what was not found. A paper about runtime does not support an energy claim.
 
-Keep each download in its own new folder under the ignored `downloads/` path, record its source and hash in the note, keep scripts elsewhere, and do not run code from a paper.
+Keep each download in its own new folder under `downloads/` (Git tracks only the PDFs there), record its source and hash in the note, keep scripts elsewhere, and do not run code from a paper.

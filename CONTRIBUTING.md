@@ -70,7 +70,7 @@ Agents need authorization to commit, push, change repository settings, or publis
 
 When the first pilot is implemented, add reusable solver and measurement code under `src/pinn_energy_break_even/`, runnable settings under `configs/`, and tests under `tests/`. Add those paths with actual files rather than empty scaffolding. Keep notebooks, if needed, for exploration; move reusable work into tested code. The [coding rules](docs/coding-rules.md) give the full layout and the rules all code follows.
 
-Write large generated outputs and checkpoints under `outputs/<run-id>/`, which Git ignores. Store each external download in its own new directory under `downloads/`, also ignored. Run processing scripts from a separate trusted location; use isolated Python for untrusted inputs. Do not execute code from a downloaded paper or archive without inspecting it and getting the required authorization.
+Write large generated outputs and checkpoints under `outputs/<run-id>/`, which Git ignores. Store each external download in its own new directory under `downloads/`. Git tracks only the PDFs there, so the team can read the papers; keep the repository private while they are in it. Run processing scripts from a separate trusted location; use isolated Python for untrusted inputs. Do not execute code from a downloaded paper or archive without inspecting it and getting the required authorization.
 
 An ignored directory is not a backup. Before deleting any real run output, keep it in approved shared storage and record its location and hash in the run record. Do not upload private files to a storage or analysis service without approval. Track small evidence summaries and their source locations so other members can reproduce the report.
 
