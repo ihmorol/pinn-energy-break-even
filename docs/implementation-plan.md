@@ -1,6 +1,6 @@
 # Implementation plan
 
-**Status (2026-12-01):** Proposal for the team and the owner. No code, training, or energy run exists yet. Nothing here is a measured result. Time and energy figures below are estimates or literature values and are labeled as such. Where this file differs from the [research plan](research-plan.md), the research plan wins until the owner approves the change.
+**Status (2026-12-01):** Proposal for the team and the owner. The workloads changed to the chip thermal use case on 2026-12-01 ([model-equations.md](model-equations.md)); rows below that name the chip are updated, and the flowchart figures still show the old 2D W1 wording. No code, training, or energy run exists yet. Nothing here is a measured result. Time and energy figures below are estimates or literature values and are labeled as such. Where this file differs from the [research plan](research-plan.md), the research plan wins until the owner approves the change.
 
 **Figure:** [methodology-flowchart-v3.pdf](figures/methodology-flowchart-v3.pdf) shows every step of the widened design on two pages (26 numbered steps, 5 decisions). Part 1 covers the pilot on W0, the frozen protocol, and building the classical baseline and the PINN. Part 2 covers the accuracy gate, the metered trials and warm start, and the analysis and report. Each part also has its own `.pdf`, `.svg`, `.html`, preview `.png`, and the `.json` spec that builds it (`figures/methodology-flowchart-v3-part1.*`, `-part2.*`).
 
@@ -29,7 +29,7 @@ The old plan measured one break-even count for one 2D diffusion family. The new 
 | **Windows has no RAPL interface.** `/sys/class/powercap` exists only on Linux, and WSL2 cannot read it. CodeCarbon on this setup falls back to a TDP-based estimate, which is exactly what the gap analysis faults in Jediný 2025. | CPU energy would be "modeled", which breaks G1. | Run all energy trials under native Linux (dual boot or a USB install). Windows is fine for writing code and unit tests. |
 | **Consumer GPU and FP64.** The RTX 3070 runs FP64 far slower than FP32 (GA104 has a small FP64 rate). The training plan prefers FP64 (catch C2, C3). | FP64 training on this GPU may cost more than on CPU. S_P depends on this choice. | Pilot measures time and energy per step for FP32 and FP64 on CPU and GPU before freezing (already C3 in the training plan). Record dtype per run. |
 | **The GPU has a 100 W power limit set** (`nvidia-smi`, 2026-12-01). | GPU results depend on this cap. | Record the limit in every run record and keep it fixed. Ask who set it before changing it. |
-| **W1 is easy for the classical solver.** A second-order 2D solve at 1e-2 or 1e-3 needs a small grid, so e_C may be in the millisecond range (estimate). | N\* may be very large or absent on W1. That is a valid result but may make Stage 1 read as "classical wins". | Keep it (it is the honest hard test). Give the warm start (C4) a fixed slot instead of "if time allows", since it is the most likely place for a PINN payback on W1. |
+| **W1 may be easy for the classical solver.** A 3D chip grid of about 571,000 unknowns with CG and AMG may take about a second per solve (estimate), and W0 is a 1D formula. | N\* may be very large or absent on W1. That is a valid result but may make Stage 1 read as "classical wins". | Keep it (it is the honest hard test). Give the warm start (C4) a fixed slot instead of "if time allows", since it is the most likely place for a PINN payback on W1. |
 | **Short queries are hard to meter.** Millisecond solves sit near counter resolution and Python overhead. | Noisy e_C and e_P. | Block protocol from Methodology Section 6: blocks of K queries lasting several seconds, R repeats, warm-up not counted. Size K on the pilot. |
 | **No incomplete Cholesky in SciPy.** The methodology lists CG with incomplete Cholesky. | A missing baseline candidate. | Use ILU (`scipy.sparse.linalg.spilu`) as the stand-in and record the swap, or add the `ilupp` package if the owner wants true incomplete Cholesky. |
 | **No well-tuned GPU classical solver.** | A weak GPU baseline would fake a break-even. | Classical on CPU only in Stage 1, as the methodology already allows. |
@@ -68,19 +68,19 @@ Layout from the [coding rules](coding-rules.md). Line counts are rough targets, 
 
 | Module | What it holds | Key functions | Size |
 |---|---|---|---|
-| `problems.py` | W0 and W1 definitions, parameter sets, exact and manufactured solutions | `w1_conductivity(x, y, mu)`, `parameter_sets(cfg, seed)` (train, validation, sealed held-out with box corners, hashes) | ~80 |
-| `classical.py` | Five-point stencil with face-averaged k, the 3-part matrix split (built once, rescaled per query), direct LU, CG with AMG, CG with ILU, implicit stepper for W0 | `assemble_parts(n)`, `matrix(parts, mu)`, `solve(A, b, method, tol, x0=None)` | ~120 |
-| `pinn.py` | MLP with tanh and Glorot init, input normalization, hard boundary û = x(1 − x)y(1 − y)v, residual, Adam then L-BFGS, stop rule, run label | `Model`, `residual(model, pts)`, `train(cfg, seed, ledger)` | ~150 |
+| `problems.py` | W0 and W1 chip definitions (layers, κ(z), source layout, Robin coefficients), parameter sets, exact W0 solution and manufactured solutions | `chip_layers(cfg)`, `source(x, y, z, layout)`, `w0_exact(z, p_top, p_bot)`, `parameter_sets(cfg, seed)` (train, validation, sealed held-out with box corners, hashes) | ~100 |
+| `classical.py` | 3D seven-point stencil with harmonic face-averaged κ, Robin rows on the cooled faces (matrix = fixed part + p-dependent boundary parts), 1D solver for W0, direct LU, CG with AMG, CG with ILU | `assemble_parts(grid)`, `matrix(parts, p_top, p_bot)`, `solve(A, b, method, tol, x0=None)` | ~140 |
+| `pinn.py` | MLP with tanh and Glorot init, input normalization, one network or one per layer, PDE, Robin, side, and interface residuals, Adam then L-BFGS, stop rule, run label | `Model`, `residuals(model, pts)`, `train(cfg, seed, ledger)` | ~170 |
 | `measure.py` | One context manager that reads RAPL and NVML counters and `perf_counter`, synchronizes the GPU, and returns joules and seconds per block | `meter(devices)`, `idle_power(seconds)` | ~80 |
-| `evaluate.py` | The one shared error check: relative L2 on the fixed output grid, gate rule | `rel_l2(u, u_ref)`, `gate(errors, target, rule)` | ~40 |
+| `evaluate.py` | The one shared error check: relative L2 of the temperature rise on the fixed output grid, gate rule | `rel_l2(u, u_ref)`, `gate(errors, target, rule)` | ~40 |
 | `crossover.py` | Cost lines, N\*, outcome class, bootstrap interval, linear-model check, pilot predictor fit | `break_even(S_p, e_p, S_c, e_c)`, `outcome_class(...)`, `predict_n_star(pilot_log, cfg)` | ~120 |
 
 Thin scripts in `scripts/`: `check_counters.py`, `verify_solvers.py`, `sweep_classical.py`, `train_pinn.py`, `predict.py`, `run_trials.py`, `analyze.py`. Each reads one config, writes one new `outputs/<run-id>/` folder, and writes a run record.
 
 Tests in `tests/`, CPU only, seconds each:
 
-- `test_classical.py`: second-order convergence on a manufactured solution; the 3-part matrix equals direct assembly for random μ; all solvers agree.
-- `test_pinn.py`: the expanded residual equals the divergence form on a manufactured û; derivatives pass through the boundary multiplier; NaN stops the run with label `diverged`.
+- `test_classical.py`: second-order convergence on a manufactured solution, including the layer interface and Robin faces; the 3D solver on a source that fills the whole area matches the exact W0 solution; the split matrix equals direct assembly for random p; all solvers agree.
+- `test_pinn.py`: residual, Robin, and interface terms vanish on a manufactured θ; derivatives pass through the input normalization; NaN stops the run with label `diverged`.
 - `test_measure.py`: RAPL wraparound arithmetic on fake readings; meter returns non-negative energy.
 - `test_crossover.py`: N\* on hand-made lines; each of the five outcome classes; no N\* when e_C ≤ e_P.
 - `test_evaluate.py`: rel L2 on known arrays; gate rule on worst case and on a quantile.
@@ -104,7 +104,7 @@ Tests in `tests/`, CPU only, seconds each:
 |---|---|---|
 | CPU | AMD Ryzen 7 7700, 8 cores, 16 threads | Enough for all classical solves. Package energy readable under Linux only, no DRAM counter. |
 | GPU | NVIDIA RTX 3070, 8 GB, power limit 100 W | Enough for W1 to W3 PINNs. NVML energy counter available. Slow FP64. |
-| Memory | 31 GB | Enough for fine-grid references (a 1025 x 1025 W1 grid is about 1 million unknowns). |
+| Memory | 31 GB | Enough for fine-grid 3D references with CG and AMG (the 101 x 101 x 56 grid is about 571,000 unknowns; a direct 3D factorization needs a memory check). |
 | OS | Windows 11 | Code and tests yes; metered CPU energy no. Linux needed for trials. |
 | Disk | G: 121 GB free, D: 546 GB free, C: 26 GB free | Keep `outputs/` off C:. |
 | Wall meter | Unknown | Ask the team. A plug meter with logging would check the counters. |
@@ -115,15 +115,15 @@ Tests in `tests/`, CPU only, seconds each:
 | Item | Realistic on this machine? | Note |
 |---|---|---|
 | W0 pilot and solver checks | Yes | Days, not weeks. |
-| W1 classical baseline, error-matched, 1e-2 and 1e-3 | Yes | Small grids; the sweep is cheap. |
-| W1 PINN at 1e-2 | Likely | Smooth problem, k in [0.5, 1.5], hard boundary. |
-| W1 PINN at 1e-3 | Probably, with L-BFGS | Markidis 2021 reached 2.79e-5 training error on 2D Poisson with Adam then L-BFGS-B; held-out error is the real test. |
+| W1 classical baseline, error-matched, 1e-2 and 1e-3 | Yes | 3D grids up to about 571,000 unknowns; the sweep takes minutes, not hours (estimate). |
+| W1 PINN at 1e-2 | Uncertain | Smooth in the two parameters, but a conductivity jump (1 to 20) and sharp source edges in space. The interface candidates decide this. |
+| W1 PINN at 1e-3 | Uncertain | DeepOHeat reports small errors in kelvin, but measured on the rise they are several percent in the cooling case (our arithmetic). Held-out error on the rise is the real test. |
 | W1 at 1e-4 | Uncertain | Stretch target, as the plan says. |
 | Energy trials, CPU and GPU | Yes, under Linux | Blocked on Windows. |
 | Pilot predictor (C3) | Yes, if run blind | See the reorder below. |
 | Warm start on W1 (C4) | Yes | Same CG with AMG code, `x0` from the PINN. Cheap to add. |
-| W1b, W2 (Stage 2) | Yes, later | Reuse W1 code; W2 adds time stepping. |
-| W3 Burgers (Stage 2) | Risky | Known PINN failure on steep fronts; Newton solver work. |
+| W1b, W2 (Stage 2) | Yes, later | Reuse W1 code; W1b adds moving sources and up to 20 inputs; W2 adds time stepping and needs material data. |
+| W3 Burgers (Stage 2, optional) | Risky | Outside the chip use case. Known PINN failure on steep fronts; Newton solver work. |
 | Second machine | No | Not available; needs approval anyway. |
 
 Training budget, as a literature anchor only: physics-only parametric training in Wang, Wang, Perdikaris 2021 took 0.03 to 9.25 GPU-hours across their problems. W1 with two parameters and a small network should sit near the low end. This is an expectation to check in the pilot, not a number to plan around.

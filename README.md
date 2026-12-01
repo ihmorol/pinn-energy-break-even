@@ -2,7 +2,7 @@
 
 Green Computing research project, aimed at a journal paper. The goal was widened on 2026-11-30. No solver, PINN, or energy run exists yet.
 
-We will measure when a physics-trained neural PDE solver (a PINN trained from the PDE alone) pays back its full training cost against a strong classical solver, in energy and in runtime. "Full training cost" includes tuning and failed runs. We will do this across several PDE problems, accuracy targets, and parameter counts, and test whether a short pilot can predict the break-even point. We also test the PINN as a warm start for the classical solver. A break-even point may not exist, or may be too far away to be useful. Either is a valid result.
+We will measure when a physics-trained neural PDE solver (a PINN trained from the PDE alone) pays back its full training cost against a strong classical solver, in energy and in runtime. "Full training cost" includes tuning and failed runs. The problems come from one real use case, steady thermal simulation of stacked 3D chips, where layout searches need many temperature solves and physics-only models (DeepOHeat) have been proposed to replace them. We will do this across several workloads, accuracy targets, and parameter counts, and test whether a short pilot can predict the break-even point. We also test the PINN as a warm start for the classical solver. A break-even point may not exist, or may be too far away to be useful. Either is a valid result.
 
 The break-even formula and decision rules for choosing a solver already exist in earlier work. What is missing is a measurement of them in energy, for physics-trained models, under a full cost ledger. The [gap analysis](docs/literature/gap-analysis.md) gives the evidence.
 
@@ -19,7 +19,7 @@ The break-even formula and decision rules for choosing a solver already exist in
 |---|---|
 | [docs/research-plan.md](docs/research-plan.md) | Goal, scope, stages, approvals, open decisions |
 | [docs/methodology.md](docs/methodology.md) | The detailed protocol |
-| [docs/model-equations.md](docs/model-equations.md) | Equations, inputs, and loss for workload W1 |
+| [docs/model-equations.md](docs/model-equations.md) | Equations, inputs, and loss for the chip workloads W0, W1, and W1b |
 | [docs/training-pipeline.md](docs/training-pipeline.md) | How the PINN is trained, checked, and costed |
 | [docs/literature/](docs/literature/README.md) | Literature review, evidence table, gap analysis, gap evidence |
 | [docs/reviews/](docs/reviews/README.md) | Records of the two documented literature searches |
@@ -47,4 +47,4 @@ python -B -X utf8 scripts/check_workspace.py
 
 These checks use the standard library. They check the workspace, not solver accuracy or measured results. GitHub Actions runs them on Windows and Linux.
 
-Use `main` as the shared branch and a named work branch for each change. See [CONTRIBUTING.md](CONTRIBUTING.md). The first work is to confirm energy counters on the chosen machine, validate the 1D pilot, and freeze the W1 protocol.
+Use `main` as the shared branch and a named work branch for each change. See [CONTRIBUTING.md](CONTRIBUTING.md). The first work is to confirm energy counters on the chosen machine, validate the 1D chip pilot (W0), and freeze the W1 protocol.
