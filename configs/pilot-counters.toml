@@ -1,0 +1,21 @@
+# Counter check for the pilot machine (issue #1), run by scripts/check_counters.py.
+# Zones are found by name under powercap_root, so this file holds no machine-specific zone numbers.
+
+[run]
+kind = "counter_check"
+
+[measure]
+powercap_root = "/sys/class/powercap"
+zones = ["package-0", "core"]
+gpu = true
+gpu_index = 0
+# Far shorter than a RAPL wrap period; this check reports the wrap period so the value can be confirmed.
+poll_s = 1.0
+# Length of one idle window.
+idle_s = 10.0
+
+[check]
+# Seconds of back-to-back reads used to find the smallest step of each counter.
+resolution_s = 2.0
+# Idle windows; their mean is the idle power and their standard deviation the noise floor.
+idle_windows = 6
