@@ -25,10 +25,10 @@ These skills come from public repositories. They help with solver code, verifica
 
 | Skill | When to use it |
 |---|---|
-| [numerical-stability](numerical-stability/SKILL.md) | Check stability limits for the explicit 1D heat scheme |
-| [time-stepping](time-stepping/SKILL.md) | Choose and control the time step for the heat solver |
+| [numerical-stability](numerical-stability/SKILL.md) | Check stability limits for the time stepper of W2 (Stage 2) |
+| [time-stepping](time-stepping/SKILL.md) | Choose and control the time step for the W2 transient solver (Stage 2) |
 | [differentiation-schemes](differentiation-schemes/SKILL.md) | Pick finite-difference stencils and their error order |
-| [linear-solvers](linear-solvers/SKILL.md) | Choose a direct or iterative solver for the 2D steady-diffusion system |
+| [linear-solvers](linear-solvers/SKILL.md) | Choose a direct or iterative solver for the 3D chip system |
 | [convergence-study](convergence-study/SKILL.md) | Run grid refinement and find the observed order of accuracy |
 | [benchmark-and-mms-planner](benchmark-and-mms-planner/SKILL.md) | Plan verification with manufactured or exact solutions |
 | [performance-profiling](performance-profiling/SKILL.md) | Find where solver or training time goes |

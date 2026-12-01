@@ -14,7 +14,7 @@ src/pinn_energy_break_even/   one package, flat modules
   measure.py                  timing and energy readings
   evaluate.py                 shared error check for both methods
   crossover.py                break-even analysis
-configs/                      one TOML file per run setting
+configs/                      one TOML file per run setting, <workload>-<purpose>.toml
 scripts/                      thin command-line entry points
 tests/                        test_<module>.py, fast, CPU only
 notebooks/                    exploration only, never imported
@@ -49,6 +49,8 @@ These rules protect the comparison. Breaking one can change the result.
 - **One evaluation path.** Both methods use the same function, held-out parameters, output grid, and reference to compute relative L2 error. Never tune on the held-out set.
 - **Seeds are explicit.** Pass seeds as arguments and set every random source the code uses. State the floating-point type; use float64 for reference solutions.
 - **Timing is honest.** Use `time.perf_counter`. Synchronize the GPU before reading a timer. Keep warm-up, setup, training, and query phases separate.
+- **Threads and devices are fixed.** Set the thread count for NumPy, SciPy, and PyTorch and the device from config, and record both. A difference between the methods is stated, not left to defaults.
+- **Counters, not guesses.** Energy comes from the counters through `measure.py`. A counter that cannot be read raises an error. A modeled value needs the owner's approval and the `modeled` label ([methodology, Sec. 6](methodology.md#6-measurement-protocol)).
 - **Fail loudly.** No bare `except`, no silent skipping of NaN or infinite values. A diverged run raises or is recorded as failed; it is not dropped.
 - **Never overwrite evidence.** Write each run to a new `outputs/<run-id>/` folder and stop if it already exists.
 - **No numbers without a run.** Do not put result values in code, docs, or plots unless they came from a recorded run.
@@ -58,6 +60,7 @@ These rules protect the comparison. Breaking one can change the result.
 
 - New logic with a branch, loop, parser, or numerical method gets a small test. Trivial changes need none.
 - Use `unittest` from the standard library so the existing checks keep working. Tests run on CPU in seconds.
+- Tests that need NumPy, SciPy, or PyTorch run in CI once the first code PR installs the pinned versions. Do not skip a test because a package is missing.
 - Numerical tests use a tolerance with a one-line reason for its size.
 - A bug fix includes a test that fails without the fix.
 
