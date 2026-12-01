@@ -1,6 +1,7 @@
 """Tests for crossover.py on hand-made lines and synthetic samples."""
 
 import unittest
+from unittest import mock
 
 import numpy as np
 
@@ -156,6 +157,16 @@ class PredictTest(unittest.TestCase):
         result = crossover.predict_n_star(self.pilot(lambda c: 1e-3 * c**0.2, [0.05]), PREDICTOR)
         self.assertLessEqual(result["b"], 0)
         self.assertTrue(result["targets"][0]["unreachable"])
+
+    def test_fit_that_does_not_converge_is_recorded_not_raised(self):
+        pilot = self.pilot(lambda c: 2.0 * c**-0.5, [0.05, 5e-4])
+        with mock.patch.object(crossover.optimize, "curve_fit", side_effect=RuntimeError("maxfev exceeded")):
+            result = crossover.predict_n_star(pilot, PREDICTOR)
+        self.assertEqual(result["fit_failed"], "maxfev exceeded")
+        self.assertEqual([r["target"] for r in result["targets"]], [0.05, 5e-4])
+        self.assertTrue(all(r["unreachable"] is None and "n_star" not in r for r in result["targets"]))
+        good = crossover.predict_n_star(pilot, PREDICTOR)
+        self.assertIsNone(good["fit_failed"])
 
     def test_unknown_model_raises(self):
         with self.assertRaises(ValueError):

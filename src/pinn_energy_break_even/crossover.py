@@ -85,7 +85,8 @@ def predict_n_star(pilot, cfg):
     """C3 predicted N* per target in J or s, from error = a * cost**-b + floor fitted to the pilot training curve.
 
     pilot holds cost (n,) and error (n,) at the pilot checkpoints, t_tune, p_pass, e_p, and targets, s_c, e_c (m,).
-    cfg is the [analysis] table. A target is unreachable when it is at or below the floor or when b <= 0.
+    cfg is the [analysis] table. A target is unreachable when it is at or below the floor or when b <= 0. A fit that
+    does not converge is a result too: fit_failed holds the reason and no target gets a prediction.
     """
     if cfg["predictor_model"] != "power_law_floor":
         raise ValueError(f"unknown predictor_model {cfg['predictor_model']!r}")
@@ -93,13 +94,18 @@ def predict_n_star(pilot, cfg):
     _finite(cost, error)
     # The straight line in log-log gives the start; the fit is in log error because errors span decades.
     slope, intercept = np.polyfit(np.log(cost), np.log(error), 1)
-    popt, _ = optimize.curve_fit(
-        lambda c, *p: np.log(_power_floor(c, *p)),
-        cost,
-        np.log(error),
-        p0=(np.exp(intercept), -slope, 0.0),
-        bounds=([0.0, -np.inf, 0.0], np.inf),
-    )
+    try:
+        popt, _ = optimize.curve_fit(
+            lambda c, *p: np.log(_power_floor(c, *p)),
+            cost,
+            np.log(error),
+            p0=(np.exp(intercept), -slope, 0.0),
+            bounds=([0.0, -np.inf, 0.0], np.inf),
+        )
+    except RuntimeError as failure:
+        # curve_fit raises RuntimeError when it does not converge.
+        rows = [{"target": target, "unreachable": None} for target in pilot["targets"]]
+        return {"a": None, "b": None, "floor": None, "fit_failed": str(failure), "targets": rows}
     a, b, floor = map(float, popt)
     rows = []
     for target, s_c, e_c in zip(pilot["targets"], pilot["s_c"], pilot["e_c"], strict=True):
@@ -109,4 +115,4 @@ def predict_n_star(pilot, cfg):
             row["s_p"] = expected_setup(pilot["t_tune"], row["t_attempt"], pilot["p_pass"])
             row["n_star"] = n_star(row["s_p"], pilot["e_p"], s_c, e_c)
         rows.append(row)
-    return {"a": a, "b": b, "floor": floor, "targets": rows}
+    return {"a": a, "b": b, "floor": floor, "fit_failed": None, "targets": rows}
