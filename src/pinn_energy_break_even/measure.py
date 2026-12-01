@@ -31,7 +31,11 @@ OUTPUTS = Path("outputs")
 
 
 def fix_threads(n):
-    """Set n threads for OpenMP, OpenBLAS and MKL, and for torch if it is already imported."""
+    """Set n threads for OpenMP, OpenBLAS and MKL, and for torch if it is already imported.
+
+    Call it before importing numpy, scipy or torch, and again after importing torch: torch does not always read
+    the variables (the CI runners kept 1 thread), so only the second call fixes its count.
+    """
     for name in THREAD_VARS:
         os.environ[name] = str(n)
     torch = sys.modules.get("torch")
@@ -231,6 +235,11 @@ def start_run(config_path, tag, root):
         config_sha256=hashlib.sha256(data).hexdigest(),
         run_kind=cfg["run"]["kind"],
     )
+    # The protocol version is the last commit that changed the protocol file, so analyze.py can tell protocols apart.
+    protocol_commit = _git("log", "-1", "--format=%H", "--", f":(top){record['protocol']['path']}")
+    if not protocol_commit:
+        raise ValueError(f"no commit changed the protocol file {record['protocol']['path']}")
+    record["protocol"]["commit"] = protocol_commit
     record["environment"].update(
         python=platform.python_version(),
         os=platform.platform(),

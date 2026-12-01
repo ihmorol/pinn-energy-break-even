@@ -210,6 +210,12 @@ class RunTest(Case):
         self.assertEqual(sha_a, sha_b)
         self.assertEqual(record["config_path"], "configs/test.toml")
         self.assertEqual(cfg["run"]["kind"], "pilot")
+        protocol = subprocess.run(
+            ["git", "-C", str(ROOT), "log", "-1", "--format=%H", "--", record["protocol"]["path"]],
+            capture_output=True, text=True, check=True,
+        ).stdout.strip()
+        self.assertRegex(record["protocol"]["commit"], r"^[0-9a-f]{40}$")
+        self.assertEqual(record["protocol"]["commit"], protocol)
         with self.assertRaisesRegex(ValueError, "tag"):
             measure.start_run(self.config, "Bad_Tag", self.root)
 
@@ -336,6 +342,8 @@ class ThreadsTest(unittest.TestCase):
             "from pinn_energy_break_even import measure\n"
             "measure.fix_threads(2)\n"
             "import torch\n"
+            # Torch does not always take its thread count from the variables, so scripts call fix_threads again.
+            "measure.fix_threads(2)\n"
             "with measure.recorded_run(sys.argv[1], 'threads', sys.argv[2]):\n"
             "    pass\n"
             "before = torch.get_num_threads()\n"
