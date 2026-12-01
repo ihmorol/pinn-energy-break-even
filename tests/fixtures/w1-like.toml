@@ -1,0 +1,25 @@
+# Test fixture only, not the W1 protocol (open in #3). Three layers with different k, so tests
+# can tell them apart, and two sources whose x and y edges do not fall on cell faces.
+
+[problem]
+workload = "W1-like fixture"
+size_m = [1.0e-3, 1.0e-3, 0.55e-3]
+layer_z_m = [0.0, 0.10e-3, 0.15e-3, 0.55e-3]
+k_w_per_mk = [20.0, 1.0, 3.0]
+t_amb_k = 298.15
+dt_ref_k = 1.0
+sources = [
+    [0.123e-3, 0.377e-3, 0.205e-3, 0.461e-3, 0.10e-3, 0.15e-3, 1.0e9],
+    [0.552e-3, 0.871e-3, 0.613e-3, 0.937e-3, 0.10e-3, 0.15e-3, 5.0e8],
+]
+
+[params]
+h_min = 333.33
+h_max = 1000.0
+n_val = 4
+n_heldout = 8
+seed_val = 11
+seed_heldout = 12
+
+[grid_out]
+n_xyz = [3, 4, 5]
