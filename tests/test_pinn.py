@@ -226,7 +226,9 @@ class TrainTest(unittest.TestCase):
                        validation(W0, problem))
 
     def test_train_takes_no_held_out_data_and_returns_only_a_stop_reason(self):
-        self.assertEqual(list(inspect.signature(pinn.train).parameters), ["model", "sp", "cfg_train", "seed", "val"])
+        self.assertEqual(
+            list(inspect.signature(pinn.train).parameters), ["model", "sp", "cfg_train", "seed", "val", "on_check"]
+        )
         cases = {
             "budget_done": {},
             "lbfgs_converged": {"tolerance_grad": 1e30},
@@ -245,6 +247,29 @@ class TrainTest(unittest.TestCase):
                 self.assertEqual(set(result), {"history", "stop_reason", "phase_s", "val_error"})
                 self.assertIn(result["stop_reason"], STOP_REASONS)
                 self.assertEqual(result["stop_reason"], case.split()[0])
+
+    def test_every_history_entry_has_a_rising_elapsed_time(self):
+        _, result = self.run_w0(0)
+        elapsed = [e["elapsed_s"] for e in result["history"]]
+        self.assertGreater(elapsed[0], 0)
+        self.assertEqual(elapsed, sorted(elapsed))
+        self.assertLessEqual(elapsed[-1], sum(result["phase_s"].values()))
+
+    def test_on_check_is_called_after_each_validation_check_and_can_add_fields(self):
+        problem, sp, cfg_pinn = setup(W0)
+        seen = []
+
+        def on_check(entry):
+            seen.append(entry)
+            entry["count"] = len(seen)
+
+        result = pinn.train(pinn.Model(cfg_pinn, sp, 0), sp, W0["train"], 0, validation(W0, problem), on_check)
+        checks = [e for e in result["history"] if "val_error" in e]
+        t = W0["train"]
+        self.assertEqual(sum(e["phase"] == "adam" for e in checks), t["adam_steps"] // t["val_every"])
+        self.assertGreater(sum(e["phase"] == "lbfgs" for e in checks), 1)
+        self.assertEqual([id(e) for e in seen], [id(e) for e in checks])
+        self.assertEqual([e["count"] for e in checks], list(range(1, len(checks) + 1)))
 
     def test_returns_the_model_with_the_lowest_validation_error_seen_in_lbfgs(self):
         problem, sp, cfg_pinn = setup(W0)
