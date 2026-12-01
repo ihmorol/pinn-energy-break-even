@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pinn-energy-break-even"
+version = "0.1.0"
+description = "Measure the energy and runtime break-even between parametric PINNs and classical solvers."
+requires-python = ">=3.12"
+dependencies = [
+    "numpy==2.5.3",
+    "scipy==1.18.1",
+    "pyamg==5.4.1",
+    "torch==2.15.0",
+    "nvidia-ml-py==13.615.71",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]

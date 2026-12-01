@@ -9,11 +9,24 @@ Clone the private repository using an account with access:
 ```bash
 git clone https://github.com/ihmorol/pinn-energy-break-even.git
 cd pinn-energy-break-even
+```
+
+Set up the research environment with Python 3.12 or newer. Make a virtual environment in `.venv` (Git ignores it) and activate it: `source .venv/bin/activate` on Linux and macOS, `.venv\Scripts\activate` on Windows. Then install the pinned packages from `pyproject.toml`:
+
+```bash
+python -m venv .venv
+python -m pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+python -m pip install -e .
+```
+
+The CPU build of torch is enough for coding and for every test. A machine that trains or measures on an NVIDIA GPU installs the CUDA build of the same torch version instead, using the PyTorch install selector. Then run the checks:
+
+```bash
 python -B -X utf8 -m unittest discover -s tests -v
 python -B -X utf8 scripts/check_workspace.py
 ```
 
-The workspace checks need Python 3.11 or newer and Git. They use the Python standard library. The solver environment is not set up yet. Choose and record PyTorch, SciPy, and measurement-tool versions during the pilot; do not treat these workspace checks as a training setup.
+The tests check that the installed versions match the pins. A new or changed dependency needs a reason in the PR and an exact pin (coding rules).
 
 Use repository-relative paths in tracked files. Keep local environments, machine paths, and tokens out of shared configuration. Text files use UTF-8 and LF line endings; the repository includes editor and Git settings for Windows and Linux.
 
