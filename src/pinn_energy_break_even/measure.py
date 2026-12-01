@@ -31,7 +31,11 @@ OUTPUTS = Path("outputs")
 
 
 def fix_threads(n):
-    """Set n threads for OpenMP, OpenBLAS and MKL, and for torch if it is already imported."""
+    """Set n threads for OpenMP, OpenBLAS and MKL, and for torch if it is already imported.
+
+    Call it before importing numpy, scipy or torch, and again after importing torch: torch does not always read
+    the variables (the CI runners kept 1 thread), so only the second call fixes its count.
+    """
     for name in THREAD_VARS:
         os.environ[name] = str(n)
     torch = sys.modules.get("torch")
