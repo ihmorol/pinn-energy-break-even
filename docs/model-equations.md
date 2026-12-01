@@ -2,337 +2,249 @@
 
 **Project:** Reaching the energy and computational break-even point between PINNs, and classical solvers.
 
-This document explains the mathematical design of the PINN and the classical solve for W1. It uses readable Unicode symbols and plain-text equations so the notation stays visible without a math renderer. It is a technical explanation, not a frozen experiment protocol.
+This document gives the mathematical design of the PINN and the classical solve for the chip thermal workloads W0, W1, and W1b, approved by the owner on 2026-12-01. It replaces the earlier W1 (2D diffusion with `k = 1 + μ₁x + μ₂y`), which was our own example and not a published problem. It uses plain Unicode equations so the notation stays readable without a math renderer. It is a technical explanation, not a frozen experiment protocol. No solver run or measured result is reported here.
 
-The [research plan](research-plan.md) holds the scope and the [methodology](methodology.md) holds the protocol. This file gives the equations for workload W1, 2D steady diffusion with two conductivity parameters, which is the first main workload. The other workloads (W1b, W2, W3) get the same level of detail before Stage 2. Exact conductivity functions, parameter bounds, source values, and boundary values still need to be frozen during the pilot. No solver run or measured result is reported here.
+The [research plan](research-plan.md) holds the scope and the [methodology](methodology.md) holds the protocol. The evidence behind each equation, with paper sections and code locations, is in [chip-thermal-feasibility.md](literature/chip-thermal-feasibility.md). Steps that are our choices, not the papers', are marked "(ours)".
 
-## 1. Model input and output
+## 1. The use case
+
+Stacked 3D chips need a temperature field for every layout a designer considers. DeepOHeat (Liu et al., DAC 2023) and DeepOHeat-v1 (Yu et al., 2025 preprint) train physics-only neural models to replace those solves. Our workloads take their chip, boundary conditions, and parameter ranges, so the break-even we measure applies to that use.
+
+## 2. Governing equation (published)
+
+DeepOHeat-v1 Eq. (2), steady state with conductivity that changes by layer:
 
 ```text
-                 Parametric PINN
-(x, y, μ₁, μ₂) ───────────────────→ û(x, y; μ₁, μ₂)
+∇ · (k(z)∇T) + q_V(x, y, z) = 0          inside the chip
 ```
 
-The model predicts one solution value at a supplied location and conductivity setting.
+Boundary conditions, DeepOHeat Eqs. (4) and (5):
 
-| Symbol | Meaning | Role |
+```text
+Convection (top, bottom):   −k ∂T/∂n = h (T − T_amb)
+Adiabatic (four sides):     ∂T/∂n = 0
+```
+
+n is the outward normal, h the heat transfer coefficient (HTC), and T_amb = 298.15 K.
+
+Because the equation is in divergence form with k piecewise constant in z, it implies two conditions at each layer interface: T is continuous, and the normal heat flux k ∂T/∂z is continuous. These follow from the equation; the papers do not write them as separate lines.
+
+## 3. Scaling (ours)
+
+The network learns the temperature rise, not the temperature, with lengths in millimetres:
+
+```text
+θ = (T − T_amb) / ΔT_ref
+```
+
+Dividing the published equation by k_ref · ΔT_ref gives an equivalent problem:
+
+```text
+∇ · (κ(z)∇θ) + s(x, y, z) = 0
+κ = k / k_ref
+s = q_V · 10⁻⁶ / (k_ref · ΔT_ref)          q_V in W/m³, lengths in mm
+
+Cooled face:     θ + p ∂θ/∂n = 0,   p = k_face / h  in mm  (k in W/(m K), h in W/(m² K), times 1000)
+Insulated face:  ∂θ/∂n = 0
+```
+
+ΔT_ref and k_ref are fixed constants chosen in the pilot, not model inputs. Reasons for this choice:
+
+- In W0 the whole rise is about 1.1 to 1.8 K above 298.15 K (our 1D check, [chip-thermal-feasibility.md](literature/chip-thermal-feasibility.md#32-the-dac-2023-cooling-case-proposed-w0)). An output in kelvin would be dominated by the ambient value.
+- The convection condition becomes homogeneous, θ + p ∂θ/∂n = 0, with one parameter p per face.
+- The accuracy check uses the same quantity (Section 8).
+
+DeepOHeat's own code uses a different scaling, T = 293.15 + 25u, with ambient at u = 0.2. The two are equivalent; ours removes the offset.
+
+## 4. The three problems
+
+### 4.1 W0, pilot: DeepOHeat cooling case
+
+Published setting (DeepOHeat Sec. V-B, values filled from the released code): chip 1 mm × 1 mm × 0.55 mm, k = 0.1 W/(m K), a heat layer at 0.25 ≤ z ≤ 0.30 mm over the whole area with total power 0.000625 W (so q_V = 1.25 × 10⁷ W/m³), convection on top and bottom, insulated sides.
+
+The source covers the whole area and the sides are insulated, so nothing changes in x or y. The problem is 1D in z:
+
+```text
+Input:    (z, p_top, p_bot)
+Output:   θ̂(z; p_top, p_bot)
+
+θ'' + s χ(z) = 0,    χ = 1 for 0.25 ≤ z ≤ 0.30, else 0
+s = 1.25 × 10⁷ · 10⁻⁶ / (0.1 · ΔT_ref) = 125 / ΔT_ref        (k_ref = 0.1 W/(m K))
+
+z = 0:     θ − p_bot θ' = 0
+z = 0.55:  θ + p_top θ' = 0
+
+p = 100 / h  (mm),   h_top, h_bot ∈ [333.33, 1000] W/(m² K)  →  p ∈ [0.1, 0.3]
+```
+
+The exact solution is piecewise quadratic, so the reference error is zero up to rounding. W0 checks the code, the timing, and the energy counters on the published case. It is not a break-even result, because the classical answer is a formula.
+
+### 4.2 W1, main Stage 1 problem: three-layer chip, cooling coefficients as parameters
+
+Published chip (DeepOHeat-v1 Sec. VI-B1; layer position of the heat layer from the released code):
+
+| Layer | z range (mm) | k (W/(m K)) |
 |---|---|---|
-| x, y | Spatial coordinates | Network inputs |
-| μ₁, μ₂ | Physical parameters controlling conductivity | Network inputs; vary between PDE queries |
-| μ = (μ₁, μ₂) | One conductivity setting | Constant within one PDE query |
-| u | True PDE solution | Unknown function to approximate |
-| û | Predicted solution | Physical model output |
-| w | Neural-network weights and biases | Learned during training; frozen during deployment |
-| k(x, y; μ) | Conductivity field | Known function calculated from coordinates and μ |
-| f(x, y) | Source term | Fixed, known function |
-| g(x, y) | Boundary values | Fixed, known function |
-| Ω | Spatial domain | Fixed square |
-| Θ | Allowed parameter domain | Fixed after the pilot |
+| Bottom | 0 to 0.10 | 20 |
+| Middle (heat sources) | 0.10 to 0.15 | 1 |
+| Top | 0.15 to 0.55 | 1 |
 
-Physical parameters μ and learned weights w are different quantities. This is a forward problem: we supply μ, calculate k, and predict u. The network does not identify μ or learn an unknown conductivity field.
+Ten components C0 to C9 sit in the middle layer, each "400 tiles on a 100 × 100 grid", at 0.5 mW (C0, C1), 1.0 mW (C2 to C5), and 2.0 mW (C6 to C9).
+
+W1 fixes one layout of the ten components and uses the two HTCs as parameters, with the DAC 2023 range. Combining the DeepOHeat-v1 chip with the DAC HTC range is our choice.
+
+```text
+Domain:   [0, 1] × [0, 1] × [0, 0.55] mm
+Input:    (x, y, z, p_top, p_bot)
+Output:   θ̂(x, y, z; p_top, p_bot)
+
+∇ · (κ(z)∇θ) + s(x, y, z) = 0
+κ = 20 for 0 ≤ z < 0.10,   κ = 1 for 0.10 < z ≤ 0.55          (k_ref = 1 W/(m K))
+s(x, y, z) = Σᵢ sᵢ · 1[(x, y) ∈ Rᵢ] · 1[0.10 ≤ z ≤ 0.15],    sᵢ = q_V,ᵢ · 10⁻⁶ / ΔT_ref
+
+Interface z = 0.10:   θ continuous,   20 ∂θ/∂z (below) = ∂θ/∂z (above)
+Top z = 0.55:         θ + p_top ∂θ/∂z = 0,   p_top = 1000 / h_top ∈ [1, 3] mm
+Bottom z = 0:         θ − p_bot ∂θ/∂z = 0,   p_bot = 20000 / h_bot ∈ [20, 60] mm
+Sides:                ∂θ/∂n = 0
+```
+
+If each component covers 0.04 mm² (400 tiles of 0.01 mm × 0.01 mm), a 2 mW component gives q_V = 1 × 10⁹ W/m³, a 1 mW component 5 × 10⁸ W/m³, and a 0.5 mW component 2.5 × 10⁸ W/m³ (our arithmetic). The tile size and component shape must be checked against the DeepOHeat-v1 data files before the protocol is frozen. Rᵢ is the footprint of component i in the fixed layout.
+
+### 4.3 W1b, Stage 2: component positions as parameters
+
+The published floorplan use case (DeepOHeat-v1 Sec. VI-B and VI-C):
+
+```text
+Input:    (x, y, z, c₁, …, c_m),   cᵢ = (xᵢ, yᵢ) the centre of component i
+Output:   θ̂(x, y, z; c)
+Fixed:    h_top = h_bot = 500 W/(m² K)  →  p_top = 2 mm, p_bot = 40 mm
+
+∇ · (κ(z)∇θ) + s(x, y, z; c) = 0
+s(x, y, z; c) = Σᵢ sᵢ · 1[(x, y) ∈ Rᵢ(cᵢ)] · 1[0.10 ≤ z ≤ 0.15]
+Same interface, face, and side conditions as W1
+```
+
+With m = 10 this is the published case (20 parameters). Running m = 2 and m = 5 gives the parameter-dimension sweep for Q6; which components form each subset is ours to choose and record. The query budget that matters to users is the paper's 1,000 simulated-annealing steps per layout search.
+
+DeepOHeat-v1 gives the network the whole power map instead of the centres. Centres suit a parametric PINN; the map suits a physics-informed DeepONet. The research plan allows either.
+
+## 5. Model input and output
+
+Example for W1. One input row:
+
+```text
+[x, y, z, p_top, p_bot]
+```
 
 For B points:
 
 ```text
-Input shape:   B × 4
+Input shape:   B × 5      (W0: B × 3;  W1b: B × (3 + 2m))
 Output shape:  B × 1
 ```
 
-Energy, runtime, and the break-even query count are not network outputs. They are measured or calculated outside the model.
+A full deployment query supplies one new parameter vector and evaluates the model at all M points of the shared output grid. That whole field is one query, not M queries.
 
-## 2. General steady-diffusion equation
+Inputs are mapped to [−1, 1] inside the model (ours). PDE derivatives are still taken with respect to the physical coordinates in mm, so automatic differentiation must pass through the normalization.
 
-```text
-−∇ · (k ∇u) = f           inside Ω = (0, 1)²
+Energy, runtime, and the break-even count are not network outputs. They are measured outside the model.
 
-u = g                    on the boundary ∂Ω
-```
+## 6. Boundary and interface handling
 
-The spatial gradient is:
+- **Cooled faces:** the Robin condition θ ± p ∂θ/∂z = 0 depends on a parameter, so it is enforced through loss terms (soft). DeepOHeat does the same.
+- **Insulated sides:** loss terms on ∂θ/∂x and ∂θ/∂y, or an input transform that makes the network even about each side. The choice is frozen in the pilot.
+- **Layer interface at z = 0.10:** two candidates, both tried in the pilot and both charged:
+  - **A. One network across all layers.** Simple. A smooth network cannot form the kink in θ at the interface, so the error may stop improving.
+  - **B. One network per layer,** joined by loss terms for continuity of θ and of κ ∂θ/∂z. More parameters, but the kink is allowed.
 
-```text
-∇u = (∂u/∂x, ∂u/∂y)
-```
+DeepOHeat-v1's released code uses a single network with a harmonic-average conductivity on the interface grid plane and no separate flux term (our reading of `heat_volumetric.py`).
 
-Define the derivative notation:
-
-```text
-uₓ  = ∂u/∂x              uᵧ  = ∂u/∂y
-uₓₓ = ∂²u/∂x²            uᵧᵧ = ∂²u/∂y²
-kₓ  = ∂k/∂x              kᵧ  = ∂k/∂y
-```
-
-The expanded equation is:
+## 7. Residuals and loss
 
 ```text
-−[k(uₓₓ + uᵧᵧ) + kₓuₓ + kᵧuᵧ] = f
+r      = ∇ · (κ ∇θ̂) + s                  interior points, inside each layer
+r_int  = θ̂(below) − θ̂(above)   and   20 ∂θ̂/∂z(below) − ∂θ̂/∂z(above)      at z = 0.10 (candidate B)
+r_top  = θ̂ + p_top ∂θ̂/∂z                  at z = 0.55
+r_bot  = θ̂ − p_bot ∂θ̂/∂z                  at z = 0
+r_side = ∂θ̂/∂n                            on the four sides
+
+L = λ_r · mean(r²) + λ_int · mean(r_int²) + λ_top · mean(r_top²) + λ_bot · mean(r_bot²) + λ_side · mean(r_side²)
 ```
 
-All derivatives are with respect to the spatial coordinates, holding μ₁ and μ₂ constant. Spatially varying conductivity requires the kₓuₓ and kᵧuᵧ terms; using only −k times the Laplacian would omit them.
+Inside one layer κ is constant, so r = κ Δθ̂ + s. Points are sampled from the joint space of coordinates and parameters. The λ values are training settings, not query inputs, and their tuning is charged to S_P.
 
-There is no time input, time derivative, or initial condition for this steady main problem. The separate 1D heat pilot is not specified by this example.
+The source s has sharp edges at component borders. The residual is evaluated pointwise, so points near an edge see a jump in s. Whether to smooth the edges is a modeling change and would have to be recorded and applied to both methods.
 
-**Source evidence:** Huang et al., Section 4.4, page 15, state the variable-coefficient Darcy equation −∇·(a∇u) = f on a square with zero boundary values. Their Supplement S10 specifies −∇·(a∇u) = 1. Relabeling permeability a as conductivity k preserves the mathematical operator. See [source 1](#source-1-variable-coefficient-equation-and-break-even).
+**Source evidence:** Grossmann et al., Section 2.2 (preprint PDF page 6), give a training loss of mean squared PDE, boundary, and initial residuals. DeepOHeat uses the same structure with plain norms and weights of 1 (released code `loss_fun_deeponet.py`). Mean squares, the interface terms, and the weights are our adaptation.
 
-## 3. A proposed example, not a finalized problem
+No solution data is used in training. Reference solutions are used only for validation and the accuracy gate.
 
-For explaining the model, consider this nondimensional conductivity family:
+## 8. Accuracy evaluation
+
+On the shared output grid, for one held-out parameter:
 
 ```text
-k(x, y; μ₁, μ₂) = 1 + μ₁x + μ₂y
-
-−1/4 ≤ μ₁ ≤ 1/4
-−1/4 ≤ μ₂ ≤ 1/4
-
-f(x, y) = 1
+ε_rel = ‖θ̂ − θ_ref‖₂ / ‖θ_ref‖₂
 ```
 
-For coordinates in the unit square:
+θ is the temperature rise, so the ambient temperature does not inflate the norm. Targets are 1e-2 and 1e-3, with 1e-4 as a stretch target. A low residual loss does not by itself show that the solution meets a target.
 
-```text
-1/2 ≤ k ≤ 3/2
-```
+References: the exact 1D solution for W0; a fine-grid finite-difference solution with a grid-refinement check for W1 and W1b, with reference error at least ten times below the tightest target.
 
-Conductivity therefore remains strictly positive for every permitted parameter pair.
+## 9. Classical solve
 
-Its spatial derivatives are:
+Second-order finite differences on a 3D grid:
 
-```text
-kₓ = μ₁
-kᵧ = μ₂
-```
+- Seven-point stencil with harmonic face-averaged κ, so the flux condition at the layer interface is built in.
+- Grid lines on z = 0.10 and z = 0.15. A z spacing of 0.01 mm puts five cells across the heat layer; DeepOHeat-v1's reference grid is 101 × 101 × 56.
+- Robin rows on the cooled faces. The matrix stays symmetric positive definite, so CG applies.
+- Solvers: sparse direct, CG with AMG, CG with incomplete factorization. The cheapest one that meets each target, at the cheapest grid and tolerance, is the error-matched baseline ([methodology](methodology.md#4-classical-baseline)).
+- W1: a new HTC pair changes only the boundary rows, but that still changes the matrix. W1b: only the source vector changes, so a factorization or AMG hierarchy is valid reuse and counts as setup.
 
-Substitution gives:
-
-```text
-−(1 + μ₁x + μ₂y)(uₓₓ + uᵧᵧ) − μ₁uₓ − μ₂uᵧ = 1
-```
-
-The formula, bounds, and source above are proposed implementation choices. They are not equations copied from a reference paper or approved protocol settings.
-
-## 4. Input format and deployment queries
-
-One input row is:
-
-```text
-[x, y, μ₁, μ₂]
-```
-
-Three evaluation locations for the same parameter query could be:
-
-```text
-x      y      μ₁      μ₂
-0.10   0.20   0.15   −0.10
-0.50   0.50   0.15   −0.10
-0.90   0.80   0.15   −0.10
-```
-
-Coordinates vary between rows; the parameter pair stays fixed. During training, a batch can contain points from many parameter pairs, allowing one network to learn the parameter family.
-
-For a complete deployment query, supply one new parameter pair μ* and evaluate the model at all M points of the common output grid:
-
-```text
-Input rows                         Output values
-[x₁, y₁, μ₁*, μ₂*]                û(x₁, y₁; μ*)
-[x₂, y₂, μ₁*, μ₂*]       →        û(x₂, y₂; μ*)
-...
-[xM, yM, μ₁*, μ₂*]                û(xM, yM; μ*)
-```
-
-The resulting M × 1 vector can be reshaped into a 2D solution field. Producing this whole field counts as one PDE parameter query, not M separate PDE queries.
-
-### Optional input normalization
-
-For the proposed bounds in Section 3, one possible normalization is:
-
-```text
-x̃  = 2x − 1
-ỹ  = 2y − 1
-μ̃₁ = 4μ₁
-μ̃₂ = 4μ₂
-```
-
-Each normalized input lies in [−1, 1]. PDE derivatives must still be taken with respect to the original physical coordinates. Keeping normalization inside the differentiable model allows automatic differentiation to include the required chain-rule factors.
-
-## 5. Boundary conditions and enforcement
-
-For the proposed zero-Dirichlet example:
-
-```text
-Left edge:      u(0, y; μ) = 0
-Right edge:     u(1, y; μ) = 0
-Bottom edge:    u(x, 0; μ) = 0
-Top edge:       u(x, 1; μ) = 0
-```
-
-These values do not change with μ.
-
-### Candidate A: enforce the boundary through the output
-
-Let v be the raw scalar output of the MLP. Return the physical prediction as:
-
-```text
-û(x, y; μ) = x(1 − x)y(1 − y) × v(x, y, μ₁, μ₂; w)
-```
-
-```text
-Four inputs → MLP → raw output v → boundary multiplier → solution û
-```
-
-The multiplier is zero on all four edges. The physical prediction satisfies the zero boundary conditions by construction, so no boundary penalty is required.
-
-PDE derivatives must be taken through the complete expression for û, including the multiplier. Differentiating only v would produce the wrong residual.
-
-This is the recommended candidate for the particular zero-boundary example. Nonzero boundary values require a suitable boundary lifting or another enforcement method; this exact multiplier alone does not enforce arbitrary g.
-
-### Candidate B: enforce the boundary through a penalty
-
-Use the raw network prediction directly:
-
-```text
-û = v
-```
-
-Add a boundary-error term to the loss. This is soft enforcement, so a boundary error can remain after training. The hard-versus-soft choice must be recorded and frozen during the pilot.
-
-## 6. PDE residual and loss function
-
-### Residual
-
-For the general problem:
-
-```text
-r = −[k(ûₓₓ + ûᵧᵧ) + kₓûₓ + kᵧûᵧ] − f
-```
-
-For the proposed conductivity and source:
-
-```text
-r = −(1 + μ₁x + μ₂y)(ûₓₓ + ûᵧᵧ) − μ₁ûₓ − μ₂ûᵧ − 1
-```
-
-An exact solution has r = 0 throughout the interior. Conductivity and source values are calculated from known functions. Automatic differentiation calculates the spatial derivatives of û.
-
-### Interior physics loss
-
-Sample Nᵣ points from the joint spatial and parameter domain Ω × Θ. Let rᵢ be the residual at the i-th sampled input.
-
-```text
-L_PDE(w) = (1/Nᵣ) × Σᵢ rᵢ²
-
-The sum runs from i = 1 to Nᵣ.
-```
-
-With hard zero-boundary enforcement, the basic loss is:
-
-```text
-L(w) = L_PDE(w)
-```
-
-### Soft boundary loss
-
-For Nᵦ boundary samples, let ûⱼ be the prediction and gⱼ the prescribed boundary value:
-
-```text
-L_BC(w) = (1/Nᵦ) × Σⱼ (ûⱼ − gⱼ)²
-
-The sum runs from j = 1 to Nᵦ.
-```
-
-The combined loss is:
-
-```text
-L(w) = λᵣ × L_PDE(w) + λᵦ × L_BC(w)
-```
-
-λᵣ and λᵦ are training loss weights, not query inputs. With zero Dirichlet values, gⱼ = 0.
-
-Interior solution labels are not required for this residual-trained PINN. Reference solutions are needed for validation and the final accuracy test. Adding solution-label supervision would be a separate training choice and its data-generation cost would need accounting.
-
-**Source evidence:** Grossmann et al., Section 2.2, preprint PDF page 6, give an unnumbered training loss formed from mean squared PDE, boundary, and initial-condition residuals. Removing the initial-condition term for a steady problem, adding parameter inputs, and choosing hard boundary enforcement or weighted losses are adaptations for our study. See [source 2](#source-2-pinn-loss-and-accuracy).
-
-## 7. Accuracy evaluation is separate from training loss
-
-For the shared output grid:
-
-```text
-Relative error = ‖û − u_ref‖₂ / ‖u_ref‖₂
-```
-
-Here, û and u_ref are solution vectors on the same grid for the same parameter pair. For a vector q:
-
-```text
-‖q‖₂ = √(Σⱼ qⱼ²)
-```
-
-Our primary targets are:
-
-```text
-1% error:     relative error ≤ 0.01
-0.1% error:   relative error ≤ 0.001
-```
-
-The optional stretch target is 0.01%, within the approved budget. The acceptance rule over held-out parameters and the reference-error allowance still need to be frozen during the pilot.
-
-A low sampled residual loss does not by itself establish that the solution passes these error targets. Held-out parameters must remain outside training and tuning. Full energy trials for a target begin only when both methods pass its accuracy check.
-
-**Source evidence:** Grossmann et al., Section 3.1, preprint PDF pages 7 and 8, state that both methods are assessed on the same mesh against ground truth using relative ℓ₂ error. The explicit vector formula and target values above follow our research plan.
-
-## 8. What stays fixed and what varies
+## 10. What stays fixed and what varies
 
 | Category | Fixed after protocol approval | Varies |
 |---|---|---|
-| Physical problem | Geometry, conductivity formula, parameter bounds, source, boundary values | Parameter pair and spatial location |
-| Network design | Input normalization, architecture, activation, boundary-enforcement method | Weights during training |
-| Training protocol | Budget, sampling rules, optimizer recipe, stopping rules, seed policy | Collocation samples according to the fixed rule; training seeds |
-| Accuracy evaluation | Output grid, reference procedure, error definition, held-out test set | Predictions from each method |
-| Deployment | Trained weights and reusable inference setup | New parameter pairs |
-| Cost comparison | Controlled hardware, measurement boundary, query protocol and reuse policy | Measured energy and runtime |
+| Physical problem | Chip geometry, layers, k values, component powers and shapes, W1 layout, T_amb, ΔT_ref | HTC pair (W0, W1) or component positions (W1b); spatial location |
+| Network design | Input normalization, architecture, activation, interface candidate, boundary handling | Weights during training |
+| Training protocol | Budget, sampling rules, optimizer recipe, stopping rules, seed policy | Collocation samples by the fixed rule; training seeds |
+| Accuracy evaluation | Output grid, reference procedure, error on θ, held-out set | Predictions from each method |
+| Deployment | Trained weights and reusable inference setup | New parameter vectors |
+| Cost comparison | Machine, measurement boundary, query protocol, reuse policy | Measured energy and runtime |
 
-Use at least three training seeds, as required by the research plan. Architecture, sample counts, loss weights, stopping rules, hardware, and budget remain pilot decisions until approved. The proposed example in this document does not freeze them.
+Use at least three training seeds. Architecture, sample counts, loss weights, stopping rules, and budget remain pilot decisions until approved.
 
-## 9. Energy measurement and break-even analysis
+## 11. Energy measurement and break-even
 
-The cost model, the break-even formula, the way failures and tuning are charged, and the measurement protocol are in the [methodology](methodology.md), Sections 1 and 6. They are kept in one place so the two files cannot disagree.
+The cost model, the break-even formula, how failures and tuning are charged, and the measurement protocol are in the [methodology](methodology.md), Sections 1 and 6, so the two files cannot disagree.
 
-## 10. Source evidence and access limits
+## 12. Sources and access limits
 
-The following equations and passages were checked against the existing local PDFs on 2026-11-13. This document was prepared with AI assistance from that source check; it needs team review before being used in a submission.
+Checked on 2026-12-01 with AI assistance (Claude Code). This file needs team review before use in a submission.
 
-### Source 1: variable-coefficient equation and break-even
+### Source 1: DeepOHeat
 
-Yingchao Huang, Xin Wang, Shanshan Yao, Fanhua Zeng, Wei Peng. *Classical, Machine Learning, and Hybrid Solvers for Partial Differential Equations: An Evidence-Weighted Review and Decision Framework*. arXiv:2610.32911v1, 2026. **Preprint, not a verified journal publication.**
+Ziyue Liu, Yixing Li, Jing Hu, Xinling Yu, Shinyu Shiau, Xin Ai, Zhiyu Zeng, Zheng Zhang. *DeepOHeat: Operator Learning-based Ultra-fast Thermal Simulation in 3D-IC Design*. 2023 60th ACM/IEEE Design Automation Conference (DAC). [doi:10.1109/DAC56929.2023.10247998](https://doi.org/10.1109/DAC56929.2023.10247998). Read: [arXiv:2302.12949v1](https://arxiv.org/abs/2302.12949) HTML, not the proceedings version. Code: [Cadence-Celsius/DeepOHeat](https://github.com/Cadence-Celsius/DeepOHeat), read as text, not run.
 
-- [Primary source](https://arxiv.org/abs/2610.32911v1)
-- [Workspace paper note](../references/huang-2026-solver-review.md)
-- Local PDF: `downloads/huang-2026-solver-review/huang-2026-solver-review.pdf`
-- Section 4.4, page 15: variable-coefficient Darcy equation on the square.
-- Section 4.5, page 16, Equation (1): computational break-even formula and its S > 1 condition.
-- Supplement S10, PDF page 54 (supplement printed page 19): particular problem with source 1 and zero boundary values.
+- Section II, Eqs. (1) and (2): heat equation. Section III, Eqs. (3) to (5): boundary conditions.
+- Section V-B: the HTC case (geometry, HTC range, power, training about 2 h, Celsius 3D about 2 min per run).
+- Code `DeepOHeat/multi_htc_bc/train.py` and `eval.py`, `src/loss_fun_deeponet.py`, `src/dataio_utils.py`: heat layer at z from 0.25 to 0.30 mm, scaling T = 293.15 + 25u, Robin coefficient range [0.1, 0.3] mm.
 
-Its random-field permeability family differs from our proposed two-parameter conductivity family. Its formula supports the operator and cost structure, not our candidate parameterization or an energy result.
+### Source 2: DeepOHeat-v1
 
-### Source 2: PINN loss and accuracy
+Xinling Yu, Ziyue Liu, Hai Li, Yixing Li, Xin Ai, Zhiyu Zeng, Ian Young, Zheng Zhang. *DeepOHeat-v1: Efficient Operator Learning for Fast and Trustworthy Thermal Simulation and Optimization in 3D-IC Design*. [arXiv:2504.03955v2](https://arxiv.org/abs/2504.03955), 10 October 2025. **Preprint; no journal record found.** Code: [xlyu0127/DeepOHeat-v1](https://github.com/xlyu0127/DeepOHeat-v1), read as text, not run.
 
-Tamara G. Grossmann, Urszula Julia Komorowska, Jonas Latz, Carola-Bibiane Schönlieb. *Can physics-informed neural networks beat the finite element method?* IMA Journal of Applied Mathematics 89(1), 143-174, 2024.
+- Section II-A, Eqs. (1) to (5): layered heat equation and boundary conditions.
+- Section VI-B1: three-layer chip, layer k values, HTC 500 W/(m² K), components C0 to C9.
+- Sections V-C and VI-C: GMRES warm start and the 1,000-step floorplan search.
+- Code `heat_volumetric.py`: heat layer at z from 0.10 to 0.15 mm, Robin coefficients 2 mm (top) and 40 mm (bottom).
 
-- [Published paper](https://doi.org/10.1093/imamat/hxae011)
-- [Checked preprint version](https://arxiv.org/abs/2302.04107v1)
-- [Workspace paper note](../references/grossmann-2024-pinn-vs-fem.md)
-- Local PDF: `downloads/grossmann-2024-pinn-vs-fem/grossmann-2024-pinn-vs-fem.pdf`
-- Section 2.2, preprint PDF page 6: unnumbered loss combining squared PDE, boundary, and initial-condition residuals.
-- Section 3.1, preprint PDF pages 7 and 8: common-mesh comparison against ground truth using relative ℓ₂ error.
+### Source 3: PINN loss and accuracy
 
-The checked page numbers refer to the preprint, not the journal pagination. The study compares FEM and PINNs using runtime; it does not measure energy or test our two-parameter PINN.
+Tamara G. Grossmann, Urszula Julia Komorowska, Jonas Latz, Carola-Bibiane Schönlieb. *Can physics-informed neural networks beat the finite element method?* IMA Journal of Applied Mathematics 89(1), 143-174, 2024. [doi:10.1093/imamat/hxae011](https://doi.org/10.1093/imamat/hxae011). [Workspace note](../references/grossmann-2024-pinn-vs-fem.md). Section 2.2 (loss) and Section 3.1 (relative ℓ₂ error on a common mesh), preprint page numbers.
 
-### Source 3: energy accounting
+### Source 4: energy accounting
 
-Peter Henderson, Jieru Hu, Joshua Romoff, Emma Brunskill, Dan Jurafsky, Joelle Pineau. *Towards the Systematic Reporting of the Energy and Carbon Footprints of Machine Learning*. Journal of Machine Learning Research 21(248), 1-43, 2020.
+Peter Henderson et al. *Towards the Systematic Reporting of the Energy and Carbon Footprints of Machine Learning*. JMLR 21(248), 2020. [Workspace note](../references/henderson-2020-energy-reporting.md). Supports measurement coverage and accounting, not a PINN result.
 
-- [Published paper and PDF](https://www.jmlr.org/papers/v21/20-312.html)
-- [Workspace paper note](../references/henderson-2020-energy-reporting.md)
-- Local PDF: `downloads/henderson-2020-energy-reporting/henderson-2020-energy-reporting.pdf`
-- Section 3.1, page 4: energy units and power-versus-energy distinction.
-- Section 4.3.1, page 10, Equation (1): process-attributed CPU, GPU, and DRAM energy with PUE.
-
-This paper supports measurement coverage and accounting. It does not give an experimentally verified PINN-versus-classical energy crossover.
+Paper notes for Sources 1 and 2 still have to be written in `references/`, with evidence-table rows.

@@ -1,0 +1,461 @@
+{
+ "name": "methodology-flowchart-v3-part1",
+ "title": "Break-even study methodology, part 1 of 2",
+ "caption": "Part 1 of 2: the pilot on W0, the frozen protocol, and how the classical baseline and the PINN are built and charged for each workload.",
+ "page": "a4-landscape",
+ "writing": {
+  "forbid_dashes": true,
+  "banned_words": [
+   "delve",
+   "moreover",
+   "furthermore",
+   "underscore",
+   "leverage",
+   "utilize"
+  ],
+  "max_title_words": 5
+ },
+ "elements": [
+  {
+   "type": "group",
+   "id": "b1",
+   "x": 46,
+   "y": 24,
+   "w": 1108,
+   "h": 152,
+   "tab": "1 · Pilot on W0"
+  },
+  {
+   "type": "group",
+   "id": "b2",
+   "x": 46,
+   "y": 206,
+   "w": 1108,
+   "h": 152,
+   "tab": "2 · Freeze the protocol"
+  },
+  {
+   "type": "group",
+   "id": "b3",
+   "x": 46,
+   "y": 388,
+   "w": 1108,
+   "h": 372,
+   "tab": "3 · Build both methods"
+  },
+  {
+   "type": "row",
+   "y": 46,
+   "h": 92,
+   "x0": 66,
+   "x1": 1134,
+   "gap": 20,
+   "items": [
+    {
+     "type": "box",
+     "id": "machine",
+     "tone": "peach",
+     "number": 1,
+     "title": "Machine and counters",
+     "size": 12,
+     "lines": [
+      "RAPL package energy, NVML GPU energy",
+      "access, resolution, noise, idle power",
+      "fixed clocks and power limit, wall meter"
+     ]
+    },
+    {
+     "type": "box",
+     "id": "precision",
+     "tone": "purple",
+     "number": 2,
+     "title": "Precision cost",
+     "size": 12,
+     "lines": [
+      "time and energy per training step",
+      "FP32 and FP64, on CPU and on GPU",
+      "decides the training dtype"
+     ]
+    },
+    {
+     "type": "box",
+     "id": "verify",
+     "tone": "cyan",
+     "number": 3,
+     "title": "Verify on W0",
+     "size": 12,
+     "lines": [
+      "heat equation against exact solution",
+      "FD order on refined grids",
+      "small PINN run through every stage"
+     ]
+    },
+    {
+     "type": "diamond",
+     "id": "checks",
+     "w": 220,
+     "h": 92,
+     "title": "Checks pass?",
+     "lines": [
+      "counters, solvers, code"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "arrow",
+   "from": "checks.bottom",
+   "to": "verify.bottom",
+   "label": "NO: fix and recheck",
+   "label_at": "middle"
+  },
+  {
+   "type": "arrow",
+   "from": "checks.right",
+   "to": "protocol.top@0.95",
+   "via": [
+    [
+     1144,
+     92
+    ],
+    [
+     1144,
+     191
+    ],
+    [
+     881,
+     191
+    ]
+   ],
+   "label": "YES",
+   "label_at": [
+    1150,
+    84
+   ],
+   "label_anchor": "end"
+  },
+  {
+   "type": "row",
+   "y": 228,
+   "h": 92,
+   "x0": 66,
+   "x1": 1134,
+   "gap": 20,
+   "items": [
+    {
+     "type": "frame",
+     "id": "protocol",
+     "tone": "peach",
+     "number": 4,
+     "title": "Frozen protocol",
+     "cells": [
+      {
+       "title": "Equation",
+       "line": "W1: *k*, μ bounds, *f*"
+      },
+      {
+       "title": "Parameters",
+       "line": "3 sets, test sealed"
+      },
+      {
+       "title": "Targets",
+       "line": "10^{−2}, 10^{−3}, 10^{−4}"
+      },
+      {
+       "title": "Gate rule",
+       "line": "all or a quantile"
+      },
+      {
+       "title": "Budgets",
+       "line": "tune, seeds, retries"
+      },
+      {
+       "title": "Trial rules",
+       "line": "*K*, *R*, warm-up"
+      },
+      {
+       "title": "Predictor",
+       "line": "agreement rule"
+      }
+     ]
+    },
+    {
+     "type": "diamond",
+     "id": "approved",
+     "w": 190,
+     "h": 92,
+     "title": "Approved?",
+     "lines": [
+      "by the supervisor"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "arrow",
+   "from": "approved.bottom",
+   "to": "protocol.bottom@0.9",
+   "label": "NO: revise",
+   "label_at": "middle"
+  },
+  {
+   "type": "arrow",
+   "from": "approved.right",
+   "to": "refs.top@0.95",
+   "via": [
+    [
+     1144,
+     274
+    ],
+    [
+     1144,
+     373
+    ],
+    [
+     305,
+     373
+    ]
+   ],
+   "label": "YES",
+   "label_at": [
+    1150,
+    266
+   ],
+   "label_anchor": "end"
+  },
+  {
+   "type": "row",
+   "y": 410,
+   "h": 92,
+   "x0": 66,
+   "x1": 1134,
+   "gap": 20,
+   "items": [
+    {
+     "type": "box",
+     "id": "refs",
+     "tone": "cyan",
+     "number": 5,
+     "title": "Reference answers",
+     "size": 12,
+     "lines": [
+      "fine grid, Richardson check",
+      "error 10 times below tightest target",
+      "for validation and test parameters"
+     ]
+    },
+    {
+     "type": "box",
+     "id": "disc",
+     "tone": "cyan",
+     "number": 6,
+     "title": "Discretize once",
+     "size": 12,
+     "lines": [
+      "5-point stencil, face-averaged *k*",
+      "matrix split in 3 parts, built once",
+      "a new μ only rescales the parts"
+     ]
+    },
+    {
+     "type": "box",
+     "id": "solvers",
+     "tone": "cyan",
+     "number": 7,
+     "title": "Candidate solvers",
+     "size": 12,
+     "lines": [
+      "sparse direct LU",
+      "CG with AMG, CG with ILU",
+      "assembly, setup, solve timed apart"
+     ]
+    },
+    {
+     "type": "box",
+     "id": "sweep",
+     "tone": "cyan",
+     "number": 8,
+     "title": "Error-matching sweep",
+     "size": 12,
+     "lines": [
+      "grid *h* and tolerance, validation μ",
+      "cheapest setting that passes",
+      "gives the baseline, *S*_{C}, *e*_{C}"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "arrow",
+   "from": "refs.bottom",
+   "to": "net.top",
+   "label": "validation answers",
+   "label_at": [
+    196,
+    520
+   ],
+   "label_anchor": "start"
+  },
+  {
+   "type": "arrow",
+   "from": "sweep.bottom",
+   "to": "predict.top@0.6",
+   "label": "*S*_{C}, *e*_{C}",
+   "label_at": [
+    1012,
+    520
+   ],
+   "label_anchor": "start"
+  },
+  {
+   "type": "row",
+   "y": 532,
+   "h": 92,
+   "x0": 66,
+   "x1": 1134,
+   "gap": 20,
+   "items": [
+    {
+     "type": "box",
+     "id": "net",
+     "tone": "blue",
+     "number": 9,
+     "title": "Network and loss",
+     "size": 12,
+     "lines": [
+      "inputs *x*, *y*, μ scaled to [−1, 1]",
+      "tanh MLP, *û* = *x*(1−*x*)*y*(1−*y*)*v*",
+      "loss: mean squared PDE residual"
+     ]
+    },
+    {
+     "type": "box",
+     "id": "tune",
+     "tone": "green",
+     "number": 10,
+     "title": "Tuning search",
+     "size": 12,
+     "lines": [
+      "declared settings and trial count",
+      "width, Adam length, batch size",
+      "every trial charged to *S*_{P}"
+     ]
+    },
+    {
+     "type": "box",
+     "id": "predict",
+     "tone": "purple",
+     "number": 11,
+     "title": "Blind predictor",
+     "size": 12,
+     "lines": [
+      "short runs, 5 to 10% of budget",
+      "fit error against cost, extrapolate",
+      "predicted *N*\\* committed first"
+     ]
+    },
+    {
+     "type": "box",
+     "id": "train",
+     "tone": "green",
+     "number": 12,
+     "title": "Train one seed",
+     "size": 12,
+     "lines": [
+      "Adam, points resampled each step",
+      "then L-BFGS on a fixed Sobol set",
+      "frozen stop rule, run labeled"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "arrow",
+   "from": "train.bottom",
+   "to": "seeds.top"
+  },
+  {
+   "type": "box",
+   "id": "ledger",
+   "x": 66,
+   "y": 650,
+   "w": 760,
+   "h": 92,
+   "tone": "green",
+   "number": 13,
+   "title": "Training ledger",
+   "size": 12,
+   "lines": [
+    "*S*_{P} = *T*_{tune} + *T*_{attempt} / *p*, where *p* is the measured pass rate",
+    "every attempt kept and labeled: passed, missed target, stalled, diverged, stopped",
+    "deployment cost kept apart from the study electricity ledger"
+   ]
+  },
+  {
+   "type": "diamond",
+   "id": "seeds",
+   "cx": 1008,
+   "cy": 696,
+   "w": 252,
+   "h": 92,
+   "title": "All seeds done?",
+   "lines": [
+    "3 or more"
+   ]
+  },
+  {
+   "type": "arrow",
+   "from": "seeds.left",
+   "to": "ledger.right",
+   "label": "YES",
+   "label_at": [
+    854,
+    688
+   ],
+   "label_anchor": "middle"
+  },
+  {
+   "type": "arrow",
+   "from": "seeds.right",
+   "to": "train.right",
+   "via": [
+    [
+     1166,
+     696
+    ],
+    [
+     1166,
+     578
+    ]
+   ],
+   "style": "loop"
+  },
+  {
+   "type": "label",
+   "text": "NO: next seed",
+   "x": 1184,
+   "y": 638,
+   "rotate": true,
+   "bold": true,
+   "color": "green"
+  },
+  {
+   "type": "box",
+   "id": "out",
+   "x": 46,
+   "y": 786,
+   "w": 1108,
+   "h": 46,
+   "tone": "gray",
+   "title": "Outputs to part 2",
+   "lines": [
+    "frozen protocol, sealed test set, baseline with *S*_{C} and *e*_{C} per target, PINN checkpoints, ledger *S*_{P}, committed predicted *N*\\*"
+   ]
+  },
+  {
+   "type": "arrow",
+   "from": "ledger.bottom",
+   "to": "out.top@0.361"
+  }
+ ]
+}

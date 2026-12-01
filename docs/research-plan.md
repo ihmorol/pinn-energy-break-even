@@ -4,7 +4,7 @@
 
 **Course:** Green Computing. The longer goal is a journal paper.
 
-**Status (2026-11-30):** The goal was widened on 2026-11-30 by the repository owner, after a documented novelty review. No solver, PINN, or energy run exists yet. Nothing in this plan is a measured result.
+**Status (2026-12-01):** The goal was widened on 2026-11-30 by the repository owner, after a documented novelty review. On 2026-12-01 the owner approved one real use case for the workloads: steady thermal simulation of 3D chips, taken from the DeepOHeat papers (Section 5). The goal, contributions, questions, and protocol did not change. No solver, PINN, or energy run exists yet. Nothing in this plan is a measured result.
 
 This file holds the goal, scope, stages, and open decisions. The [methodology](methodology.md) holds the detailed protocol. The [gap analysis](literature/gap-analysis.md) holds the evidence for why this work is needed.
 
@@ -24,6 +24,8 @@ Earlier work leaves a specific gap. The [gap analysis](literature/gap-analysis.m
 - No study found checks whether a cheap pilot can predict the break-even point. One review reports that its own advance estimate understated the training cost.
 
 So the contribution is a careful measurement that tests what others have proposed. It is not a new framework.
+
+The use case makes the question concrete. Thermal-aware floorplanning of stacked 3D chips needs a temperature field for every candidate layout, and one published layout search runs 1,000 steps. DeepOHeat (Liu et al., DAC 2023) and DeepOHeat-v1 (Yu et al., 2025 preprint) train physics-only neural models to replace those solves. They report large speedups at inference, but the speedups leave out training and neither paper measures energy. Our break-even tells this group of users after how many layouts the training pays back. The evidence, with sections and code locations, is in [use-case-chip-thermal.md](literature/use-case-chip-thermal.md) and [chip-thermal-feasibility.md](literature/chip-thermal-feasibility.md).
 
 ## 3. Contributions
 
@@ -53,25 +55,25 @@ None of these is assumed to have a positive answer. A result of "no break-even i
 
 ### Workloads
 
-The exact equations, parameter bounds, and grids are frozen during the pilot. The [methodology](methodology.md#2-workloads) gives the candidates.
+All workloads come from one use case: steady heat conduction in a stacked chip (owner decision, 2026-12-01). The exact equations are in [model-equations.md](model-equations.md). Layouts, scaling constants, and grids are frozen during the pilot. The [methodology](methodology.md#2-workloads) gives the details.
 
 | ID | Problem | Why it is in the set | Stage |
 |---|---|---|---|
-| W0 | 1D heat equation with a known solution | Pilot. Checks the solvers, timing, energy counters, and budget. Not a result. | 1 |
-| W1 | 2D steady diffusion on the unit square, conductivity set by 2 parameters | Elliptic problem; classical solvers are very efficient here, so it is a hard test for the PINN | 1 |
-| W1b | W1 with more conductivity parameters (for example 4 to 6) | Tests how parameter dimension moves the break-even point (Q6) | 2 |
-| W2 | 2D transient heat equation with a parameterized conductivity or source | Time stepping makes each classical query more expensive | 2 |
-| W3 | A nonlinear or advection-dominated problem, such as viscous Burgers' equation with a viscosity parameter | Harder for both methods; PINN training is known to fail on strong advection | 2 |
+| W0 | DeepOHeat (DAC 2023) cooling case: one chip cuboid with a uniform heat layer, the top and bottom heat transfer coefficients as 2 parameters. The temperature depends only on height, so it has an exact 1D solution. | Pilot. Checks the solvers, timing, energy counters, and budget on the published use case. Not a break-even result, because the classical answer is a formula. | 1 |
+| W1 | DeepOHeat-v1 three-layer chip with one fixed layout of its ten heat sources; the top and bottom heat transfer coefficients (DAC 2023 range) as 2 parameters | Main Stage 1 problem. A true 3D elliptic problem with a conductivity jump between layers; classical multigrid solvers are strong here, so it is a hard test for the PINN | 1 |
+| W1b | DeepOHeat-v1 floorplan case: the positions of m heat sources as 2m parameters, with m = 2, 5, and 10 (m = 10 is the published case) | The many-query use case itself (a 1,000-step layout search). Tests how parameter dimension moves the break-even point (Q6) | 2 |
+| W2 | Transient form of W1 (heat equation with time derivative) | Time stepping makes each classical query more expensive. Density and heat capacity values need a source first, since DeepOHeat-v1 lists transient analysis as future work | 2 |
+| W3 | Viscous Burgers' equation (Raissi et al. 2019 setup) with a viscosity parameter | Optional contrast case outside the chip use case. Kept or dropped by the owner before Stage 2 | 2, optional |
 
 ### Methods
 
-- **PINN:** a parametric PINN in PyTorch with the parameters as extra inputs, trained once across the parameter range from the PDE alone. The training recipe follows the [training pipeline plan](training-pipeline.md).
-- **Classical solver:** finite differences with the strongest solver that fits each problem: a sparse direct solver, or conjugate gradient (CG) with algebraic multigrid (AMG), and Newton's method for W3. For each accuracy target, the classical setting is the cheapest grid and tolerance that meets the target ("error-matched").
+- **PINN:** a parametric PINN in PyTorch with the parameters as extra inputs, trained once across the parameter range from the PDE alone. The training recipe follows the [training pipeline plan](training-pipeline.md). For W1b, a physics-informed DeepONet that takes the power map as input (as DeepOHeat does) is an allowed alternative; using both would be a new method choice and needs approval.
+- **Classical solver:** finite differences with the strongest solver that fits each problem: a sparse direct solver, or conjugate gradient (CG) with algebraic multigrid (AMG), and Newton's method for W3. W1 and W1b use a 3D seven-point stencil with face-averaged conductivity and Robin rows on the cooled faces. For each accuracy target, the classical setting is the cheapest grid and tolerance that meets the target ("error-matched").
 - **Warm start:** the PINN prediction used as the initial guess for the classical iterative solver, compared with the same solver started from zero.
 
 ### Accuracy targets
 
-Relative L2 error on a shared output grid: 1e-2 and 1e-3 are primary; 1e-4 is a stretch target inside the fixed budget. Both methods must pass the accuracy check before full energy trials for that target.
+Relative L2 error on a shared output grid: 1e-2 and 1e-3 are primary; 1e-4 is a stretch target inside the fixed budget. For the chip workloads the error is measured on the temperature rise T − T_amb, not on T in kelvin, because the rise is small next to the ambient temperature (about 1 to 2 K in W0). Both methods must pass the accuracy check before full energy trials for that target.
 
 ### Hardware and measurement
 
@@ -79,7 +81,7 @@ One controlled machine with a CPU and a GPU. Energy comes from hardware counters
 
 ### Out of scope
 
-Inverse problems, changing geometry, 3D problems, turbulence, models trained on solver data (except as context from the literature), and broad surveys of many solvers or many network types.
+Inverse problems, changing geometry, 3D problems other than the chip cuboid of the use case, turbulence, models trained on solver data (except as context from the literature), and broad surveys of many solvers or many network types.
 
 ## 6. Stages
 
@@ -99,18 +101,21 @@ The vision is wide, but delivery is in two stages so that Stage 1 is a complete 
 
 ### Stage 2: journal version
 
-W1b, W2 and W3 with the same protocol; the full device-placement comparison; the full warm-start study; a second machine if approved; and the open release (C5). Stage 2 starts only after Stage 1 results are checked.
+W1b, W2, and W3 if kept, with the same protocol; the full device-placement comparison; the full warm-start study; a second machine if approved; and the open release (C5). Stage 2 starts only after Stage 1 results are checked.
 
 ## 7. Approvals and records
 
-- The repository owner approved the wider goal on 2026-11-30. The supervisor still needs to approve the machine, protocol, and compute budget before any training or energy trial.
+- The repository owner approved the wider goal on 2026-11-30, and the chip thermal use case for W0, W1, and W1b on 2026-12-01. The supervisor still needs to approve the machine, protocol, and compute budget before any training or energy trial.
 - Cloud jobs, paid compute, external uploads, and large runs need explicit approval.
 - The submitted proposal in `docs/proposal/` stays unchanged as the record of what was first submitted. It describes the original single-problem study. This plan is the current reference.
 
 ## 8. Decisions to freeze during the pilot
 
 - [ ] Machine, counter access (RAPL, NVML), common measurement boundary, and whether a wall meter is available.
-- [ ] Exact W1 equation, conductivity function, parameter bounds, source, boundary values, and reference solution.
+- [x] Use case and governing equations for W0, W1, and W1b (owner, 2026-12-01; see [model-equations.md](model-equations.md)).
+- [ ] Fixed heat-source layout for W1, component shape (check against the DeepOHeat-v1 data files), source subsets for W1b, scaling constant ΔT_ref, and reference-solution grids.
+- [ ] Single network across the chip layers, or one network per layer joined by interface terms (try both in the pilot and charge both).
+- [ ] Keep or drop W3 before Stage 2; find a source for density and heat capacity before W2.
 - [ ] Training, validation, and held-out parameter sets; output grid; accuracy acceptance rule.
 - [ ] Classical solver candidates and the error-matching sweep (grid sizes and tolerances).
 - [ ] PINN architecture range, tuning budget, training budget, number of seeds (three or more), stopping and retry rules.

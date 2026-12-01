@@ -1,10 +1,10 @@
 # PINN training pipeline plan
 
-This is a design record for how we will train, check, and cost the parametric PINN. It turns the training methods in the literature into a pipeline, written first for workload W1 (steady diffusion on the unit square with two conductivity parameters), after the 1D heat pilot W0. Nothing here has been run or measured. It adds detail to Section 5 of the [methodology](methodology.md); the scope is in the [research plan](research-plan.md). Values marked "candidate" are proposals for the pilot to confirm or replace; they are not frozen.
+This is a design record for how we will train, check, and cost the parametric PINN. It turns the training methods in the literature into a pipeline, written first for workload W1 (steady heat conduction in the three-layer chip, with the top and bottom heat transfer coefficients as two parameters), after the 1D chip pilot W0. The workloads were changed to the chip thermal use case on 2026-12-01; the rules below did not change. Nothing here has been run or measured. It adds detail to Section 5 of the [methodology](methodology.md); the scope is in the [research plan](research-plan.md). Values marked "candidate" are proposals for the pilot to confirm or replace; they are not frozen.
 
-The later workloads (W1b with more parameters, W2 transient heat, W3 Burgers' equation) need additions before Stage 2: time as an input, initial-condition terms, and the known PINN failures on advection and steep fronts (Krishnapriyan et al. 2021). The rules on logging, charging, stopping, and retries below apply to every workload unchanged.
+The later workloads (W1b with component positions as parameters, W2 transient heat, and W3 Burgers' equation if kept) need additions before Stage 2: more parameter inputs and moving source edges for W1b, time as an input and initial-condition terms for W2, and the known PINN failures on advection and steep fronts for W3 (Krishnapriyan et al. 2021). The rules on logging, charging, stopping, and retries below apply to every workload unchanged.
 
-**Notation.** This plan follows [model-equations.md](model-equations.md): inputs (x, y, μ₁, μ₂), network output v, prediction û. Network weights are w.
+**Notation.** This plan follows [model-equations.md](model-equations.md): inputs (x, y, z, p_top, p_bot) for W1, prediction θ̂ (the scaled temperature rise), network output v. Network weights are w.
 
 **Evidence rule.** Each design rule rests on at least one peer-reviewed source. Preprints are marked and only add detail or contingency ideas. The sources are listed in the [evidence table](literature/evidence-table.csv).
 
@@ -39,7 +39,7 @@ Each row is a way the PINN side can fail or the comparison can become unfair. "H
 
 | ID | Catch | Evidence | Effect on the study | Handling |
 |---|---|---|---|---|
-| C1 | Soft boundary penalties make the loss terms compete; weights are hard to choose | Wang 2021, Sec. 2.2 to 2.5; Wang 2022, Sec. 3 to 6; Sun 2020, Sec. 2.3 | extra weight tuning, slower training, higher S_P | Candidate A in model-equations.md: û = x(1 − x)y(1 − y) v, one loss term (Sukumar 2022). Derivatives go through the multiplier |
+| C1 | Soft boundary penalties make the loss terms compete; weights are hard to choose | Wang 2021, Sec. 2.2 to 2.5; Wang 2022, Sec. 3 to 6; Sun 2020, Sec. 2.3 | extra weight tuning, slower training, higher S_P | The cooled faces carry a parameter-dependent Robin condition, so they stay as loss terms (model-equations.md, Sec. 6). Insulated sides may use an input transform instead (Sukumar 2022). Weights are tuned and charged |
 | C2 | FP32 makes PyTorch L-BFGS stop on rounding noise (`tolerance_change` 1e-7 below FP32 epsilon 1.19e-7) | Xu 2025, Sec. 5.2 | a "converged" run that is not converged; false failures at 1e-3 | train in FP64, or set stop tolerances above the dtype epsilon; record dtype per run |
 | C3 | FP64 cost depends on hardware; the reported 1.1 to 1.3x overhead was on an H100 | Xu 2025, Sec. 5.5 | on a consumer GPU, FP64 can cost far more per step, so S_P depends on this choice (inference) | measure FP32 and FP64 time and energy per step on the pilot machine before freezing |
 | C4 | L-BFGS stops when the line search fails, with gradient norm still near 1e-2 to 1e-3 | Rathore 2024, Sec. 6 and Fig. 9 | early stop looks like convergence | log stop reason, final gradient norm, and iteration count; a stop is not a pass |
@@ -48,7 +48,7 @@ Each row is a way the PINN side can fail or the comparison can become unfair. "H
 | C7 | Good error needs near-zero loss; loss alone does not certify error | Rathore 2024, Sec. 4; model-equations.md, Sec. 7 | stopping on loss can miss the target | gate on relative L2 error against a reference, never on loss |
 | C8 | Training gets harder with operator conditioning and tighter tolerance (iterations of order κ ln(1/ε) in a linear model); failure grows with the PDE coefficient | De Ryck 2024, Thm. 2.3; Rathore 2024, Sec. 5; Krishnapriyan 2021, Sec. 3 | S_P rises from 1e-2 to 1e-3; the hardest corner of the parameter box fails first (inference) | report error over the whole box; held-out set includes the corners; gate on the worst case. With the model-equations candidate k = 1 + μ₁x + μ₂y, μ in [−¼, ¼]², k stays in [0.5, 1.5], so this risk is mild; it grows if the conductivity choice changes |
 | C9 | Large learning rates cause spikes; stiffness bounds the stable step | PINNacle, Sec. 4.3; Wang 2021, Sec. 2.4 | diverged or wasted runs | lr 1e-3 with decay; NaN and infinity checks stop the run and mark it failed |
-| C10 | Inputs far from order one slow training | model-equations.md, Sec. 4; expert guide (preprint), Sec. 3 | slower training | normalize inside the model (x̃ = 2x − 1, μ̃ = 4μ for the candidate bounds) so autograd keeps the chain rule |
+| C10 | Inputs far from order one slow training | model-equations.md, Sec. 4; expert guide (preprint), Sec. 3 | slower training | normalize every input to [−1, 1] inside the model, and learn the scaled rise θ instead of T in kelvin (model-equations.md, Sec. 3 and 5), so autograd keeps the chain rule |
 | C11 | More points per step stop helping after a point | Chuang and Barba 2022, Sec. 3; PINNacle, Sec. 4.3 | energy spent on points that do not improve accuracy | pilot checks two batch sizes and keeps the smaller one if errors match |
 | C12 | Point placement | Wu 2023 (grid worst; low-discrepancy and resampling good for smooth solutions); Markidis 2021 | wasted points or worse accuracy | random resampling in the Adam phase; Sobol set for fixed sets; adaptive sampling only as contingency |
 | C13 | Network size sets query cost | Urbán 2025 (small networks can be enough); Markidis 2021 (four or more layers perform alike early on) | a larger network than needed raises e_P | pick the smallest candidate that passes the gate within budget; record size per run |
@@ -83,10 +83,10 @@ Each stage lists what it produces and which cost bucket its energy and time go t
 | Stage | What it does | Output | Cost bucket |
 |---|---|---|---|
 | 0. Config | load one TOML file, hash it, set all seeds, dtype, device, thread counts | run record header | study (negligible) |
-| 1. Problem | define k(x, y; μ) and its gradient, source f, boundary multiplier, input normalization (model-equations.md, Sec. 3 to 5) | problem object | S_P (negligible) |
+| 1. Problem | define the layers and κ(z), the source s, the Robin coefficients p, ΔT_ref, input normalization (model-equations.md, Sec. 3 to 5) | problem object | S_P (negligible) |
 | 2. Parameter sets | training distribution over Θ, a small fixed validation set, a sealed held-out test set from a separate seed that includes the box corners; check the sets do not overlap | three parameter arrays with hashes | validation references: S_P; held-out references: study |
-| 3. Model | MLP, tanh, Glorot init, four normalized inputs, output v; û = x(1 − x)y(1 − y) v | initialized model | S_P |
-| 4. Loss | L_PDE: mean squared residual over a batch of (x, y, μ) points (model-equations.md, Sec. 6) | scalar loss | S_P |
+| 3. Model | MLP, tanh, Glorot init, five normalized inputs (W1), output θ̂; one network, or one per layer (interface candidates A and B, model-equations.md, Sec. 6) | initialized model | S_P |
+| 4. Loss | weighted mean squared PDE, face, side, and interface residuals over a batch of (x, y, z, p) points (model-equations.md, Sec. 7) | scalar loss | S_P |
 | 5. Phase A, Adam | fixed step count, lr with exponential decay, points resampled every step, optional gradient clipping | checkpoint A | S_P |
 | 6. Phase B, L-BFGS | fixed large Sobol point set, strong Wolfe line search, dtype-aware tolerances, iteration cap, keep the best checkpoint by validation error | checkpoint B, stop reason | S_P |
 | 7. Monitoring | every M steps: loss, gradient norm, NaN check, validation relative L2 through the shared `evaluate.py` | training log | S_P |
@@ -98,7 +98,7 @@ The query stage needs no derivatives. Since G is fixed and only μ changes, the 
 
 ### Residual computation
 
-For the candidate conductivity, model-equations.md Section 6 gives the expanded form r = −(1 + μ₁x + μ₂y)(ûₓₓ + ûᵧᵧ) − μ₁ûₓ − μ₂ûᵧ − 1, with k and its gradient known in closed form and autograd used only for û. A unit test with a manufactured solution must confirm the expanded form matches the divergence form −∇·(k∇û) − f, and that derivatives pass through the boundary multiplier.
+Inside one layer κ is constant, so the residual is r = κ(θ̂ₓₓ + θ̂ᵧᵧ + θ̂_zz) + s (model-equations.md, Sec. 7), with autograd used only for θ̂. Points are assigned to a layer before the residual is taken; the interface at z = 0.10 is handled by the chosen candidate. A unit test with a manufactured solution must confirm the residual, the Robin terms, and the interface terms, with derivatives taken through the input normalization.
 
 ## 4. Candidate defaults for the pilot
 
@@ -108,12 +108,12 @@ Starting values with the source range they come from. The pilot confirms or repl
 |---|---|---|
 | Activation and init | tanh, Glorot (Xavier) normal, zero biases | Wang 2021, Rathore 2024, Markidis 2021; ReLU-like activations unsuitable (Markidis 2021, Sec. 2) |
 | Network | 3 or 4 hidden layers; try widths 32 and 64 | 2 to 3 x 20 to 30 (Urbán), 3 x 20 (Sun), up to 6 x 256 (Chuang and Barba) |
-| Boundary | Candidate A, û = x(1 − x)y(1 − y) v, for zero Dirichlet data | Sukumar 2022; Sun 2020; model-equations.md, Sec. 5 |
+| Boundary | Robin and interface terms as losses; insulated sides by loss or input transform | Sukumar 2022; Sun 2020; model-equations.md, Sec. 6 |
 | Precision | FP64 for training and evaluation, unless the pilot shows its cost is unacceptable and FP32 passes the targets | Xu 2025; coding rules (float64 for references) |
 | Adam phase | lr 1e-3, exponential decay, no weight decay, a few thousand steps (count fixed by the pilot) | PINNacle, Sec. 4.3; Markidis 2021 (plateau near 2,000 epochs) |
 | L-BFGS phase | memory 50 to 100, strong Wolfe, tolerances above dtype epsilon, iteration cap from the pilot | Rathore 2024; Xu 2025 |
 | Switch point | one frozen value after the pilot | Rathore tried 1k, 11k, 31k of 41k |
-| Points per Adam step | a few thousand (x, y, μ) points, resampled each step | 256 (Grossmann, 1D) to 18,432 (Chuang and Barba) |
+| Points per Adam step | a few thousand (x, y, z, p) points, resampled each step, with extra points near the heat layer and the interface | 256 (Grossmann, 1D) to 18,432 (Chuang and Barba) |
 | Fixed L-BFGS set | Sobol points in the 4D input space | Wu 2023; Markidis 2021; Mishra and Molinaro 2022 |
 | Loss weights | none needed with Candidate A; gradient-norm weights only as contingency | Wang 2021 |
 | Safeguards | gradient-norm clipping in Adam; keep the best L-BFGS checkpoint by validation error | Lazareva and Tarakanov 2026 (preprint); kept because they are cheap and change no settled choice |
@@ -164,7 +164,7 @@ Following the [coding rules](coding-rules.md); module names are the starting lay
 
 | Module | Holds |
 |---|---|
-| `problems.py` | k, its gradient, f, the boundary multiplier, parameter box, sampling of training, validation, and sealed held-out parameter sets |
+| `problems.py` | layers and κ(z), the source s, Robin coefficients, ΔT_ref, the exact W0 solution, parameter box, sampling of training, validation, and sealed held-out parameter sets |
 | `pinn.py` | the model with built-in normalization, residual, Adam and L-BFGS phases, stop reasons, run labels |
 | `evaluate.py` | one relative L2 function on grid G, used for both methods |
 | `measure.py` | timing and energy windows per stage and per query block |
@@ -172,7 +172,7 @@ Following the [coding rules](coding-rules.md); module names are the starting lay
 
 Tests, all fast and on CPU:
 
-- The residual function returns near zero for a manufactured solution, in both the expanded and divergence forms, with derivatives taken through the boundary multiplier.
+- The residual, Robin, and interface functions return near zero for a manufactured solution, with derivatives taken through the input normalization.
 - û is exactly zero on boundary points.
 - The training, validation, and held-out parameter sets do not overlap, and the held-out set includes the box corners.
 - Two runs with the same seed and config on CPU give the same loss history.

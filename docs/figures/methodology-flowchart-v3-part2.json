@@ -1,0 +1,500 @@
+{
+ "name": "methodology-flowchart-v3-part2",
+ "title": "Break-even study methodology, part 2 of 2",
+ "caption": "Part 2 of 2: for each accuracy target and device, the accuracy gate, the metered trials and the warm start, then the break-even point, the predictor check and the break-even map.",
+ "page": "a4-landscape",
+ "writing": {
+  "forbid_dashes": true,
+  "banned_words": [
+   "delve",
+   "moreover",
+   "furthermore",
+   "underscore",
+   "leverage",
+   "utilize"
+  ],
+  "max_title_words": 5
+ },
+ "elements": [
+  {
+   "type": "group",
+   "id": "b4",
+   "x": 46,
+   "y": 122,
+   "w": 1108,
+   "h": 254,
+   "tab": "4 · Measure"
+  },
+  {
+   "type": "group",
+   "id": "b5",
+   "x": 46,
+   "y": 406,
+   "w": 1108,
+   "h": 378,
+   "tab": "5 · Analyze and report"
+  },
+  {
+   "type": "box",
+   "id": "from",
+   "x": 46,
+   "y": 16,
+   "w": 1108,
+   "h": 76,
+   "tone": "peach",
+   "title": "From part 1",
+   "lines": [
+    "frozen protocol and sealed test set, error-matched baseline with *S*_{C} and *e*_{C} for each target",
+    "PINN checkpoints with the full training ledger *S*_{P}, and the predicted *N*\\* committed before any trial"
+   ]
+  },
+  {
+   "type": "diamond",
+   "id": "gate",
+   "cx": 206.0,
+   "cy": 190,
+   "w": 240,
+   "h": 92,
+   "title": "Both pass target?",
+   "lines": [
+    "sealed test set, rel. L2"
+   ]
+  },
+  {
+   "type": "box",
+   "id": "session",
+   "x": 366.0,
+   "y": 144,
+   "w": 242.7,
+   "h": 92,
+   "tone": "gray",
+   "title": "Session control",
+   "lines": [
+    "no other jobs on the machine",
+    "fixed clocks, threads, power limit",
+    "idle power recorded once"
+   ],
+   "size": 12,
+   "number": 14
+  },
+  {
+   "type": "box",
+   "id": "qsetup",
+   "x": 628.7,
+   "y": 144,
+   "w": 242.7,
+   "h": 92,
+   "tone": "gray",
+   "title": "Query setup",
+   "lines": [
+    "PINN loaded once, grid input built",
+    "classical reusable setup kept",
+    "measured as setup cost *S*"
+   ],
+   "size": 12,
+   "number": 15
+  },
+  {
+   "type": "box",
+   "id": "blocks",
+   "x": 891.3,
+   "y": 144,
+   "w": 242.7,
+   "h": 92,
+   "tone": "gray",
+   "title": "Query blocks",
+   "lines": [
+    "warm-up block not counted",
+    "*K* queries per block, *R* blocks",
+    "GPU synced before the timer stops"
+   ],
+   "size": 12,
+   "number": 16
+  },
+  {
+   "type": "box",
+   "id": "fail",
+   "x": 66,
+   "y": 266,
+   "w": 280,
+   "h": 92,
+   "tone": "red",
+   "title": "Target failed",
+   "lines": [
+    "errors and full cost kept",
+    "reported in the tables, no *N*\\*"
+   ],
+   "size": 12
+  },
+  {
+   "type": "box",
+   "id": "place",
+   "x": 366.0,
+   "y": 266,
+   "w": 242.7,
+   "h": 92,
+   "tone": "gray",
+   "title": "Device placement",
+   "lines": [
+    "classical solver on CPU",
+    "PINN on CPU and on GPU",
+    "same test μ and output grid"
+   ],
+   "size": 12,
+   "number": 17
+  },
+  {
+   "type": "box",
+   "id": "warm",
+   "x": 628.7,
+   "y": 266,
+   "w": 242.7,
+   "h": 92,
+   "tone": "blue",
+   "title": "Warm start trials",
+   "lines": [
+    "PINN guess is *x*_{0} for CG with AMG",
+    "same stop rule as the baseline",
+    "iterations, time, energy per query"
+   ],
+   "size": 12,
+   "number": 18
+  },
+  {
+   "type": "box",
+   "id": "two",
+   "x": 891.3,
+   "y": 266,
+   "w": 242.7,
+   "h": 92,
+   "tone": "gray",
+   "title": "Two energy values",
+   "lines": [
+    "active devices only",
+    "whole boundary with idle draw",
+    "joules from counter differences"
+   ],
+   "size": 12,
+   "number": 19
+  },
+  {
+   "type": "arrow",
+   "from": "from.bottom@0.1444",
+   "to": "gate.top"
+  },
+  {
+   "type": "arrow",
+   "from": "gate.right",
+   "to": "session.left",
+   "label": "YES",
+   "label_at": [
+    346,
+    182
+   ],
+   "label_anchor": "middle"
+  },
+  {
+   "type": "arrow",
+   "from": "session.right",
+   "to": "qsetup.left"
+  },
+  {
+   "type": "arrow",
+   "from": "qsetup.right",
+   "to": "blocks.left"
+  },
+  {
+   "type": "arrow",
+   "from": "gate.bottom",
+   "to": "fail.top",
+   "label": "NO",
+   "label_at": [
+    214,
+    256
+   ],
+   "label_anchor": "start"
+  },
+  {
+   "type": "arrow",
+   "from": "blocks.bottom",
+   "to": "place.top",
+   "via_y": 251
+  },
+  {
+   "type": "arrow",
+   "from": "place.right",
+   "to": "warm.left"
+  },
+  {
+   "type": "arrow",
+   "from": "warm.right",
+   "to": "two.left"
+  },
+  {
+   "type": "arrow",
+   "from": "two.bottom",
+   "to": "cost.top@0.9",
+   "via_y": 391
+  },
+  {
+   "type": "box",
+   "id": "cost",
+   "x": 66,
+   "y": 428,
+   "w": 280,
+   "h": 92,
+   "tone": "purple",
+   "title": "Cost lines",
+   "lines": [
+    "*E*(*N*) = *S* + *N*·*e*",
+    "for PINN, classical, warm start",
+    "joules and seconds kept apart"
+   ],
+   "size": 12,
+   "number": 20
+  },
+  {
+   "type": "diamond",
+   "id": "steady",
+   "cx": 487.3,
+   "cy": 474,
+   "w": 210,
+   "h": 92,
+   "title": "Linear fit holds?",
+   "lines": [
+    "cost per query steady"
+   ]
+  },
+  {
+   "type": "box",
+   "id": "be",
+   "x": 628.7,
+   "y": 428,
+   "w": 242.7,
+   "h": 92,
+   "tone": "orange",
+   "title": "Break-even point",
+   "lines": [
+    "*N*\\* = (*S*_{P} − *S*_{C}) / (*e*_{C} − *e*_{P})",
+    "bootstrap interval, seeds and blocks",
+    "outcome class, one of five"
+   ],
+   "size": 12,
+   "number": 21,
+   "thick": true
+  },
+  {
+   "type": "box",
+   "id": "pcheck",
+   "x": 891.3,
+   "y": 428,
+   "w": 242.7,
+   "h": 92,
+   "tone": "purple",
+   "title": "Predictor check",
+   "lines": [
+    "predicted over measured *N*\\*",
+    "rule fixed before the trials",
+    "a poor prediction is reported"
+   ],
+   "size": 12,
+   "number": 22
+  },
+  {
+   "type": "arrow",
+   "from": "cost.right",
+   "to": "steady.left"
+  },
+  {
+   "type": "arrow",
+   "from": "steady.right",
+   "to": "be.left",
+   "label": "YES",
+   "label_at": [
+    611,
+    466
+   ],
+   "label_anchor": "middle"
+  },
+  {
+   "type": "arrow",
+   "from": "steady.bottom",
+   "to": "drift.top",
+   "label": "NO",
+   "label_at": [
+    495,
+    536
+   ],
+   "label_anchor": "start"
+  },
+  {
+   "type": "arrow",
+   "from": "be.right",
+   "to": "pcheck.left"
+  },
+  {
+   "type": "box",
+   "id": "drift",
+   "x": 366.0,
+   "y": 548,
+   "w": 242.7,
+   "h": 92,
+   "tone": "red",
+   "title": "No single *N*\\*",
+   "lines": [
+    "per-query cost drifts",
+    "drift reported instead"
+   ],
+   "size": 12
+  },
+  {
+   "type": "box",
+   "id": "payback",
+   "x": 628.7,
+   "y": 548,
+   "w": 242.7,
+   "h": 92,
+   "tone": "blue",
+   "title": "Warm start payback",
+   "lines": [
+    "*N*\\* of warm start against plain solver",
+    "compared with the PINN alone",
+    "answers Q7"
+   ],
+   "size": 12,
+   "number": 23
+  },
+  {
+   "type": "diamond",
+   "id": "cases",
+   "cx": 1012.7,
+   "cy": 594,
+   "w": 242.7,
+   "h": 92,
+   "title": "All cases done?",
+   "lines": [
+    "targets, devices, workloads"
+   ]
+  },
+  {
+   "type": "arrow",
+   "from": "pcheck.bottom",
+   "to": "payback.top",
+   "via_y": 534
+  },
+  {
+   "type": "arrow",
+   "from": "payback.right",
+   "to": "cases.left"
+  },
+  {
+   "type": "arrow",
+   "from": "cases.right",
+   "to": "gate.left",
+   "via": [
+    [
+     1174,
+     594
+    ],
+    [
+     1174,
+     806
+    ],
+    [
+     28,
+     806
+    ],
+    [
+     28,
+     190
+    ]
+   ],
+   "style": "loop",
+   "label": "NO",
+   "label_at": [
+    1146,
+    586
+   ],
+   "label_anchor": "end"
+  },
+  {
+   "type": "label",
+   "text": "NO: next target, device or workload",
+   "x": 40,
+   "y": 500,
+   "rotate": true,
+   "bold": true,
+   "color": "green"
+  },
+  {
+   "type": "arrow",
+   "from": "cases.bottom",
+   "to": "map.top",
+   "via": [
+    [
+     1013,
+     668
+    ],
+    [
+     237,
+     668
+    ]
+   ],
+   "label": "YES",
+   "label_at": [
+    1021,
+    662
+   ],
+   "label_anchor": "start"
+  },
+  {
+   "type": "row",
+   "y": 690,
+   "h": 76,
+   "x0": 66,
+   "x1": 1134,
+   "gap": 20,
+   "items": [
+    {
+     "type": "box",
+     "id": "map",
+     "tone": "orange",
+     "number": 24,
+     "title": "Break-even map",
+     "thick": true,
+     "no_arrow_in": true,
+     "size": 12,
+     "lines": [
+      "*N*\\* by PDE type, parameter count, target, device",
+      "Stage 1: W1. Stage 2: W1b, W2, W3"
+     ]
+    },
+    {
+     "type": "box",
+     "id": "ledgers",
+     "tone": "gray",
+     "number": 25,
+     "title": "Two ledgers",
+     "size": 12,
+     "lines": [
+      "deployment cost under the retry policy",
+      "study electricity for every run, failures too"
+     ]
+    },
+    {
+     "type": "box",
+     "id": "report",
+     "tone": "orange",
+     "number": 26,
+     "title": "Report and release",
+     "thick": true,
+     "size": 12,
+     "lines": [
+      "course report (Stage 1), journal paper (Stage 2)",
+      "code, run records and data released"
+     ]
+    }
+   ]
+  }
+ ]
+}

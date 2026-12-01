@@ -8,7 +8,7 @@ This folder holds the paper templates, the shared bibliography, and the figure a
 | `journal/IEEEtran.cls`, `journal/IEEEtran.bst` | The same files for a journal version, unchanged |
 | `template/` | The official IEEE conference template source (version 6/27/2024), kept for reference |
 | `shared/references.bib` | Bibliography built from the notes in [references](../references/README.md) |
-| `shared/figures/` | Figures made by `scripts/make_figures.py`: a sketch of the possible break-even outcomes and the W1 conductivity family. Sketches only, no data. |
+| `shared/figures/` | Figures made by `scripts/make_figures.py`: a sketch of the possible break-even outcomes and the old W1 conductivity family. Sketches only, no data. The conductivity sketch is out of date since the workloads changed to the chip use case on 2026-12-01. |
 | `scripts/` | Figure script, and `build_paper.py`, which builds `conference/main.tex` or `journal/main.tex` once a draft exists |
 
 The template and style files come from the IEEE page [Manuscript Templates for Conference Proceedings](https://www.ieee.org/conferences/publishing/templates). Do not change margins, fonts, or column settings. Pick the target journal before writing the journal draft, and switch templates if it is not an IEEE journal.

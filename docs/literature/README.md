@@ -8,6 +8,9 @@ The current evidence for the study. Everything here was written on 2026-11-30 fr
 | [evidence-table.csv](evidence-table.csv) | The literature review table: one row per paper (P01 to P59), with model, training, comparator, accuracy matching, energy method, hardware, costs charged, seeds, break-even, decision rule, predictor, key results with locations, and limits |
 | [gap-analysis.md](gap-analysis.md) | The five gaps (G1 to G5), what is not a gap, and how the earlier claims were resolved |
 | [gap-evidence.md](gap-evidence.md) | Study-by-study matrices behind each gap |
+| [use-case-chip-thermal.md](use-case-chip-thermal.md) | Proposed real use case: steady thermal simulation of 3D chips (DeepOHeat), with equations, parameters and what would change in the plan (proposal, not yet approved) |
+| [chip-thermal-feasibility.md](chip-thermal-feasibility.md) | How DeepOHeat implemented its model, the scaled equations in their code, the exact problems our model would learn (W0, W1, W1b), feasibility estimates, and a draft use-case paragraph with references (proposal, not yet approved) |
+| [benchmark-equations.md](benchmark-equations.md) | Published benchmark equations checked as replacements for the W1 to W3 equations, with sources and pages (proposal, not yet approved) |
 
 **How the evidence was found:** two documented searches, kept in [docs/reviews/](../reviews/README.md).
 **Where each claim comes from:** the paper notes in [references/](../../references/README.md). Each note records the version read, the access level, the local file hash, and the page, section, or table for every claim.

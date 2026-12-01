@@ -2,7 +2,7 @@
 
 **Project:** Reaching the energy and computational break-even point between PINNs, and classical solvers.
 
-**Status (2026-11-30):** Design only. No run has been done. Items marked "candidate" are proposals to confirm or replace during the pilot. The [research plan](research-plan.md) holds the goal, stages, and approvals. The [gap analysis](literature/gap-analysis.md) explains which earlier results each design choice responds to.
+**Status (2026-12-01):** Design only. Workloads changed to the chip thermal use case on 2026-12-01 (owner decision). No run has been done. Items marked "candidate" are proposals to confirm or replace during the pilot. The [research plan](research-plan.md) holds the goal, stages, and approvals. The [gap analysis](literature/gap-analysis.md) explains which earlier results each design choice responds to.
 
 ## 1. Cost model and break-even
 
@@ -38,28 +38,30 @@ The linear model assumes each query costs about the same. The analysis checks th
 
 ## 2. Workloads
 
-All workloads keep geometry and boundary type fixed. Parameters enter through coefficients or sources. Each query is one new parameter vector drawn from a recorded distribution; the answer is the solution on a fixed output grid. The final held-out parameters are never used for training or tuning.
+All workloads come from the chip thermal use case ([use-case-chip-thermal.md](literature/use-case-chip-thermal.md)), except the optional W3. All keep geometry and boundary type fixed. Parameters enter through boundary coefficients or source positions. Each query is one new parameter vector drawn from a recorded distribution; the answer is the temperature rise on a fixed output grid. The final held-out parameters are never used for training or tuning.
 
-| ID | Candidate equation | Parameters | Stage |
+The governing equation is steady heat conduction with layered conductivity, `∇·(k(z)∇T) + q_V = 0`, with convection `−k ∂T/∂n = h(T − T_amb)` on the top and bottom faces and insulated sides (DeepOHeat-v1 Eqs. (2) to (5)). Lengths are in mm on the chip `[0, 1] × [0, 1] × [0, 0.55]`.
+
+| ID | Problem | Parameters | Stage |
 |---|---|---|---|
-| W0 | 1D heat equation, `u_t = α u_xx` on (0, 1), with a known exact solution | α, or none | 1 (pilot) |
-| W1 | `−∇·(k(x, y; μ) ∇u) = f` on the unit square, Dirichlet boundary, with `k = 1 + μ₁x + μ₂y`, `μ ∈ [−1/4, 1/4]²`, `f = 1` | 2 | 1 |
-| W1b | Same as W1 with `k = 1 + Σᵢ μᵢ φᵢ(x, y)` for a fixed set of smooth shapes `φᵢ` | 4 to 6 | 2 |
-| W2 | `u_t − ∇·(k(x, y; μ) ∇u) = f` on the unit square, zero boundary values, a fixed initial state; query returns `u` at the final time | 2 | 2 |
-| W3 | Viscous Burgers' equation, `u_t + u u_x = ν u_xx` on (−1, 1), `u(x, 0) = −sin(πx)`, zero boundary values | ν in a range that includes steep fronts | 2 |
+| W0 | DeepOHeat (DAC 2023) cooling case: k = 0.1 W/(m K), heat layer 0.25 ≤ z ≤ 0.30 over the whole area, total 0.000625 W. Reduces to a 1D problem in z with an exact solution | `h_top, h_bot ∈ [333.33, 1000] W/(m² K)` | 1 (pilot) |
+| W1 | DeepOHeat-v1 three-layer chip (k = 20, 1, 1 W/(m K) from the bottom; layers 0.1, 0.05, 0.4 mm), one fixed layout of components C0 to C9 in the middle layer | `h_top, h_bot ∈ [333.33, 1000] W/(m² K)` | 1 |
+| W1b | Same chip, `h = 500 W/(m² K)` on both faces, positions of m components | 2m, with m = 2, 5, 10 | 2 |
+| W2 | Transient form of W1, `ρ c_p ∂T/∂t = ∇·(k∇T) + q_V` (DeepOHeat Eq. (1)), fixed initial state; query returns the rise at a final time | 2 | 2 |
+| W3 (optional) | Viscous Burgers' equation, `u_t + u u_x = ν u_xx` on (−1, 1), `u(x, 0) = −sin(πx)`, zero boundary values | ν in a range that includes steep fronts | 2 |
 
-The W1 details (inputs, normalization, boundary handling, residual, and loss) are in [model-equations.md](model-equations.md). W1b, W2, and W3 get the same level of detail before Stage 2 starts. An alternative for W3 is 2D advection-diffusion with a Péclet-number parameter; the pilot decides which is more informative for the cost of the work.
+The exact problems the model learns (inputs, scaling, interface conditions, residuals, and loss) are in [model-equations.md](model-equations.md). W2 needs a source for ρ and c_p before Stage 2. The owner decides before Stage 2 whether W3 stays.
 
 ## 3. Accuracy check and reference solutions
 
-- **Error measure:** relative L2 error on the shared output grid, per held-out parameter:
+- **Error measure:** relative L2 error on the shared output grid, per held-out parameter, computed on the temperature rise θ = T − T_amb (not on T in kelvin, where the ambient offset would hide almost any error):
 
   ```text
-  ε_rel = ‖u − u_ref‖₂ / ‖u_ref‖₂
+  ε_rel = ‖θ − θ_ref‖₂ / ‖θ_ref‖₂
   ```
 
 - **Targets:** 1e-2 and 1e-3 primary; 1e-4 a stretch target inside the fixed budget.
-- **Reference:** an exact or manufactured solution where possible (W0, and manufactured cases for checking the code). Otherwise a fine-grid solution with a grid-refinement check, so that the reference error is at least ten times smaller than the tightest target. The classical solver under test is never its own reference.
+- **Reference:** an exact or manufactured solution where possible (W0 has an exact 1D solution; manufactured cases check the 3D code). Otherwise a fine-grid solution with a grid-refinement check, so that the reference error is at least ten times smaller than the tightest target. The classical solver under test is never its own reference.
 - **Acceptance rule (candidate):** a method passes a target when a declared summary of the per-parameter errors (for example the 95th percentile over the held-out set) is at or below the target. The rule is fixed before the gate is run.
 - **Gate:** full energy trials for a target start only when both methods pass it. A method that fails is recorded with its errors and its full cost. A failing PINN is a result, not missing work.
 
@@ -67,10 +69,10 @@ The W1 details (inputs, normalization, boundary handling, residual, and loss) ar
 
 The baseline must be strong, because a weak baseline creates a false break-even. McGreivy and Hakim found that most papers claiming a neural speedup used a weak baseline (see [their note](../references/mcgreivy-hakim-2024-weak-baselines.md)).
 
-- **Discretization:** second-order finite differences. For W1, a five-point stencil with face-averaged conductivity.
-- **Solvers to compare (candidates):** a sparse direct solver (a direct LU solve beat multigrid-preconditioned CG on small 2D Poisson grids in [McGreivy and Hakim 2024](../references/mcgreivy-hakim-2024-weak-baselines.md)); CG with AMG (for example PyAMG); CG with incomplete Cholesky. For W2, an implicit time stepper with the same linear solvers. For W3, Newton's method inside an implicit time stepper. The fastest option that reaches the target becomes the baseline, and the choice is recorded.
+- **Discretization:** second-order finite differences. For W1 and W1b, a 3D seven-point stencil with harmonic face-averaged conductivity, layer interfaces on cell faces, and Robin rows on the cooled faces (the matrix stays symmetric positive definite). A z spacing of 0.01 mm puts five cells across the 0.05 mm heat layer. W0 uses the 1D form.
+- **Solvers to compare (candidates):** a sparse direct solver (a direct LU solve beat multigrid-preconditioned CG on small 2D Poisson grids in [McGreivy and Hakim 2024](../references/mcgreivy-hakim-2024-weak-baselines.md); in 3D its fill-in grows quickly, so this must be measured); CG with AMG (for example PyAMG; multigrid is an established full-chip thermal solver, Li et al. 2006, and DeepOHeat-v1 uses GMRES with AMG as its reference); CG with incomplete Cholesky. For W2, an implicit time stepper with the same linear solvers. For W3, Newton's method inside an implicit time stepper. The fastest option that reaches the target becomes the baseline, and the choice is recorded.
 - **Error matching:** for each target, sweep grid size and solver tolerance on validation parameters, then use the cheapest setting that passes. This follows the error-matched comparison in [Zhang et al. 2026](../references/zhang-2026-breakeven-complexity.md), rather than comparing against one fixed fine grid.
-- **Valid reuse:** keep the sparsity pattern and any setup that stays valid for a new parameter. A new conductivity changes the matrix, so a factorization is not reused unless that is shown to be valid. Do not reuse cached answers for repeated identical queries.
+- **Valid reuse:** keep the sparsity pattern and any setup that stays valid for a new parameter. In W1 a new pair of heat transfer coefficients changes only the Robin rows, but that still changes the matrix, so a factorization or AMG hierarchy is not reused unless that is shown to be valid. In W1b only the source vector changes, so the matrix, its factorization, and the AMG hierarchy are valid reuse and count as setup `S_C`. Do not reuse cached answers for repeated identical queries.
 - **Cost split:** measure assembly, setup, solve, and output sampling separately.
 
 ## 5. PINN training and the cost ledger
@@ -115,7 +117,7 @@ A known risk: one earlier review reported that its own advance estimate understa
 
 ## 9. Warm start (C4)
 
-- The trained PINN predicts the solution for a new parameter. The classical iterative solver (CG with AMG, or Newton for W3) starts from that prediction instead of zero, and runs to the same stopping rule as the error-matched baseline.
+- The trained PINN predicts the solution for a new parameter. The classical iterative solver (CG with AMG, or Newton for W3) starts from that prediction instead of zero, and runs to the same stopping rule as the error-matched baseline. DeepOHeat-v1 already uses this idea (network output as the GMRES initial guess, Sec. V-C), but compares against an unpreconditioned solver started from a random guess. We compare against the error-matched preconditioned solver started from zero, and charge training in energy.
 - Accuracy is then set by the classical solver, so the PINN does not need to pass the gate itself. A shorter, cheaper training run may be enough. Whether it is enough is a question to test, not an assumption.
 - Costs: `S_W` is the PINN training ledger used for the warm start; `e_W` is the forward pass plus the warm-started solve. Report iterations, runtime, and energy per query, and the break-even against the plain solver.
 
@@ -149,6 +151,6 @@ The gap IDs are defined in the [gap analysis](literature/gap-analysis.md).
 |---|---|
 | G1 Measured energy for both methods at matched accuracy | Energy per query and setup energy for both methods on W1 (Stage 1), then W1b, W2, W3 |
 | G2 Physics-trained break-even under a full cost ledger | N* with tuning, failures, and seed spread charged, error-matched baseline, one machine |
-| G3 Break-even across problems, targets, and parameter dimension | The N* table over W1 to W3, two or three targets, and W1 against W1b |
+| G3 Break-even across problems, targets, and parameter dimension | The N* table over W1, W1b, W2 (and W3 if kept), two or three targets, and W1b with m = 2, 5, 10 |
 | G4 A pilot predictor checked against measurement | Predicted against measured N*, with the ratio and the pre-set criterion |
 | G5 Physics-trained warm start charged in a break-even, in energy | N* for the warm start against the plain error-matched solver |
