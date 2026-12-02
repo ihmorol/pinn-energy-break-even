@@ -1,0 +1,17 @@
+
+# Smoke test fixture (tests/test_end_to_end.py), not a run setting.
+[gate]
+targets = [1.0]
+
+[reference]
+method = "refined"
+# Ratio 2 with the heat-layer edges on cell faces, as in configs/w0-reference.toml but coarser.
+n_cells = [[1, 1, 11], [1, 1, 22], [1, 1, 44]]
+order_max = 2.0
+safety_factor = 1.25
+
+[classical]
+method = "lu"
+rtol = 1.0e-10
+maxiter = 1000
+threads = 1

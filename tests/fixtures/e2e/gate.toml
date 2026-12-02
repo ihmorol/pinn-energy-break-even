@@ -1,0 +1,13 @@
+
+# Smoke test fixture (tests/test_end_to_end.py), not a run setting.
+[gate]
+method = "<method>"
+target = "<target>"
+rule = "worst"
+quantile = 0.95
+threads = 1
+references = "<references>"
+
+[model]
+path = "<model_path>"
+sha256 = "<model_sha256>"
