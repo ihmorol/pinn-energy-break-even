@@ -55,7 +55,7 @@ def caption(fig, text, note=None):
     fig.text(0.5, 0.025, textwrap.fill(text, 125), ha="center", va="bottom", fontsize=13,
              bbox=dict(boxstyle="round,pad=0.6", fc="#fff8e1", ec="#d9b650"))
     if note:
-        fig.text(0.995, 0.15, note, ha="right", va="bottom", fontsize=9, color="#777777")
+        fig.text(0.995, 0.995, note, ha="right", va="top", fontsize=9, color="#777777")
 
 
 def save(fig, draw, n_frames, name):
@@ -447,7 +447,7 @@ def pinn_training(cfg):
                r" + \lambda_{bot}\,\mathrm{mean}(r_{bot}^2),\qquad \mathrm{all}\ \lambda = 1$")
         spec = fig.add_gridspec(1, 3, left=0.06, right=0.98, top=0.76, bottom=0.2, wspace=0.35)
         ax_curve, ax_res, ax_hist = (fig.add_subplot(spec[0, c]) for c in range(3))
-        for ax in (ax_curve, ax_res):
+        for ax in (ax_curve, ax_res) if phase == "train" else (ax_curve,):
             ax.axhspan(*(d["z_heat"] * MM), color="#ffd9b3")
             ax.set_ylabel("height z (mm)")
             ax.set_ylim(0, z[-1])

@@ -358,7 +358,7 @@ function render(t) {
   }
   if (t >= 33 && t < 45.3) {
     // Twenty moves, 0.5 s each, eased; each move blends through three solved steps.
-    const move = Math.min(19, Math.floor((t - 34) / 0.5)), u = t < 34 ? 0 : window01(t - 34 - move * 0.5, 0, 0.42);
+    const move = Math.min(19, Math.max(0, Math.floor((t - 34) / 0.5))), u = t < 34 ? 0 : window01(t - 34 - move * 0.5, 0, 0.42);
     const list = [{ centres: D.layout.map(([x, y]) => [x, y]), field: D.cooling[0].field }, ...D.layouts];
     const [a, b, w] = blend(list, move * 3 + u * 3);
     const centres = a.centres.map((c, k) => [lerp(c[0], b.centres[k][0], w), lerp(c[1], b.centres[k][1], w)]);

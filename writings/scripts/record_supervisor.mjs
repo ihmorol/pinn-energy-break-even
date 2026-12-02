@@ -61,6 +61,9 @@ try {
   console.log(`wrote ${out}, ${frames} frames`);
   ws.close();
 } finally {
+  // Chrome writes to its profile until it exits, so wait before removing it.
+  const exited = new Promise(r => chrome.once("exit", r));
   chrome.kill();
-  rmSync(profile, { recursive: true, force: true });
+  await exited;
+  rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 }
