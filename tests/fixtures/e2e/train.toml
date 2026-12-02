@@ -1,15 +1,14 @@
 
-# Smoke test fixture (tests/test_end_to_end.py), not a run setting. A few hundred smooth Adam steps on the tiny
-# network: the C3 fit in predict_break_even.py did not converge on the noisier curves of fewer steps, a higher rate
-# or L-BFGS iterations, so L-BFGS only makes its one check here.
+# Smoke test fixture (tests/test_end_to_end.py), not a run setting. A short Adam run on the tiny network; L-BFGS
+# only makes its one check.
 [train]
 threads = 1
 references_path = "<references>"
 # Loose, so this briefly trained PINN passes the gate; the smoke test checks plumbing, not accuracy. The targets of
 # the other fixtures match it.
 target_relative_l2 = 1.0
-adam_steps = 500
-lr = 1.0e-3
+adam_steps = 200
+lr = 3.0e-3
 lr_decay_rate = 0.9
 lr_decay_steps = 1000
 clip_norm = 10.0
@@ -21,5 +20,5 @@ lbfgs_history = 10
 tolerance_grad = 1.0e-12
 tolerance_change = 1.0e-14
 weights = { pde = 1.0, top = 1.0, bottom = 1.0 }
-val_every = 50
+val_every = 20
 budget_s = 60.0

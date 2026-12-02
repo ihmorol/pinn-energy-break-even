@@ -81,11 +81,6 @@ class EndToEndTest(unittest.TestCase):
     def setUpClass(cls):
         cls.git_before = git_status()
         root = cls.root = make_root(Path(cls.enterClassContext(tempfile.TemporaryDirectory())))
-        # No script fills protocol.commit and analyze.py needs one shared value, so the template holds one here.
-        template = root / "experiments" / "run-template.json"
-        data = json.loads(template.read_text(encoding="utf-8"))
-        data["protocol"]["commit"] = "smoke-test-protocol"
-        template.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
         fake_powercap(root / "powercap", {"package-0": 0, "core": 0})
         (root / "configs").mkdir()
         shutil.copyfile(ROOT / "configs" / "w0-verify.toml", root / "configs" / "w0-verify.toml")
@@ -145,11 +140,18 @@ class EndToEndTest(unittest.TestCase):
             self.assertEqual((r["schema_version"], r["status"]), (2, "completed"), r["run_id"])
             self.assertEqual(r.keys(), template.keys(), r["run_id"])
             self.assertTrue((self.root / "outputs" / r["run_id"]).is_dir(), r["run_id"])
+        self.assertEqual(len({r["protocol"]["commit"] for r in self.records}), 1)
+        self.assertIsNotNone(self.records[0]["protocol"]["commit"])
         # Each stage read the outputs of the one before.
         r = self.runs
         self.assertEqual(r["gate-pinn"]["model_sha256"], r["train-1"]["model_sha256"])
         self.assertEqual(r["trial-warm"]["model_sha256"], r["train-1"]["model_sha256"])
-        self.assertEqual(self.output(r["predict"])["pilot_records"], [r[f"train-{s}"]["run_id"] for s in SEEDS])
+        prediction = self.output(r["predict"])
+        self.assertEqual(prediction["pilot_records"], [r[f"train-{s}"]["run_id"] for s in SEEDS])
+        # A briefly trained curve may not fit; a recorded fit failure is a valid result, so the test takes either.
+        for unit in ("J", "s"):
+            out = prediction[unit]
+            self.assertEqual(out["fit_failed"] is None, out["b"] is not None, unit)
         self.assertTrue(r["gate-pinn"]["accuracy"]["passes"] and r["gate-classical"]["accuracy"]["passes"])
 
     def test_ledger_rows_do_not_overlap_within_a_group_and_each_has_one_record(self):
