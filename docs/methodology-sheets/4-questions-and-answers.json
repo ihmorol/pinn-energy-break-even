@@ -1,0 +1,2132 @@
+{
+ "name": "4-questions-and-answers",
+ "title": "Break-even study: questions and answers",
+ "caption": "Answers, with evidence, to the questions a careful reader would ask about each box of the overview.",
+ "page": "a4-landscape",
+ "writing": {
+  "forbid_dashes": true,
+  "banned_words": [
+   "delve",
+   "moreover",
+   "furthermore",
+   "underscore",
+   "leverage",
+   "utilize"
+  ],
+  "forbid_words": [
+   "supervisor",
+   "committee"
+  ]
+ },
+ "pages": [
+  {
+   "heading": "Part 1 · Questions on the overview, boxes 1 to 7",
+   "flow": [
+    {
+     "type": "qa",
+     "number": 1,
+     "question": "Why chip heat, and why W1 before the floorplan case?",
+     "tone": "peach",
+     "items": [
+      "The chip case is a real many-query use: one published layout search runs 1 000 steps, each needing a temperature field.",
+      "W1 keeps 2 inputs (the cooling pair), so a full Stage 1 result fits the course time. W1b, with 2*m* source positions, is the use case itself and comes in Stage 2.",
+      "DeepOHeat reports the cooling pair makes only slight differences, so W1 may be easy for the PINN. W1b tests the harder side."
+     ],
+     "evidence": "Owner decision, 2026-12-01 (docs/research-plan.md, Sec. 5); DeepOHeat-v1, Sec. VI-C; docs/equation-guide.md, Sec. 7."
+    },
+    {
+     "type": "qa",
+     "number": 1,
+     "question": "What does the W0 answer look like?",
+     "tone": "peach",
+     "items": [
+      {
+       "plot": {
+        "x": [
+         0,
+         0.55
+        ],
+        "y": [
+         0,
+         1.9
+        ],
+        "xticks": [
+         0,
+         0.1,
+         0.25,
+         0.3,
+         0.4,
+         0.55
+        ],
+        "yticks": [
+         0.5,
+         1,
+         1.5
+        ],
+        "xlabel": "z",
+        "alt": "W0 exact temperature rise against height",
+        "series": [
+         {
+          "points": [
+           [
+            0.0,
+            0.9375
+           ],
+           [
+            0.005,
+            0.9531
+           ],
+           [
+            0.01,
+            0.9688
+           ],
+           [
+            0.015,
+            0.9844
+           ],
+           [
+            0.02,
+            1.0
+           ],
+           [
+            0.025,
+            1.0156
+           ],
+           [
+            0.03,
+            1.0313
+           ],
+           [
+            0.035,
+            1.0469
+           ],
+           [
+            0.04,
+            1.0625
+           ],
+           [
+            0.045,
+            1.0781
+           ],
+           [
+            0.05,
+            1.0938
+           ],
+           [
+            0.055,
+            1.1094
+           ],
+           [
+            0.06,
+            1.125
+           ],
+           [
+            0.065,
+            1.1406
+           ],
+           [
+            0.07,
+            1.1563
+           ],
+           [
+            0.075,
+            1.1719
+           ],
+           [
+            0.08,
+            1.1875
+           ],
+           [
+            0.085,
+            1.2031
+           ],
+           [
+            0.09,
+            1.2188
+           ],
+           [
+            0.095,
+            1.2344
+           ],
+           [
+            0.1,
+            1.25
+           ],
+           [
+            0.105,
+            1.2656
+           ],
+           [
+            0.11,
+            1.2813
+           ],
+           [
+            0.115,
+            1.2969
+           ],
+           [
+            0.12,
+            1.3125
+           ],
+           [
+            0.125,
+            1.3281
+           ],
+           [
+            0.13,
+            1.3438
+           ],
+           [
+            0.135,
+            1.3594
+           ],
+           [
+            0.14,
+            1.375
+           ],
+           [
+            0.145,
+            1.3906
+           ],
+           [
+            0.15,
+            1.4063
+           ],
+           [
+            0.155,
+            1.4219
+           ],
+           [
+            0.16,
+            1.4375
+           ],
+           [
+            0.165,
+            1.4531
+           ],
+           [
+            0.17,
+            1.4688
+           ],
+           [
+            0.175,
+            1.4844
+           ],
+           [
+            0.18,
+            1.5
+           ],
+           [
+            0.185,
+            1.5156
+           ],
+           [
+            0.19,
+            1.5313
+           ],
+           [
+            0.195,
+            1.5469
+           ],
+           [
+            0.2,
+            1.5625
+           ],
+           [
+            0.205,
+            1.5781
+           ],
+           [
+            0.21,
+            1.5938
+           ],
+           [
+            0.215,
+            1.6094
+           ],
+           [
+            0.22,
+            1.625
+           ],
+           [
+            0.225,
+            1.6406
+           ],
+           [
+            0.23,
+            1.6563
+           ],
+           [
+            0.235,
+            1.6719
+           ],
+           [
+            0.24,
+            1.6875
+           ],
+           [
+            0.245,
+            1.7031
+           ],
+           [
+            0.25,
+            1.7188
+           ],
+           [
+            0.255,
+            1.7328
+           ],
+           [
+            0.26,
+            1.7438
+           ],
+           [
+            0.265,
+            1.7516
+           ],
+           [
+            0.27,
+            1.7563
+           ],
+           [
+            0.275,
+            1.7578
+           ],
+           [
+            0.28,
+            1.7563
+           ],
+           [
+            0.285,
+            1.7516
+           ],
+           [
+            0.29,
+            1.7438
+           ],
+           [
+            0.295,
+            1.7328
+           ],
+           [
+            0.3,
+            1.7188
+           ],
+           [
+            0.305,
+            1.7031
+           ],
+           [
+            0.31,
+            1.6875
+           ],
+           [
+            0.315,
+            1.6719
+           ],
+           [
+            0.32,
+            1.6563
+           ],
+           [
+            0.325,
+            1.6406
+           ],
+           [
+            0.33,
+            1.625
+           ],
+           [
+            0.335,
+            1.6094
+           ],
+           [
+            0.34,
+            1.5938
+           ],
+           [
+            0.345,
+            1.5781
+           ],
+           [
+            0.35,
+            1.5625
+           ],
+           [
+            0.355,
+            1.5469
+           ],
+           [
+            0.36,
+            1.5313
+           ],
+           [
+            0.365,
+            1.5156
+           ],
+           [
+            0.37,
+            1.5
+           ],
+           [
+            0.375,
+            1.4844
+           ],
+           [
+            0.38,
+            1.4688
+           ],
+           [
+            0.385,
+            1.4531
+           ],
+           [
+            0.39,
+            1.4375
+           ],
+           [
+            0.395,
+            1.4219
+           ],
+           [
+            0.4,
+            1.4063
+           ],
+           [
+            0.405,
+            1.3906
+           ],
+           [
+            0.41,
+            1.375
+           ],
+           [
+            0.415,
+            1.3594
+           ],
+           [
+            0.42,
+            1.3438
+           ],
+           [
+            0.425,
+            1.3281
+           ],
+           [
+            0.43,
+            1.3125
+           ],
+           [
+            0.435,
+            1.2969
+           ],
+           [
+            0.44,
+            1.2813
+           ],
+           [
+            0.445,
+            1.2656
+           ],
+           [
+            0.45,
+            1.25
+           ],
+           [
+            0.455,
+            1.2344
+           ],
+           [
+            0.46,
+            1.2188
+           ],
+           [
+            0.465,
+            1.2031
+           ],
+           [
+            0.47,
+            1.1875
+           ],
+           [
+            0.475,
+            1.1719
+           ],
+           [
+            0.48,
+            1.1563
+           ],
+           [
+            0.485,
+            1.1406
+           ],
+           [
+            0.49,
+            1.125
+           ],
+           [
+            0.495,
+            1.1094
+           ],
+           [
+            0.5,
+            1.0938
+           ],
+           [
+            0.505,
+            1.0781
+           ],
+           [
+            0.51,
+            1.0625
+           ],
+           [
+            0.515,
+            1.0469
+           ],
+           [
+            0.52,
+            1.0313
+           ],
+           [
+            0.525,
+            1.0156
+           ],
+           [
+            0.53,
+            1.0
+           ],
+           [
+            0.535,
+            0.9844
+           ],
+           [
+            0.54,
+            0.9688
+           ],
+           [
+            0.545,
+            0.9531
+           ],
+           [
+            0.55,
+            0.9375
+           ]
+          ],
+          "color": "red",
+          "label": "weak",
+          "label_at": [
+           0.4,
+           1.55
+          ]
+         },
+         {
+          "points": [
+           [
+            0.0,
+            0.7401
+           ],
+           [
+            0.005,
+            0.7525
+           ],
+           [
+            0.01,
+            0.7648
+           ],
+           [
+            0.015,
+            0.7771
+           ],
+           [
+            0.02,
+            0.7895
+           ],
+           [
+            0.025,
+            0.8018
+           ],
+           [
+            0.03,
+            0.8141
+           ],
+           [
+            0.035,
+            0.8265
+           ],
+           [
+            0.04,
+            0.8388
+           ],
+           [
+            0.045,
+            0.8512
+           ],
+           [
+            0.05,
+            0.8635
+           ],
+           [
+            0.055,
+            0.8758
+           ],
+           [
+            0.06,
+            0.8882
+           ],
+           [
+            0.065,
+            0.9005
+           ],
+           [
+            0.07,
+            0.9128
+           ],
+           [
+            0.075,
+            0.9252
+           ],
+           [
+            0.08,
+            0.9375
+           ],
+           [
+            0.085,
+            0.9498
+           ],
+           [
+            0.09,
+            0.9622
+           ],
+           [
+            0.095,
+            0.9745
+           ],
+           [
+            0.1,
+            0.9868
+           ],
+           [
+            0.105,
+            0.9992
+           ],
+           [
+            0.11,
+            1.0115
+           ],
+           [
+            0.115,
+            1.0239
+           ],
+           [
+            0.12,
+            1.0362
+           ],
+           [
+            0.125,
+            1.0485
+           ],
+           [
+            0.13,
+            1.0609
+           ],
+           [
+            0.135,
+            1.0732
+           ],
+           [
+            0.14,
+            1.0855
+           ],
+           [
+            0.145,
+            1.0979
+           ],
+           [
+            0.15,
+            1.1102
+           ],
+           [
+            0.155,
+            1.1225
+           ],
+           [
+            0.16,
+            1.1349
+           ],
+           [
+            0.165,
+            1.1472
+           ],
+           [
+            0.17,
+            1.1595
+           ],
+           [
+            0.175,
+            1.1719
+           ],
+           [
+            0.18,
+            1.1842
+           ],
+           [
+            0.185,
+            1.1965
+           ],
+           [
+            0.19,
+            1.2089
+           ],
+           [
+            0.195,
+            1.2212
+           ],
+           [
+            0.2,
+            1.2336
+           ],
+           [
+            0.205,
+            1.2459
+           ],
+           [
+            0.21,
+            1.2582
+           ],
+           [
+            0.215,
+            1.2706
+           ],
+           [
+            0.22,
+            1.2829
+           ],
+           [
+            0.225,
+            1.2952
+           ],
+           [
+            0.23,
+            1.3076
+           ],
+           [
+            0.235,
+            1.3199
+           ],
+           [
+            0.24,
+            1.3322
+           ],
+           [
+            0.245,
+            1.3446
+           ],
+           [
+            0.25,
+            1.3569
+           ],
+           [
+            0.255,
+            1.3677
+           ],
+           [
+            0.26,
+            1.3753
+           ],
+           [
+            0.265,
+            1.3799
+           ],
+           [
+            0.27,
+            1.3813
+           ],
+           [
+            0.275,
+            1.3795
+           ],
+           [
+            0.28,
+            1.3747
+           ],
+           [
+            0.285,
+            1.3667
+           ],
+           [
+            0.29,
+            1.3556
+           ],
+           [
+            0.295,
+            1.3414
+           ],
+           [
+            0.3,
+            1.324
+           ],
+           [
+            0.305,
+            1.3051
+           ],
+           [
+            0.31,
+            1.2862
+           ],
+           [
+            0.315,
+            1.2673
+           ],
+           [
+            0.32,
+            1.2484
+           ],
+           [
+            0.325,
+            1.2294
+           ],
+           [
+            0.33,
+            1.2105
+           ],
+           [
+            0.335,
+            1.1916
+           ],
+           [
+            0.34,
+            1.1727
+           ],
+           [
+            0.345,
+            1.1538
+           ],
+           [
+            0.35,
+            1.1349
+           ],
+           [
+            0.355,
+            1.116
+           ],
+           [
+            0.36,
+            1.097
+           ],
+           [
+            0.365,
+            1.0781
+           ],
+           [
+            0.37,
+            1.0592
+           ],
+           [
+            0.375,
+            1.0403
+           ],
+           [
+            0.38,
+            1.0214
+           ],
+           [
+            0.385,
+            1.0025
+           ],
+           [
+            0.39,
+            0.9836
+           ],
+           [
+            0.395,
+            0.9646
+           ],
+           [
+            0.4,
+            0.9457
+           ],
+           [
+            0.405,
+            0.9268
+           ],
+           [
+            0.41,
+            0.9079
+           ],
+           [
+            0.415,
+            0.889
+           ],
+           [
+            0.42,
+            0.8701
+           ],
+           [
+            0.425,
+            0.8512
+           ],
+           [
+            0.43,
+            0.8322
+           ],
+           [
+            0.435,
+            0.8133
+           ],
+           [
+            0.44,
+            0.7944
+           ],
+           [
+            0.445,
+            0.7755
+           ],
+           [
+            0.45,
+            0.7566
+           ],
+           [
+            0.455,
+            0.7377
+           ],
+           [
+            0.46,
+            0.7188
+           ],
+           [
+            0.465,
+            0.6998
+           ],
+           [
+            0.47,
+            0.6809
+           ],
+           [
+            0.475,
+            0.662
+           ],
+           [
+            0.48,
+            0.6431
+           ],
+           [
+            0.485,
+            0.6242
+           ],
+           [
+            0.49,
+            0.6053
+           ],
+           [
+            0.495,
+            0.5863
+           ],
+           [
+            0.5,
+            0.5674
+           ],
+           [
+            0.505,
+            0.5485
+           ],
+           [
+            0.51,
+            0.5296
+           ],
+           [
+            0.515,
+            0.5107
+           ],
+           [
+            0.52,
+            0.4918
+           ],
+           [
+            0.525,
+            0.4729
+           ],
+           [
+            0.53,
+            0.4539
+           ],
+           [
+            0.535,
+            0.435
+           ],
+           [
+            0.54,
+            0.4161
+           ],
+           [
+            0.545,
+            0.3972
+           ],
+           [
+            0.55,
+            0.3783
+           ]
+          ],
+          "color": "purple",
+          "label": "uneven",
+          "label_at": [
+           0.44,
+           0.98
+          ]
+         },
+         {
+          "points": [
+           [
+            0.0,
+            0.3125
+           ],
+           [
+            0.005,
+            0.3281
+           ],
+           [
+            0.01,
+            0.3437
+           ],
+           [
+            0.015,
+            0.3594
+           ],
+           [
+            0.02,
+            0.375
+           ],
+           [
+            0.025,
+            0.3906
+           ],
+           [
+            0.03,
+            0.4062
+           ],
+           [
+            0.035,
+            0.4219
+           ],
+           [
+            0.04,
+            0.4375
+           ],
+           [
+            0.045,
+            0.4531
+           ],
+           [
+            0.05,
+            0.4687
+           ],
+           [
+            0.055,
+            0.4844
+           ],
+           [
+            0.06,
+            0.5
+           ],
+           [
+            0.065,
+            0.5156
+           ],
+           [
+            0.07,
+            0.5312
+           ],
+           [
+            0.075,
+            0.5469
+           ],
+           [
+            0.08,
+            0.5625
+           ],
+           [
+            0.085,
+            0.5781
+           ],
+           [
+            0.09,
+            0.5937
+           ],
+           [
+            0.095,
+            0.6094
+           ],
+           [
+            0.1,
+            0.625
+           ],
+           [
+            0.105,
+            0.6406
+           ],
+           [
+            0.11,
+            0.6562
+           ],
+           [
+            0.115,
+            0.6719
+           ],
+           [
+            0.12,
+            0.6875
+           ],
+           [
+            0.125,
+            0.7031
+           ],
+           [
+            0.13,
+            0.7187
+           ],
+           [
+            0.135,
+            0.7344
+           ],
+           [
+            0.14,
+            0.75
+           ],
+           [
+            0.145,
+            0.7656
+           ],
+           [
+            0.15,
+            0.7812
+           ],
+           [
+            0.155,
+            0.7969
+           ],
+           [
+            0.16,
+            0.8125
+           ],
+           [
+            0.165,
+            0.8281
+           ],
+           [
+            0.17,
+            0.8437
+           ],
+           [
+            0.175,
+            0.8594
+           ],
+           [
+            0.18,
+            0.875
+           ],
+           [
+            0.185,
+            0.8906
+           ],
+           [
+            0.19,
+            0.9062
+           ],
+           [
+            0.195,
+            0.9219
+           ],
+           [
+            0.2,
+            0.9375
+           ],
+           [
+            0.205,
+            0.9531
+           ],
+           [
+            0.21,
+            0.9687
+           ],
+           [
+            0.215,
+            0.9844
+           ],
+           [
+            0.22,
+            1.0
+           ],
+           [
+            0.225,
+            1.0156
+           ],
+           [
+            0.23,
+            1.0312
+           ],
+           [
+            0.235,
+            1.0469
+           ],
+           [
+            0.24,
+            1.0625
+           ],
+           [
+            0.245,
+            1.0781
+           ],
+           [
+            0.25,
+            1.0937
+           ],
+           [
+            0.255,
+            1.1078
+           ],
+           [
+            0.26,
+            1.1187
+           ],
+           [
+            0.265,
+            1.1266
+           ],
+           [
+            0.27,
+            1.1312
+           ],
+           [
+            0.275,
+            1.1328
+           ],
+           [
+            0.28,
+            1.1312
+           ],
+           [
+            0.285,
+            1.1266
+           ],
+           [
+            0.29,
+            1.1187
+           ],
+           [
+            0.295,
+            1.1078
+           ],
+           [
+            0.3,
+            1.0937
+           ],
+           [
+            0.305,
+            1.0781
+           ],
+           [
+            0.31,
+            1.0625
+           ],
+           [
+            0.315,
+            1.0469
+           ],
+           [
+            0.32,
+            1.0312
+           ],
+           [
+            0.325,
+            1.0156
+           ],
+           [
+            0.33,
+            1.0
+           ],
+           [
+            0.335,
+            0.9844
+           ],
+           [
+            0.34,
+            0.9687
+           ],
+           [
+            0.345,
+            0.9531
+           ],
+           [
+            0.35,
+            0.9375
+           ],
+           [
+            0.355,
+            0.9219
+           ],
+           [
+            0.36,
+            0.9062
+           ],
+           [
+            0.365,
+            0.8906
+           ],
+           [
+            0.37,
+            0.875
+           ],
+           [
+            0.375,
+            0.8594
+           ],
+           [
+            0.38,
+            0.8437
+           ],
+           [
+            0.385,
+            0.8281
+           ],
+           [
+            0.39,
+            0.8125
+           ],
+           [
+            0.395,
+            0.7969
+           ],
+           [
+            0.4,
+            0.7812
+           ],
+           [
+            0.405,
+            0.7656
+           ],
+           [
+            0.41,
+            0.75
+           ],
+           [
+            0.415,
+            0.7344
+           ],
+           [
+            0.42,
+            0.7187
+           ],
+           [
+            0.425,
+            0.7031
+           ],
+           [
+            0.43,
+            0.6875
+           ],
+           [
+            0.435,
+            0.6719
+           ],
+           [
+            0.44,
+            0.6562
+           ],
+           [
+            0.445,
+            0.6406
+           ],
+           [
+            0.45,
+            0.625
+           ],
+           [
+            0.455,
+            0.6094
+           ],
+           [
+            0.46,
+            0.5937
+           ],
+           [
+            0.465,
+            0.5781
+           ],
+           [
+            0.47,
+            0.5625
+           ],
+           [
+            0.475,
+            0.5469
+           ],
+           [
+            0.48,
+            0.5312
+           ],
+           [
+            0.485,
+            0.5156
+           ],
+           [
+            0.49,
+            0.5
+           ],
+           [
+            0.495,
+            0.4844
+           ],
+           [
+            0.5,
+            0.4687
+           ],
+           [
+            0.505,
+            0.4531
+           ],
+           [
+            0.51,
+            0.4375
+           ],
+           [
+            0.515,
+            0.4219
+           ],
+           [
+            0.52,
+            0.4062
+           ],
+           [
+            0.525,
+            0.3906
+           ],
+           [
+            0.53,
+            0.375
+           ],
+           [
+            0.535,
+            0.3594
+           ],
+           [
+            0.54,
+            0.3437
+           ],
+           [
+            0.545,
+            0.3281
+           ],
+           [
+            0.55,
+            0.3125
+           ]
+          ],
+          "color": "blue",
+          "label": "strong",
+          "label_at": [
+           0.4,
+           0.45
+          ]
+         }
+        ]
+       }
+      },
+      "Rise in K against height *z* in mm. Weak: both *h* = 333.33. Uneven: *h*_{top} = 1000, *h*_{bot} = 333.33. Strong: both *h* = 1000. The peak sits in the heat layer (0.25 to 0.30 mm); uneven cooling tilts the curve toward the weaker face."
+     ],
+     "evidence": "Computed from problems.w0_exact over the four held-out corner pairs; outflow equals the 625 W/m^{2} put in."
+    },
+    {
+     "type": "qa",
+     "number": 2,
+     "question": "Why 20 held-out pairs, and why the corners?",
+     "tone": "peach",
+     "items": [
+      "Errors are usually worst at the edge of the parameter box, so the 4 corners are always in. 16 more are Sobol pairs from their own seed.",
+      "The gate takes the worst pair, so a corner that fails decides the result.",
+      "8 and 20 are W0 pilot counts; W1 counts are set when the protocol is frozen."
+     ],
+     "evidence": "problems.parameter_sets; configs/w0-problem.toml [params]; tests/test_problems.py (sets disjoint, corners in, same hash per seed)."
+    },
+    {
+     "type": "qa",
+     "number": 3,
+     "question": "Why counters only, never an estimate?",
+     "tone": "peach",
+     "items": [
+      "The only earlier PINN energy break-even found used chip power ratings, not measurement. Estimating would repeat that.",
+      "If a counter is missing or unreadable, measure.counters raises and the run stops. It never falls back.",
+      "Limits are stated: AMD RAPL values come from a model, DRAM is not covered, NVML samples only part of the time."
+     ],
+     "evidence": "docs/literature/gap-analysis.md; implementation plan, Sec. 3.3; tests/test_measure.py (missing zone raises)."
+    },
+    {
+     "type": "qa",
+     "number": 2,
+     "question": "Which set of points is used where?",
+     "tone": "peach",
+     "items": [
+      {
+       "table": {
+        "head": [
+         "Set",
+         "Count (W0 pilot)",
+         "How made",
+         "Used by"
+        ],
+        "rows": [
+         [
+          "Adam points",
+          "2 000 + 200 + 200",
+          "random, new each step",
+          "the loss"
+         ],
+         [
+          "L-BFGS points",
+          "4 000 + 400 + 400",
+          "Sobol, fixed",
+          "the loss"
+         ],
+         [
+          "Validation pairs",
+          "8",
+          "Sobol, seed 1",
+          "sweep, best state"
+         ],
+         [
+          "Held-out pairs",
+          "20",
+          "4 corners + Sobol, seed 2",
+          "gate, trials"
+         ],
+         [
+          "Grid G",
+          "56 heights",
+          "every 0.01 mm",
+          "every error, every query"
+         ],
+         [
+          "Solver cells",
+          "11 to 176",
+          "uniform in *z*",
+          "classical solve only"
+         ]
+        ]
+       }
+      },
+      "Points are positions and cooling pairs together; pairs are only cooling values."
+     ],
+     "evidence": "configs/w0-train.toml [train]; configs/w0-problem.toml [params], [grid_out]; configs/w0-sweep.toml, w0-reference.toml."
+    },
+    {
+     "type": "qa",
+     "number": 4,
+     "question": "What does the pilot fix, and what is still open?",
+     "tone": "peach",
+     "items": [
+      "The W0 pilot runs every script once and sizes the blocks, budgets and stop rule on real timings.",
+      "Still open, our choice still to be confirmed: machine, protocol and budget approval; gate rule (worst or quantile); stop and retry rules; Δ*T*_{ref}; the W1 source layout and grid G; one network or one per layer; the predictor's agreement factor."
+     ],
+     "evidence": "docs/implementation-plan.md, Sec. 7, decisions 1 to 9; docs/research-plan.md, Sec. 8."
+    },
+    {
+     "type": "qa",
+     "number": 5,
+     "question": "How do we know the solver is right?",
+     "tone": "cyan",
+     "items": [
+      "On an answer we choose ourselves (manufactured), with the 20 to 1 layer jump and both cooled faces, the error must fall about 4 times when the cells halve: observed order ≥ 1.9.",
+      "On W0 it must match the exact formula. Quick check, LU, one pair: 11, 22, 44, 88 cells give 5.0, 1.2, 0.31, 0.077 × 10^{−3}: a factor 4 each time."
+     ],
+     "evidence": "tests/test_classical.py (order ≥ 1.9, one layer and layered); scripts/verify_classical.py; quick check run outside the run folders, one pair (500, 700)."
+    },
+    {
+     "type": "qa",
+     "number": 6,
+     "question": "Can the same code make its own reference?",
+     "tone": "cyan",
+     "items": [
+      "Yes, on much finer grids, if its error is shown to be at least 10 times below the tightest target. The setting under test is never its own reference.",
+      "A bug shared by both would not show, so the manufactured case and the W0 formula guard against it.",
+      "W0 check, 44, 88, 176 cells: estimate 2.8 × 10^{−5}, true 1.9 × 10^{−5}. The estimate errs on the safe side."
+     ],
+     "evidence": "scripts/make_reference.py, refinement_estimate (GCI factor 1.25, order capped at 2); quick check against w0_exact."
+    },
+    {
+     "type": "qa",
+     "number": 7,
+     "question": "Is reusing AMG between queries fair?",
+     "tone": "cyan",
+     "items": [
+      "In W1 a new cooling pair changes the face rows, so the matrix changes. A factorization cannot be reused.",
+      "An AMG built once at the box centre can: CG still solves each query's own matrix to rtol; only the step count can change. The sweep tries both and keeps the cheaper."
+     ],
+     "evidence": "classical.prepare, amg_reuse = fixed or per_query; configs/w0-sweep.toml; methodology, Sec. 4."
+    }
+   ],
+   "foot": "Numbers in circles are the box numbers of the overview. Quick checks were run outside the run folders and are not protocol runs."
+  },
+  {
+   "heading": "Part 1 · Questions on the overview, boxes 8 to 18",
+   "flow": [
+    {
+     "type": "qa",
+     "number": 8,
+     "question": "Why a plain network with the cooling pair as inputs?",
+     "tone": "blue",
+     "items": [
+      "It is the design the plan fixes: one network trained once for all pairs, from the equation alone.",
+      "A conditioned design (FiLM) gave about 10 times lower error in one preprint; it comes in only if the plain one fails the gate and the owner agrees, with its cost logged."
+     ],
+     "evidence": "docs/training-pipeline.md, C14; Lazareva and Tarakanov 2026 (preprint)."
+    },
+    {
+     "type": "qa",
+     "number": 11,
+     "question": "Is picking the best state by validation error fair?",
+     "tone": "green",
+     "items": [
+      "Yes: it uses the 8 validation pairs, never the 20 held-out ones. The gate is still the judge.",
+      "Those validation answers are classical solves, so their cost can be charged to *S*_{P}. Whether it is, is still to be confirmed."
+     ],
+     "evidence": "pinn.train (val only, no held-out argument); training pipeline, C18 and Sec. 10."
+    },
+    {
+     "type": "qa",
+     "number": 12,
+     "question": "What can one attempt end as?",
+     "tone": "green",
+     "items": [
+      {
+       "table": {
+        "head": [
+         "Written by",
+         "Label",
+         "Meaning"
+        ],
+        "rows": [
+         [
+          "training",
+          "budget_done",
+          "used all steps"
+         ],
+         [
+          "training",
+          "lbfgs_converged",
+          "gradient below tolerance"
+         ],
+         [
+          "training",
+          "optimizer_stalled",
+          "stopped early, gradient large"
+         ],
+         [
+          "training",
+          "stopped",
+          "3 600 s guard hit"
+         ],
+         [
+          "training",
+          "diverged",
+          "NaN or infinite loss"
+         ],
+         [
+          "gate",
+          "passed",
+          "worst pair meets target"
+         ],
+         [
+          "gate",
+          "missed_some_parameters",
+          "mean passes, worst fails"
+         ],
+         [
+          "gate",
+          "missed_target",
+          "mean fails too"
+         ]
+        ]
+       }
+      },
+      "Every one stays in the ledger and is charged to *S*_{P}."
+     ],
+     "evidence": "pinn.train stop reasons; scripts/gate.py labels; scripts/analyze.py charges tuning and training records whatever their status."
+    },
+    {
+     "type": "qa",
+     "number": 13,
+     "question": "Worst case or a quantile?",
+     "tone": "cyan",
+     "items": [
+      "The code does both; the configs use the worst case, the stricter one. The same rule applies to both methods and is fixed before the gate runs."
+     ],
+     "evidence": "evaluate.passes; configs/w0-gate.toml rule = worst; open decision 5."
+    },
+    {
+     "type": "qa",
+     "number": 14,
+     "question": "Why blocks of 100 with random gaps?",
+     "tone": "gray",
+     "items": [
+      "A counter has a smallest step and some noise; one query is far too short to read. A block makes the joules well above the noise.",
+      "The GPU power sensor samples only part of the time, so GPU blocks last at least 5 s, with random gaps so blocks do not line up with its sampling.",
+      "100 and 10 are placeholders; the W0 pilot sizes them."
+     ],
+     "evidence": "Yang et al. 2024, Sec. 5.1; configs/w0-trials.toml; scripts/run_trials.py."
+    },
+    {
+     "type": "qa",
+     "number": 16,
+     "question": "How is *N*\\* read from the costs?",
+     "tone": "orange",
+     "items": [
+      {
+       "plot": {
+        "x": [
+         0,
+         400
+        ],
+        "y": [
+         0,
+         210
+        ],
+        "xticks": [
+         0,
+         100,
+         202,
+         300,
+         400
+        ],
+        "yticks": [
+         1,
+         100,
+         200
+        ],
+        "xlabel": "N",
+        "alt": "illustrative cost lines crossing at N* = 202",
+        "series": [
+         {
+          "points": [
+           [
+            0.0,
+            100.0
+           ],
+           [
+            10.0,
+            100.1
+           ],
+           [
+            20.0,
+            100.2
+           ],
+           [
+            30.0,
+            100.3
+           ],
+           [
+            40.0,
+            100.4
+           ],
+           [
+            50.0,
+            100.5
+           ],
+           [
+            60.0,
+            100.6
+           ],
+           [
+            70.0,
+            100.7
+           ],
+           [
+            80.0,
+            100.8
+           ],
+           [
+            90.0,
+            100.9
+           ],
+           [
+            100.0,
+            101.0
+           ],
+           [
+            110.0,
+            101.1
+           ],
+           [
+            120.0,
+            101.2
+           ],
+           [
+            130.0,
+            101.3
+           ],
+           [
+            140.0,
+            101.4
+           ],
+           [
+            150.0,
+            101.5
+           ],
+           [
+            160.0,
+            101.6
+           ],
+           [
+            170.0,
+            101.7
+           ],
+           [
+            180.0,
+            101.8
+           ],
+           [
+            190.0,
+            101.9
+           ],
+           [
+            200.0,
+            102.0
+           ],
+           [
+            210.0,
+            102.1
+           ],
+           [
+            220.0,
+            102.2
+           ],
+           [
+            230.0,
+            102.3
+           ],
+           [
+            240.0,
+            102.4
+           ],
+           [
+            250.0,
+            102.5
+           ],
+           [
+            260.0,
+            102.6
+           ],
+           [
+            270.0,
+            102.7
+           ],
+           [
+            280.0,
+            102.8
+           ],
+           [
+            290.0,
+            102.9
+           ],
+           [
+            300.0,
+            103.0
+           ],
+           [
+            310.0,
+            103.1
+           ],
+           [
+            320.0,
+            103.2
+           ],
+           [
+            330.0,
+            103.3
+           ],
+           [
+            340.0,
+            103.4
+           ],
+           [
+            350.0,
+            103.5
+           ],
+           [
+            360.0,
+            103.6
+           ],
+           [
+            370.0,
+            103.7
+           ],
+           [
+            380.0,
+            103.8
+           ],
+           [
+            390.0,
+            103.9
+           ],
+           [
+            400.0,
+            104.0
+           ]
+          ],
+          "color": "green",
+          "label": "PINN",
+          "label_at": [
+           340,
+           84
+          ]
+         },
+         {
+          "points": [
+           [
+            0.0,
+            1.0
+           ],
+           [
+            10.0,
+            6.0
+           ],
+           [
+            20.0,
+            11.0
+           ],
+           [
+            30.0,
+            16.0
+           ],
+           [
+            40.0,
+            21.0
+           ],
+           [
+            50.0,
+            26.0
+           ],
+           [
+            60.0,
+            31.0
+           ],
+           [
+            70.0,
+            36.0
+           ],
+           [
+            80.0,
+            41.0
+           ],
+           [
+            90.0,
+            46.0
+           ],
+           [
+            100.0,
+            51.0
+           ],
+           [
+            110.0,
+            56.0
+           ],
+           [
+            120.0,
+            61.0
+           ],
+           [
+            130.0,
+            66.0
+           ],
+           [
+            140.0,
+            71.0
+           ],
+           [
+            150.0,
+            76.0
+           ],
+           [
+            160.0,
+            81.0
+           ],
+           [
+            170.0,
+            86.0
+           ],
+           [
+            180.0,
+            91.0
+           ],
+           [
+            190.0,
+            96.0
+           ],
+           [
+            200.0,
+            101.0
+           ],
+           [
+            210.0,
+            106.0
+           ],
+           [
+            220.0,
+            111.0
+           ],
+           [
+            230.0,
+            116.0
+           ],
+           [
+            240.0,
+            121.0
+           ],
+           [
+            250.0,
+            126.0
+           ],
+           [
+            260.0,
+            131.0
+           ],
+           [
+            270.0,
+            136.0
+           ],
+           [
+            280.0,
+            141.0
+           ],
+           [
+            290.0,
+            146.0
+           ],
+           [
+            300.0,
+            151.0
+           ],
+           [
+            310.0,
+            156.0
+           ],
+           [
+            320.0,
+            161.0
+           ],
+           [
+            330.0,
+            166.0
+           ],
+           [
+            340.0,
+            171.0
+           ],
+           [
+            350.0,
+            176.0
+           ],
+           [
+            360.0,
+            181.0
+           ],
+           [
+            370.0,
+            186.0
+           ],
+           [
+            380.0,
+            191.0
+           ],
+           [
+            390.0,
+            196.0
+           ],
+           [
+            400.0,
+            201.0
+           ]
+          ],
+          "color": "gray",
+          "style": "dashed",
+          "label": "classical",
+          "label_at": [
+           330,
+           138
+          ]
+         },
+         {
+          "points": [
+           [
+            202,
+            0
+           ],
+           [
+            202,
+            102
+           ]
+          ],
+          "color": "orange",
+          "dots": [
+           [
+            202,
+            102
+           ]
+          ],
+          "label": "*N*\\* = 99/0.49 = 202",
+          "label_at": [
+           212,
+           38
+          ],
+          "style": "dashed"
+         }
+        ]
+       }
+      },
+      "Made-up numbers, only to show the idea: PINN *S*_{P} = 100, *e*_{P} = 0.01; classical *S*_{C} = 1, *e*_{C} = 0.5. The PINN line starts high (training) but is flat; the classical one starts low but is steep. They cross at *N*\\*."
+     ],
+     "evidence": "crossover.n_star(100, 0.01, 1, 0.5) = 202.04."
+    },
+    {
+     "type": "qa",
+     "number": 15,
+     "question": "Why keep joules and seconds apart?",
+     "tone": "purple",
+     "items": [
+      "They can rank the methods differently: a GPU run can be fast but draw much more power than a CPU run.",
+      "So every cost has two lines and two *N*\\* values. Merging them would hide exactly the case the study asks about (Q2)."
+     ],
+     "evidence": "crossover.py: each call works in one unit; docs/research-plan.md, Q2."
+    },
+    {
+     "type": "qa",
+     "number": 16,
+     "question": "Can there be no break-even?",
+     "tone": "orange",
+     "items": [
+      "Yes. If a PINN query costs as much as a classical one or more, the lines never cross. Or the crossing may need more queries than any user runs.",
+      "Both are valid results and get their own outcome class. Nothing in the method assumes the PINN wins."
+     ],
+     "evidence": "crossover.outcome (5 classes); docs/research-plan.md, Sec. 4 and 10."
+    },
+    {
+     "type": "qa",
+     "number": 17,
+     "question": "What if the predictor is far off?",
+     "tone": "purple",
+     "items": [
+      "Then that is the C3 finding. One earlier review said its own advance estimate understated training cost; we measure how far ours is.",
+      "The agreement factor (for example 2) is written down before the full trials."
+     ],
+     "evidence": "methodology, Sec. 8; Huang et al. 2026 (preprint); crossover.predict_n_star returns fit_failed instead of raising."
+    }
+   ],
+   "after": [
+    {
+     "type": "band",
+     "title": "How the boxes connect",
+     "text": "The problem, the sets and the counters are fixed first (1 to 3), and the whole chain is tried once on W0, where the answer is a formula (4). Then the two methods are built apart: the solver is verified before it may make references (5, 6), and the sweep finds its cheapest passing setting (7); the PINN is tuned, a blind prediction is written down, and every seed is trained and logged (8 to 12). Only methods that pass the same gate on the sealed pairs are metered (13, 14). The costs become two lines per method, and only if they are straight does their crossing give *N*\\*, which is then compared with the prediction and put on the map (15 to 18). Failures leave the chain at the gate or the drift check and still reach the report."
+    }
+   ],
+   "foot": "Status, 3 December 2026: code and 214 tests in place; no W0 or W1 run, training or energy trial yet."
+  }
+ ]
+}

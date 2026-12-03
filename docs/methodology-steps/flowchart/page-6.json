@@ -1,0 +1,379 @@
+{
+ "name": "page-6",
+ "title": "Detailed methodology 6/7: Analysis and Stage 1",
+ "caption": "Detailed start-to-publish methodology, page 6 of 7: analysis and stage 1, steps 57 to 71.",
+ "page": "a4-landscape",
+ "writing": {
+  "forbid_dashes": true,
+  "banned_words": [
+   "delve",
+   "moreover",
+   "furthermore",
+   "underscore",
+   "leverage",
+   "utilize",
+   "supervisor"
+  ],
+  "max_title_words": 5
+ },
+ "elements": [
+  {
+   "type": "group",
+   "id": "g0",
+   "x": 46,
+   "y": 24,
+   "w": 1108,
+   "h": 151,
+   "tab": "17 · Costs"
+  },
+  {
+   "type": "row",
+   "y": 46,
+   "h": 107,
+   "x0": 66,
+   "x1": 1134,
+   "gap": 24,
+   "items": [
+    {
+     "type": "box",
+     "id": "s57",
+     "tone": "purple",
+     "number": 57,
+     "title": "Combine the records",
+     "size": 12,
+     "lines": [
+      "same hashes and protocol commit",
+      "failed runs listed"
+     ],
+     "w": 220
+    },
+    {
+     "type": "box",
+     "id": "s58",
+     "tone": "purple",
+     "number": 58,
+     "title": "Setup costs",
+     "size": 12,
+     "lines": [
+      "*S*_{P} = *T*_{tune} + *T*_{attempt} ÷ p",
+      "*S*_{C} from the setup window",
+      "★ full-ledger setup cost (G2)"
+     ],
+     "w": 194.0
+    },
+    {
+     "type": "box",
+     "id": "s59",
+     "tone": "purple",
+     "number": 59,
+     "title": "Per-query costs",
+     "size": 12,
+     "lines": [
+      "block joules ÷ queries",
+      "joules and seconds apart"
+     ],
+     "w": 194.0
+    },
+    {
+     "type": "diamond",
+     "id": "steady",
+     "w": 170,
+     "title": "Steady cost?",
+     "lines": [
+      "no drift in blocks"
+     ]
+    },
+    {
+     "type": "box",
+     "id": "red_steady",
+     "tone": "red",
+     "title": "No single N\\*",
+     "size": 12,
+     "lines": [
+      "drift reported instead"
+     ],
+     "w": 194.0,
+     "h": 64,
+     "no_arrow_in": true
+    }
+   ]
+  },
+  {
+   "type": "group",
+   "id": "g1",
+   "x": 46,
+   "y": 234,
+   "w": 1108,
+   "h": 151,
+   "tab": "18 · Break-even"
+  },
+  {
+   "type": "row",
+   "y": 256,
+   "h": 107,
+   "x0": 66,
+   "x1": 1134,
+   "gap": 24,
+   "items": [
+    {
+     "type": "box",
+     "id": "s60",
+     "tone": "orange",
+     "number": 60,
+     "title": "*N*\\* in joules",
+     "size": 12,
+     "lines": [
+      "(*S*_{P} − *S*_{C}) ÷ (*e*_{C} − *e*_{P})",
+      "only if *e*_{C} > *e*_{P}",
+      "★ energy break-even (G1, G2)"
+     ],
+     "w": 220
+    },
+    {
+     "type": "box",
+     "id": "s61",
+     "tone": "orange",
+     "number": 61,
+     "title": "*N*\\* in seconds",
+     "size": 12,
+     "lines": [
+      "same formula, in seconds",
+      "kept beside the joules"
+     ],
+     "w": 188.0
+    },
+    {
+     "type": "box",
+     "id": "s62",
+     "tone": "orange",
+     "number": 62,
+     "title": "Interval",
+     "size": 12,
+     "lines": [
+      "9 999 resamples, 95 %",
+      "attempts and blocks"
+     ],
+     "w": 188.0
+    },
+    {
+     "type": "box",
+     "id": "s63",
+     "tone": "orange",
+     "number": 63,
+     "title": "Outcome class",
+     "size": 12,
+     "lines": [
+      "no crossing, cheaper from start,",
+      "measured, extrapolated, unclear"
+     ],
+     "w": 188.0
+    },
+    {
+     "type": "box",
+     "id": "s64",
+     "tone": "orange",
+     "number": 64,
+     "title": "Warm-start *N*\\*",
+     "size": 12,
+     "lines": [
+      "warm start vs plain solver",
+      "in joules and seconds",
+      "★ answers G5 and Q7"
+     ],
+     "w": 188.0
+    }
+   ]
+  },
+  {
+   "type": "group",
+   "id": "g2",
+   "x": 46,
+   "y": 444,
+   "w": 1108,
+   "h": 151,
+   "tab": "19 · Checks"
+  },
+  {
+   "type": "row",
+   "y": 466,
+   "h": 107,
+   "x0": 66,
+   "x1": 1134,
+   "gap": 24,
+   "items": [
+    {
+     "type": "box",
+     "id": "s65",
+     "tone": "purple",
+     "number": 65,
+     "title": "Check the predictor",
+     "size": 12,
+     "lines": [
+      "predicted ÷ measured *N*\\*",
+      "within the agreement factor?",
+      "★ predictor checked (G4)"
+     ],
+     "w": 249.0
+    },
+    {
+     "type": "box",
+     "id": "s66",
+     "tone": "purple",
+     "number": 66,
+     "title": "Energy vs runtime",
+     "size": 12,
+     "lines": [
+      "do the two *N*\\* agree?",
+      "where and why not",
+      "★ energy can rank differently"
+     ],
+     "w": 249.0
+    },
+    {
+     "type": "box",
+     "id": "s67",
+     "tone": "gray",
+     "number": 67,
+     "title": "Keep two ledgers",
+     "size": 12,
+     "lines": [
+      "deployment cost under retry policy",
+      "study electricity, all runs"
+     ],
+     "w": 249.0
+    },
+    {
+     "type": "box",
+     "id": "s68",
+     "tone": "orange",
+     "number": 68,
+     "title": "Make the Stage 1 table",
+     "size": 12,
+     "lines": [
+      "per target and placement",
+      "failures kept apart"
+     ],
+     "w": 249.0
+    }
+   ]
+  },
+  {
+   "type": "group",
+   "id": "g3",
+   "x": 46,
+   "y": 654,
+   "w": 1108,
+   "h": 163,
+   "tab": "20 · Report"
+  },
+  {
+   "type": "row",
+   "y": 676,
+   "h": 107,
+   "x0": 66,
+   "x1": 1134,
+   "gap": 24,
+   "items": [
+    {
+     "type": "box",
+     "id": "s69",
+     "tone": "orange",
+     "number": 69,
+     "title": "Write the course report",
+     "size": 12,
+     "lines": [
+      "Stage 1 results and limits",
+      "W1 only, one machine"
+     ],
+     "w": 275.3
+    },
+    {
+     "type": "box",
+     "id": "s70",
+     "tone": "orange",
+     "number": 70,
+     "title": "Check Stage 1",
+     "size": 12,
+     "lines": [
+      "a member rechecks numbers",
+      "against the records"
+     ],
+     "w": 275.3
+    },
+    {
+     "type": "diamond",
+     "id": "checked",
+     "w": 170,
+     "title": "Stage 1 checked?",
+     "lines": [
+      "numbers traced"
+     ]
+    },
+    {
+     "type": "box",
+     "id": "s71",
+     "tone": "peach",
+     "number": 71,
+     "title": "Design Stage 2",
+     "size": 12,
+     "lines": [
+      "owner approves the extensions",
+      "same protocol, new workloads"
+     ],
+     "w": 275.3,
+     "no_arrow_in": true
+    }
+   ]
+  },
+  {
+   "type": "label",
+   "text": "★ marks a step where the novelty is made (gaps G1 to G5)   ·   page 6 of 7, steps 57 to 71",
+   "x": 1154,
+   "y": 836,
+   "anchor": "end"
+  },
+  {
+   "type": "arrow",
+   "from": "steady.right",
+   "to": "red_steady.left",
+   "label": "NO",
+   "label_at": "middle",
+   "label_side": "above"
+  },
+  {
+   "type": "arrow",
+   "from": "steady.bottom",
+   "to": "s60.top@0.93",
+   "via_y": 204.5,
+   "label": "YES",
+   "label_side": "right"
+  },
+  {
+   "type": "arrow",
+   "from": "s64.bottom",
+   "to": "s65.top@0.93",
+   "via_y": 414.5
+  },
+  {
+   "type": "arrow",
+   "from": "checked.right",
+   "to": "s71.left",
+   "label": "YES",
+   "label_at": "middle",
+   "label_side": "above"
+  },
+  {
+   "type": "arrow",
+   "from": "checked.bottom",
+   "to": "s69.bottom",
+   "label": "NO: fix",
+   "label_side": "right"
+  },
+  {
+   "type": "arrow",
+   "from": "s68.bottom",
+   "to": "s69.top@0.93",
+   "via_y": 624.5
+  }
+ ]
+}

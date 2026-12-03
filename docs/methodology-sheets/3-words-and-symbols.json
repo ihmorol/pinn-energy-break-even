@@ -1,0 +1,400 @@
+{
+ "name": "3-words-and-symbols",
+ "title": "Break-even study: words and symbols",
+ "caption": "How to say every symbol and name used on the overview, the equations sheet and the answers, and what each technical word means in plain terms.",
+ "page": "a4-landscape",
+ "writing": {
+  "forbid_dashes": true,
+  "banned_words": [
+   "delve",
+   "moreover",
+   "furthermore",
+   "underscore",
+   "leverage",
+   "utilize"
+  ],
+  "forbid_words": [
+   "supervisor",
+   "committee"
+  ]
+ },
+ "pages": [
+  {
+   "heading": "Words and symbols: how to say them, what they mean",
+   "columns": [
+    {
+     "flex": 1.05,
+     "blocks": [
+      {
+       "type": "say",
+       "title": "1 · Symbols",
+       "tone": "peach",
+       "rows": [
+        [
+         "*T*, *T*_{amb}",
+         "T, T amb",
+         "temperature; air temperature, 298.15 K"
+        ],
+        [
+         "*k*, *κ*",
+         "k, KAP-uh",
+         "how well heat moves; *κ* = *k*/*k*_{ref}"
+        ],
+        [
+         "*q*_{V}, *s*",
+         "q V, s",
+         "heat made per volume; its scaled form"
+        ],
+        [
+         "*h*",
+         "h",
+         "how strongly a face is cooled"
+        ],
+        [
+         "*p*",
+         "p",
+         "*k*/*h*, cooling as a length in mm"
+        ],
+        [
+         "*θ*",
+         "THEE-tuh",
+         "scaled temperature rise above the air"
+        ],
+        [
+         "Δ*T*_{ref}",
+         "delta T ref",
+         "fixed scale for the rise (1 K in W0)"
+        ],
+        [
+         "∇, ∇·",
+         "grad (or nabla), div",
+         "slope arrow; net flow out of a point"
+        ],
+        [
+         "∂*θ*/∂*z*",
+         "dee theta dee z",
+         "how fast *θ* changes going up"
+        ],
+        [
+         "*θ*″",
+         "theta double prime",
+         "second slope of *θ* in *z*"
+        ],
+        [
+         "*χ*",
+         "kye",
+         "1 inside the heat layer, 0 outside"
+        ],
+        [
+         "*r*, *L*, *w*",
+         "r, L, w",
+         "what is left; the loss; a loss weight"
+        ],
+        [
+         "*ε*",
+         "EP-sih-lon",
+         "relative L2 error on G"
+        ],
+        [
+         "G",
+         "G",
+         "the shared output grid"
+        ],
+        [
+         "*S*, *e*",
+         "S, e",
+         "setup cost; cost per query"
+        ],
+        [
+         "*S*_{P}, *e*_{C}",
+         "S sub P, e sub C",
+         "P for PINN, C classical, W warm"
+        ],
+        [
+         "*N*, *N*\\*",
+         "N, N star",
+         "query count; the break-even count"
+        ],
+        [
+         "*p* (pass)",
+         "p",
+         "share of attempts that pass the gate"
+        ],
+        [
+         "*o*, *d*_{21}",
+         "o, d two one",
+         "observed order; change between two grids"
+        ],
+        [
+         "*a*, *b*, floor",
+         "a, b, floor",
+         "the fitted error curve of the predictor"
+        ],
+        [
+         "*x*_{0}",
+         "x nought",
+         "the solver's first guess"
+        ],
+        [
+         "10^{−3}",
+         "ten to the minus three",
+         "0.001, a target"
+        ]
+       ]
+      },
+      {
+       "type": "say",
+       "title": "2 · Names",
+       "tone": "blue",
+       "head": [
+        "write",
+        "say"
+       ],
+       "rows": [
+        [
+         "PINN",
+         "pin"
+        ],
+        [
+         "DeepOHeat",
+         "DEEP-oh-heat"
+        ],
+        [
+         "Robin",
+         "ROB-in (French: roh-BAN)"
+        ],
+        [
+         "tanh",
+         "tanch, or tan H"
+        ],
+        [
+         "Adam;  L-BFGS",
+         "ADD-um;  L B F G S"
+        ],
+        [
+         "Wolfe;  Glorot",
+         "WULF;  gloh-ROH"
+        ],
+        [
+         "Sobol",
+         "SOH-bol"
+        ],
+        [
+         "CG;  AMG;  LU;  ILU",
+         "C G;  A M G;  L U;  I L U"
+        ],
+        [
+         "Richardson",
+         "RICH-erd-sun"
+        ],
+        [
+         "RAPL;  NVML",
+         "RAP-ul;  N V M L"
+        ],
+        [
+         "Ryzen",
+         "RYE-zen"
+        ],
+        [
+         "SciPy;  PyTorch;  PyAMG",
+         "SIGH-pie;  PIE-torch;  pie A M G"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "flex": 1.6,
+     "blocks": [
+      {
+       "type": "words",
+       "title": "3 · Words, in plain terms",
+       "tone": "green",
+       "cols": 2,
+       "groups": [
+        {
+         "name": "The problem",
+         "items": [
+          [
+           "Workload",
+           "one fixed chip problem. W0 is the pilot, W1 the main test."
+          ],
+          [
+           "Query",
+           "one new cooling pair; the answer is the rise on all of G."
+          ],
+          [
+           "Temperature rise",
+           "how much hotter a point is than the air. In W0 it is 0.3 to 1.8 K."
+          ],
+          [
+           "Heat transfer coefficient",
+           "how hard the air cools a face. A strong fan gives a large *h*."
+          ],
+          [
+           "Insulated",
+           "no heat crosses that face."
+          ],
+          [
+           "Layer joint",
+           "where two layers meet. *θ* has a kink there, since *k* jumps 20 times."
+          ],
+          [
+           "Held-out set",
+           "20 cooling pairs kept sealed until the gate, corners included."
+          ]
+         ]
+        },
+        {
+         "name": "The classical side",
+         "items": [
+          [
+           "Finite differences",
+           "the chip cut into small cells, one balance equation per cell."
+          ],
+          [
+           "Harmonic average",
+           "the conductance between two cells, as two resistances in series."
+          ],
+          [
+           "Sparse matrix",
+           "mostly zeros: each cell talks only to its 6 neighbours."
+          ],
+          [
+           "Direct solve (LU)",
+           "solves the matrix exactly in one go. Costly as grids grow."
+          ],
+          [
+           "CG",
+           "improves a guess step by step until what is left is small."
+          ],
+          [
+           "Preconditioner",
+           "a helper that makes CG need far fewer steps. AMG is one."
+          ],
+          [
+           "Tolerance (rtol)",
+           "how small what is left must be before CG stops."
+          ],
+          [
+           "Manufactured solution",
+           "an answer we pick first, so the exact error of the code is known."
+          ],
+          [
+           "Error-matched",
+           "the cheapest grid, solver and tolerance that still meets the target."
+          ],
+          [
+           "Observed order",
+           "how fast the error falls when cells halve. 2 means it falls 4 times."
+          ]
+         ]
+        },
+        {
+         "name": "The PINN",
+         "items": [
+          [
+           "Parametric PINN",
+           "one network for all cooling pairs, which enter as extra inputs."
+          ],
+          [
+           "Residual",
+           "what is left when the network's answer goes into the equation. 0 means it fits."
+          ],
+          [
+           "Collocation points",
+           "where the residual is checked. New ones every Adam step."
+          ],
+          [
+           "Seed",
+           "the number that fixes every random choice of one attempt."
+          ],
+          [
+           "Line search",
+           "tries step lengths until the loss falls enough."
+          ],
+          [
+           "Stalled",
+           "L-BFGS stops early with the gradient still large. A label, not a pass."
+          ],
+          [
+           "Sobol points",
+           "spread-out points with few gaps or clumps, used for the fixed L-BFGS set."
+          ]
+         ]
+        },
+        {
+         "name": "Gate and measurement",
+         "items": [
+          [
+           "Accuracy gate",
+           "both methods must meet the target on the held-out pairs before any energy trial."
+          ],
+          [
+           "Counter",
+           "a hardware total of joules used so far. Energy is end minus start."
+          ],
+          [
+           "Measurement boundary",
+           "which devices are counted: here the CPU package and the GPU board."
+          ],
+          [
+           "Idle power",
+           "what the machine draws doing nothing. Recorded, not subtracted."
+          ],
+          [
+           "Warm-up block",
+           "queries run first and not counted, so caches and clocks settle."
+          ],
+          [
+           "Warm start",
+           "CG starts from the PINN answer instead of from zero."
+          ]
+         ]
+        },
+        {
+         "name": "Analysis",
+         "items": [
+          [
+           "Break-even point",
+           "the query count after which the PINN's total cost falls below the solver's."
+          ],
+          [
+           "Ledger",
+           "the list of every run and its cost, failures included."
+          ],
+          [
+           "Pass rate",
+           "share of training attempts that pass the gate. 1 in 2 means 2 tries per model."
+          ],
+          [
+           "Interval",
+           "the range *N*\\* falls in when the data are resampled. Wide means unsure."
+          ],
+          [
+           "Extrapolated",
+           "the crossing lies past the largest query count measured."
+          ],
+          [
+           "Agreement factor",
+           "how far the predicted *N*\\* may be from the measured one and still count."
+          ],
+          [
+           "Bootstrap",
+           "resample attempts and blocks many times to see how much *N*\\* moves."
+          ],
+          [
+           "Drift",
+           "cost per query changing from block to block. Then no single *N*\\* is quoted."
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "foot": "Symbols as used on the overview and the equations sheet. *p* is used twice in the project: cooling length and pass rate."
+  }
+ ]
+}

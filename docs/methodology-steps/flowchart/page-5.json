@@ -1,0 +1,288 @@
+{
+ "name": "page-5",
+ "title": "Detailed methodology 5/7: Gate and metered trials",
+ "caption": "Detailed start-to-publish methodology, page 5 of 7: gate and metered trials, steps 46 to 56.",
+ "page": "a4-landscape",
+ "writing": {
+  "forbid_dashes": true,
+  "banned_words": [
+   "delve",
+   "moreover",
+   "furthermore",
+   "underscore",
+   "leverage",
+   "utilize",
+   "supervisor"
+  ],
+  "max_title_words": 5
+ },
+ "elements": [
+  {
+   "type": "group",
+   "id": "g0",
+   "x": 46,
+   "y": 24,
+   "w": 1108,
+   "h": 226,
+   "tab": "14 · Gate"
+  },
+  {
+   "type": "row",
+   "y": 46,
+   "h": 124,
+   "x0": 66,
+   "x1": 1134,
+   "gap": 24,
+   "items": [
+    {
+     "type": "box",
+     "id": "s46",
+     "tone": "cyan",
+     "number": 46,
+     "title": "Gate the classical setting",
+     "size": 12,
+     "lines": [
+      "20 held-out pairs, worst error",
+      "each target"
+     ],
+     "w": 275.3
+    },
+    {
+     "type": "box",
+     "id": "s47",
+     "tone": "cyan",
+     "number": 47,
+     "title": "Gate every PINN attempt",
+     "size": 12,
+     "lines": [
+      "passed, missed_some_parameters,",
+      "or missed_target"
+     ],
+     "w": 275.3
+    },
+    {
+     "type": "diamond",
+     "id": "pass",
+     "w": 170,
+     "title": "Both pass?",
+     "lines": [
+      "this target"
+     ]
+    },
+    {
+     "type": "box",
+     "id": "s48",
+     "tone": "green",
+     "number": 48,
+     "title": "Count the pass rate",
+     "size": 12,
+     "lines": [
+      "p = passing attempts ÷ all",
+      "diverged counts as failed",
+      "★ expected cost with failures"
+     ],
+     "w": 275.3,
+     "no_arrow_in": true
+    }
+   ]
+  },
+  {
+   "type": "box",
+   "id": "red_pass",
+   "tone": "red",
+   "title": "Target failed",
+   "size": 12,
+   "lines": [
+    "errors and full cost kept, no N\\*"
+   ],
+   "x": 625,
+   "y": 186,
+   "w": 250,
+   "h": 46
+  },
+  {
+   "type": "group",
+   "id": "g1",
+   "x": 46,
+   "y": 320,
+   "w": 1108,
+   "h": 168,
+   "tab": "15 · Session"
+  },
+  {
+   "type": "row",
+   "y": 342,
+   "h": 124,
+   "x0": 66,
+   "x1": 1134,
+   "gap": 24,
+   "items": [
+    {
+     "type": "box",
+     "id": "s49",
+     "tone": "gray",
+     "number": 49,
+     "title": "Clean the machine",
+     "size": 12,
+     "lines": [
+      "no other jobs, fixed threads",
+      "fixed clocks where possible"
+     ],
+     "w": 340.0
+    },
+    {
+     "type": "box",
+     "id": "s50",
+     "tone": "gray",
+     "number": 50,
+     "title": "Read idle power",
+     "size": 12,
+     "lines": [
+      "once per session, 10 s",
+      "recorded, not subtracted"
+     ],
+     "w": 340.0
+    },
+    {
+     "type": "box",
+     "id": "s51",
+     "tone": "gray",
+     "number": 51,
+     "title": "Warm-up block",
+     "size": 12,
+     "lines": [
+      "one block, not counted",
+      "caches and clocks settle"
+     ],
+     "w": 340.0
+    }
+   ]
+  },
+  {
+   "type": "group",
+   "id": "g2",
+   "x": 46,
+   "y": 558,
+   "w": 1108,
+   "h": 168,
+   "tab": "16 · Metered"
+  },
+  {
+   "type": "row",
+   "y": 580,
+   "h": 124,
+   "x0": 66,
+   "x1": 1134,
+   "gap": 24,
+   "items": [
+    {
+     "type": "box",
+     "id": "s52",
+     "tone": "gray",
+     "number": 52,
+     "title": "Classical on CPU",
+     "size": 12,
+     "lines": [
+      "10 blocks × 100 held-out queries",
+      "random order and gaps",
+      "★ metered classical energy (G1)"
+     ],
+     "w": 220
+    },
+    {
+     "type": "box",
+     "id": "s53",
+     "tone": "gray",
+     "number": 53,
+     "title": "PINN on CPU",
+     "size": 12,
+     "lines": [
+      "same pairs, same grid G",
+      "forward pass per query",
+      "★ metered PINN energy (G1)"
+     ],
+     "w": 188.0
+    },
+    {
+     "type": "box",
+     "id": "s54",
+     "tone": "gray",
+     "number": 54,
+     "title": "PINN on GPU",
+     "size": 12,
+     "lines": [
+      "blocks ≥ 5 s, rise dropped",
+      "GPU synced before timer stops",
+      "★ placement in energy (G1)"
+     ],
+     "w": 188.0
+    },
+    {
+     "type": "box",
+     "id": "s55",
+     "tone": "gray",
+     "number": 55,
+     "title": "Warm start",
+     "size": 12,
+     "lines": [
+      "PINN answer as CG first guess",
+      "same solver, same rtol",
+      "★ physics-only warm start (G5)"
+     ],
+     "w": 188.0
+    },
+    {
+     "type": "box",
+     "id": "s56",
+     "tone": "gray",
+     "number": 56,
+     "title": "Records, ledger",
+     "size": 12,
+     "lines": [
+      "one record per run",
+      "ledger rows per counter"
+     ],
+     "w": 188.0
+    }
+   ]
+  },
+  {
+   "type": "label",
+   "text": "★ marks a step where the novelty is made (gaps G1 to G5)   ·   page 5 of 7, steps 46 to 56",
+   "x": 1154,
+   "y": 748,
+   "anchor": "end"
+  },
+  {
+   "type": "arrow",
+   "from": "pass.right",
+   "to": "s48.left",
+   "label": "YES",
+   "label_at": "middle",
+   "label_side": "above"
+  },
+  {
+   "type": "arrow",
+   "from": "pass.bottom",
+   "to": "red_pass.top",
+   "label": "NO",
+   "label_at": [
+    758,
+    181
+   ],
+   "label_anchor": "start"
+  },
+  {
+   "type": "arrow",
+   "from": "s48.bottom",
+   "to": "s49.top@0.93",
+   "via_y": 285.0
+  },
+  {
+   "type": "arrow",
+   "from": "s51.bottom",
+   "to": "s52.top@0.93",
+   "via_y": 523.0
+  }
+ ]
+}

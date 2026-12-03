@@ -1,0 +1,282 @@
+{
+ "name": "page-7",
+ "title": "Detailed methodology 7/7: Stage 2 and publish",
+ "caption": "Detailed start-to-publish methodology, page 7 of 7: stage 2 and publish, steps 72 to 83.",
+ "page": "a4-landscape",
+ "writing": {
+  "forbid_dashes": true,
+  "banned_words": [
+   "delve",
+   "moreover",
+   "furthermore",
+   "underscore",
+   "leverage",
+   "utilize",
+   "supervisor"
+  ],
+  "max_title_words": 5
+ },
+ "elements": [
+  {
+   "type": "group",
+   "id": "g0",
+   "x": 46,
+   "y": 24,
+   "w": 1108,
+   "h": 152,
+   "tab": "21 · Stage 2"
+  },
+  {
+   "type": "row",
+   "y": 46,
+   "h": 108,
+   "x0": 66,
+   "x1": 1134,
+   "gap": 24,
+   "items": [
+    {
+     "type": "box",
+     "id": "s72",
+     "tone": "blue",
+     "number": 72,
+     "title": "Run W1b positions",
+     "size": 12,
+     "lines": [
+      "m = 2, 5, 10 sources moved",
+      "2m parameters",
+      "★ parameter dimension (G3)"
+     ],
+     "w": 249.0
+    },
+    {
+     "type": "box",
+     "id": "s73",
+     "tone": "blue",
+     "number": 73,
+     "title": "Run W2 transient",
+     "size": 12,
+     "lines": [
+      "W1 with time; each solve costs more",
+      "needs ρ and *c*_{p} sources"
+     ],
+     "w": 249.0
+    },
+    {
+     "type": "box",
+     "id": "s74",
+     "tone": "blue",
+     "number": 74,
+     "title": "Run W3 Burgers",
+     "size": 12,
+     "lines": [
+      "optional contrast case",
+      "owner keeps or drops it"
+     ],
+     "w": 249.0
+    },
+    {
+     "type": "box",
+     "id": "s75",
+     "tone": "gray",
+     "number": 75,
+     "title": "Second machine",
+     "size": 12,
+     "lines": [
+      "only if approved",
+      "checks machine dependence"
+     ],
+     "w": 249.0
+    }
+   ]
+  },
+  {
+   "type": "group",
+   "id": "g1",
+   "x": 46,
+   "y": 238,
+   "w": 1108,
+   "h": 152,
+   "tab": "22 · Results"
+  },
+  {
+   "type": "row",
+   "y": 260,
+   "h": 108,
+   "x0": 66,
+   "x1": 1134,
+   "gap": 24,
+   "items": [
+    {
+     "type": "box",
+     "id": "s76",
+     "tone": "orange",
+     "number": 76,
+     "title": "Draw the break-even map",
+     "size": 12,
+     "lines": [
+      "*N*\\* by PDE type, target,",
+      "parameter count, device",
+      "★ break-even map (G3)"
+     ],
+     "w": 522.0
+    },
+    {
+     "type": "box",
+     "id": "s77",
+     "tone": "orange",
+     "number": 77,
+     "title": "Full warm-start study",
+     "size": 12,
+     "lines": [
+      "all workloads, seeds",
+      "shorter training tested",
+      "★ G5 in full"
+     ],
+     "w": 522.0
+    }
+   ]
+  },
+  {
+   "type": "group",
+   "id": "g2",
+   "x": 46,
+   "y": 452,
+   "w": 1108,
+   "h": 152,
+   "tab": "23 · Write"
+  },
+  {
+   "type": "row",
+   "y": 474,
+   "h": 108,
+   "x0": 66,
+   "x1": 1134,
+   "gap": 24,
+   "items": [
+    {
+     "type": "box",
+     "id": "s78",
+     "tone": "orange",
+     "number": 78,
+     "title": "Draft the paper",
+     "size": 12,
+     "lines": [
+      "IEEE template in writings/",
+      "measured results only"
+     ],
+     "w": 340.0
+    },
+    {
+     "type": "box",
+     "id": "s79",
+     "tone": "orange",
+     "number": 79,
+     "title": "Frame the novelty",
+     "size": 12,
+     "lines": [
+      "cite the existing frameworks",
+      "say exactly what we add",
+      "★ the claim, stated right"
+     ],
+     "w": 340.0
+    },
+    {
+     "type": "box",
+     "id": "s80",
+     "tone": "orange",
+     "number": 80,
+     "title": "Recheck preprints",
+     "size": 12,
+     "lines": [
+      "published versions found?",
+      "update every citation"
+     ],
+     "w": 340.0
+    }
+   ]
+  },
+  {
+   "type": "group",
+   "id": "g3",
+   "x": 46,
+   "y": 666,
+   "w": 1108,
+   "h": 152,
+   "tab": "24 · Release"
+  },
+  {
+   "type": "row",
+   "y": 688,
+   "h": 108,
+   "x0": 66,
+   "x1": 1134,
+   "gap": 24,
+   "items": [
+    {
+     "type": "box",
+     "id": "s81",
+     "tone": "orange",
+     "number": 81,
+     "title": "Disclose and check",
+     "size": 12,
+     "lines": [
+      "AI-use disclosure",
+      "every member reads the draft"
+     ],
+     "w": 340.0
+    },
+    {
+     "type": "box",
+     "id": "s82",
+     "tone": "orange",
+     "number": 82,
+     "title": "Open release",
+     "size": 12,
+     "lines": [
+      "harness, run records, data",
+      "so others can check"
+     ],
+     "w": 340.0
+    },
+    {
+     "type": "box",
+     "id": "s83",
+     "tone": "orange",
+     "number": 83,
+     "title": "Submit",
+     "size": 12,
+     "lines": [
+      "journal submission",
+      "after all checks"
+     ],
+     "w": 340.0
+    }
+   ]
+  },
+  {
+   "type": "label",
+   "text": "★ marks a step where the novelty is made (gaps G1 to G5)   ·   page 7 of 7, steps 72 to 83",
+   "x": 1154,
+   "y": 836,
+   "anchor": "end"
+  },
+  {
+   "type": "arrow",
+   "from": "s75.bottom",
+   "to": "s76.top@0.93",
+   "via_y": 207.0
+  },
+  {
+   "type": "arrow",
+   "from": "s77.bottom",
+   "to": "s78.top@0.93",
+   "via_y": 421.0
+  },
+  {
+   "type": "arrow",
+   "from": "s80.bottom",
+   "to": "s81.top@0.93",
+   "via_y": 635.0
+  }
+ ]
+}
