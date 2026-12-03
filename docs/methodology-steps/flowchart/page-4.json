@@ -1,0 +1,282 @@
+{
+ "name": "page-4",
+ "title": "Detailed methodology 4/7: PINN and the cost ledger",
+ "caption": "Detailed start-to-publish methodology, page 4 of 7: pinn and the cost ledger, steps 34 to 45.",
+ "page": "a4-landscape",
+ "writing": {
+  "forbid_dashes": true,
+  "banned_words": [
+   "delve",
+   "moreover",
+   "furthermore",
+   "underscore",
+   "leverage",
+   "utilize",
+   "supervisor"
+  ],
+  "max_title_words": 5
+ },
+ "elements": [
+  {
+   "type": "group",
+   "id": "g0",
+   "x": 46,
+   "y": 24,
+   "w": 1108,
+   "h": 168,
+   "tab": "11 · Model"
+  },
+  {
+   "type": "row",
+   "y": 46,
+   "h": 124,
+   "x0": 66,
+   "x1": 1134,
+   "gap": 24,
+   "items": [
+    {
+     "type": "box",
+     "id": "s34",
+     "tone": "blue",
+     "number": 34,
+     "title": "Scale the problem",
+     "size": 12,
+     "lines": [
+      "θ, κ, s, p in network units",
+      "lengths in mm"
+     ],
+     "w": 249.0
+    },
+    {
+     "type": "box",
+     "id": "s35",
+     "tone": "blue",
+     "number": 35,
+     "title": "Build the network",
+     "size": 12,
+     "lines": [
+      "tanh, 3 × 32 (pilot), Glorot",
+      "inputs mapped to [−1, 1]"
+     ],
+     "w": 249.0
+    },
+    {
+     "type": "box",
+     "id": "s36",
+     "tone": "blue",
+     "number": 36,
+     "title": "Pick the interface",
+     "size": 12,
+     "lines": [
+      "one net, or one per layer",
+      "both tried, both charged"
+     ],
+     "w": 249.0
+    },
+    {
+     "type": "box",
+     "id": "s37",
+     "tone": "purple",
+     "number": 37,
+     "title": "Write the loss",
+     "size": 12,
+     "lines": [
+      "PDE, faces, sides, joint terms",
+      "no solver answers used"
+     ],
+     "w": 249.0
+    }
+   ]
+  },
+  {
+   "type": "group",
+   "id": "g1",
+   "x": 46,
+   "y": 262,
+   "w": 1108,
+   "h": 168,
+   "tab": "12 · Tune, predict"
+  },
+  {
+   "type": "row",
+   "y": 284,
+   "h": 124,
+   "x0": 66,
+   "x1": 1134,
+   "gap": 24,
+   "items": [
+    {
+     "type": "box",
+     "id": "s38",
+     "tone": "green",
+     "number": 38,
+     "title": "Declare the tuning budget",
+     "size": 12,
+     "lines": [
+      "settings and trial count",
+      "written before tuning starts"
+     ],
+     "w": 249.0
+    },
+    {
+     "type": "box",
+     "id": "s39",
+     "tone": "green",
+     "number": 39,
+     "title": "Run the tuning search",
+     "size": 12,
+     "lines": [
+      "every trial metered",
+      "every trial charged to *S*_{P}",
+      "★ tuning charged (G2)"
+     ],
+     "w": 249.0
+    },
+    {
+     "type": "box",
+     "id": "s40",
+     "tone": "purple",
+     "number": 40,
+     "title": "Run short pilots",
+     "size": 12,
+     "lines": [
+      "5 to 10 % of the budget",
+      "a few seeds, error vs cost"
+     ],
+     "w": 249.0
+    },
+    {
+     "type": "box",
+     "id": "s41",
+     "tone": "purple",
+     "number": 41,
+     "title": "Commit the predicted *N*\\*",
+     "size": 12,
+     "lines": [
+      "fit error = a·cost^{−*b*} + floor",
+      "saved before full training",
+      "★ blind predictor (G4)"
+     ],
+     "w": 249.0
+    }
+   ]
+  },
+  {
+   "type": "group",
+   "id": "g2",
+   "x": 46,
+   "y": 500,
+   "w": 1108,
+   "h": 180,
+   "tab": "13 · Seeds"
+  },
+  {
+   "type": "row",
+   "y": 522,
+   "h": 124,
+   "x0": 66,
+   "x1": 1134,
+   "gap": 24,
+   "items": [
+    {
+     "type": "box",
+     "id": "s42",
+     "tone": "green",
+     "number": 42,
+     "title": "Adam phase",
+     "size": 12,
+     "lines": [
+      "2 000 steps, rate 10^{−3} decaying",
+      "new random points each step"
+     ],
+     "w": 220
+    },
+    {
+     "type": "box",
+     "id": "s43",
+     "tone": "green",
+     "number": 43,
+     "title": "L-BFGS phase",
+     "size": 12,
+     "lines": [
+      "fixed Sobol set, strong Wolfe",
+      "keeps best state by val error"
+     ],
+     "w": 194.0
+    },
+    {
+     "type": "box",
+     "id": "s44",
+     "tone": "green",
+     "number": 44,
+     "title": "Log the attempt",
+     "size": 12,
+     "lines": [
+      "stop reason, time, joules",
+      "per phase, failures too",
+      "★ every attempt charged (G2)"
+     ],
+     "w": 194.0
+    },
+    {
+     "type": "diamond",
+     "id": "seeds",
+     "w": 170,
+     "title": "Seeds done?",
+     "lines": [
+      "3 or more"
+     ]
+    },
+    {
+     "type": "box",
+     "id": "s45",
+     "tone": "green",
+     "number": 45,
+     "title": "Close the ledger",
+     "size": 12,
+     "lines": [
+      "*T*_{tune}, *T*_{attempt} per seed",
+      "3 or more seeds"
+     ],
+     "w": 194.0,
+     "no_arrow_in": true
+    }
+   ]
+  },
+  {
+   "type": "label",
+   "text": "★ marks a step where the novelty is made (gaps G1 to G5)   ·   page 4 of 7, steps 34 to 45",
+   "x": 1154,
+   "y": 702,
+   "anchor": "end"
+  },
+  {
+   "type": "arrow",
+   "from": "s37.bottom",
+   "to": "s38.top@0.93",
+   "via_y": 227.0
+  },
+  {
+   "type": "arrow",
+   "from": "seeds.right",
+   "to": "s45.left",
+   "label": "YES",
+   "label_at": "middle",
+   "label_side": "above"
+  },
+  {
+   "type": "arrow",
+   "from": "seeds.bottom",
+   "to": "s42.bottom",
+   "label": "NO: next seed",
+   "label_side": "right",
+   "style": "loop"
+  },
+  {
+   "type": "arrow",
+   "from": "s41.bottom",
+   "to": "s42.top@0.93",
+   "via_y": 465.0
+  }
+ ]
+}

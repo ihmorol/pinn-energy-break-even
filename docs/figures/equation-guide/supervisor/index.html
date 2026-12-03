@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chip Heat Break-Even</title>
+<!-- Supervisor overview video. Motion runs the timeline, KaTeX typesets the equations, and the 3D chip is drawn
+     from real solves of our finite-volume solver (data.js, written by writings/scripts/make_guide_animations.py).
+     Open it in a browser to play it; writings/scripts/record_supervisor.mjs records it to MP4.
+     Motion rules follow the LottieFiles motion-design skill: one "premium" personality, signature curve
+     (0.4, 0, 0.2, 1), ease-out entrances, ease-in exits, staggers under 500 ms, three motion layers. -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="data.js"></script>
+<style>
+  :root { --bg: #0b0f17; --ink: #e9edf3; --muted: #9aa4b2; --accent: #f5b041; --cool: #5dade2; --hot: #e74c3c; }
+  html, body { margin: 0; background: var(--bg); }
+  body { display: grid; place-items: center; min-height: 100vh; }
+  #stage { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--bg); color: var(--ink);
+           font-family: "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  canvas { position: absolute; inset: 0; }
+  .title { position: absolute; left: 56px; top: 34px; font-size: 36px; font-weight: 700; opacity: 0; }
+  .sub { position: absolute; left: 58px; top: 86px; font-size: 19px; color: var(--accent); opacity: 0; }
+  .caption { position: absolute; left: 90px; width: 1056px; bottom: 30px; padding: 14px 22px; border-radius: 14px;
+             background: rgba(255, 255, 255, 0.05); text-align: center; font-size: 20px; line-height: 1.45; opacity: 0; }
+  .card { position: absolute; right: 48px; top: 150px; width: 380px; padding: 16px 22px; border-radius: 16px;
+          background: rgba(18, 26, 38, 0.88); border: 1px solid rgba(255, 255, 255, 0.08); font-size: 16px;
+          line-height: 1.45; opacity: 0; }
+  .card .katex-display { margin: 6px 0 12px; }
+  .card .katex { font-size: 1.35em; }
+  .card .row { margin: 6px 0; }
+  .muted { color: var(--muted); }
+  .gauge { margin: 10px 0 4px; }
+  .gauge .bar { height: 10px; border-radius: 5px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+  .gauge .fill { height: 100%; background: var(--cool); width: 0; }
+  .big { font-size: 30px; font-weight: 700; color: var(--accent); }
+  #chart { position: absolute; left: 60px; top: 150px; opacity: 0; }
+  #chart text { fill: var(--ink); font-size: 16px; font-family: inherit; }
+  #dot { transform-box: fill-box; transform-origin: center; }
+  .end { position: absolute; left: 0; right: 0; text-align: center; opacity: 0; }
+  #footer { position: absolute; right: 18px; top: 12px; font-size: 12px; color: #6c7684; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="gl" width="1280" height="720"></canvas>
+  <div id="footer">W1-style chip: DeepOHeat-v1 layers and powers, example layout. Our solver, CG + AMG. No energy measured.</div>
+
+  <div class="title" data-s="1">The problem: how hot does a stacked chip get?</div>
+  <div class="sub" data-s="1">a real 3D-IC case (DeepOHeat-v1): 1 mm × 1 mm × 0.55 mm</div>
+  <div class="card" data-s="1">
+    <div class="row">Three slabs, bottom to top: heat carried <b>20</b>, <b>1</b>, <b>1</b> W/(m·K)</div>
+    <div class="row">Ten small parts in the middle slab make heat: 0.5, 1 or 2 mW each</div>
+    <div class="row">Air cools the top and bottom faces</div>
+    <div class="row">The four sides let no heat out</div>
+  </div>
+  <div class="caption" data-s="1">Chips are now built as stacks of thin layers. Parts in the middle layer make heat. A designer needs
+    the temperature everywhere inside, for every design they try.</div>
+
+  <div class="title" data-s="2">The physics: the steady heat equation</div>
+  <div class="sub" data-s="2">solved on 137,500 small boxes</div>
+  <div class="card" data-s="2">
+    <div class="tex">\nabla\cdot\big(k\,\nabla T\big) + q_V = 0</div>
+    <div class="row">Heat leaving every tiny box = heat made inside it.</div>
+    <div class="row muted">T temperature · k how easily heat moves · q<sub>V</sub> heat made by the parts</div>
+  </div>
+  <div class="caption" data-s="2">The surface is the heat layer. Colour shows how much hotter each point is than the air; height is
+    stretched so the hot spots are easy to see. Each peak sits on a part; the 2 mW parts make the tallest ones.</div>
+
+  <div class="title" data-s="3">Change the cooling, get a new answer</div>
+  <div class="sub" data-s="3">the two inputs of our main problem (W1)</div>
+  <div class="card" data-s="3">
+    <div class="tex">-k\,\frac{\partial T}{\partial n} = h\,\big(T - T_{\mathrm{air}}\big)</div>
+    <div class="row">Heat lost at a face = cooling strength h × how much hotter than the air.</div>
+    <div class="gauge"><div>h<sub>top</sub> = <span id="htop">500</span> W/(m²·K)</div><div class="bar"><div class="fill" id="htopbar"></div></div></div>
+    <div class="gauge"><div>h<sub>bot</sub> = <span id="hbot">500</span> W/(m²·K)</div><div class="bar"><div class="fill" id="hbotbar"></div></div></div>
+    <div class="row muted">hottest point: <span id="hmax">-</span> K above the air</div>
+  </div>
+  <div class="caption" data-s="3">Strong cooling makes the whole chip cooler (darker); weak cooling makes it hotter (brighter). Every
+    new pair of h values is a new question, and the classical solver must run again from the start.</div>
+
+  <div class="title" data-s="4">A designer tries many layouts</div>
+  <div class="sub" data-s="4">a published layout search makes about 1,000 moves</div>
+  <div class="card" data-s="4">
+    <div class="tex">q_V\big(x, y, z;\; c_1, \dots, c_{10}\big)</div>
+    <div class="row">Moving a part moves its heat. Same equation, new answer.</div>
+    <div class="row">move <span class="big" id="move">1</span> <span class="muted">of 20 shown</span></div>
+  </div>
+  <div class="caption" data-s="4">Each move needs the temperature again. Over a search, the same equation is solved hundreds or thousands
+    of times. That repetition is where a trained network might pay off.</div>
+
+  <div class="title" data-s="5">Our question: when does training pay back?</div>
+  <div class="sub" data-s="5">measured in electricity (joules) and in time (seconds), separately</div>
+  <svg id="chart" data-s="5" width="700" height="420" viewBox="0 0 700 420">
+    <path id="axes" d="M60 20 V360 H680" fill="none" stroke="#7b8594" stroke-width="2"/>
+    <text x="370" y="398" text-anchor="middle">number of answered queries N</text>
+    <text x="22" y="190" text-anchor="middle" transform="rotate(-90 22 190)">total cost</text>
+    <path id="classical" d="M60 360 L680 40" fill="none" stroke="#e74c3c" stroke-width="5" stroke-linecap="round"/>
+    <path id="pinn" d="M60 360 L60 230 L680 150" fill="none" stroke="#5dade2" stroke-width="5" stroke-linecap="round"/>
+    <path id="never" d="M60 230 L680 20" fill="none" stroke="#5dade2" stroke-width="3" stroke-dasharray="8 8" opacity="0"/>
+    <text id="l-classical" x="470" y="110" text-anchor="end" opacity="0" style="fill:#e74c3c">classical: pays every time</text>
+    <text id="l-pinn" x="680" y="200" text-anchor="end" opacity="0" style="fill:#5dade2">PINN: train once, then cheap</text>
+    <text id="l-train" x="72" y="300" opacity="0" style="fill:#5dade2">training bill</text>
+    <circle id="dot" cx="396" cy="187" r="10" fill="#f5b041" opacity="0"/>
+    <text id="l-dot" x="410" y="228" opacity="0" style="fill:#f5b041;font-weight:700">break-even N*</text>
+    <text id="l-never" x="300" y="98" opacity="0" style="fill:#9aa4b2">or the lines may never cross</text>
+    <text x="680" y="412" text-anchor="end" style="fill:#6c7684;font-size:13px">illustrative shapes, not measured</text>
+  </svg>
+  <div class="card" data-s="5">
+    <div class="tex">E_P(N) = S_P + N\,e_P</div>
+    <div class="tex">E_C(N) = S_C + N\,e_C</div>
+    <div class="tex">N^{*} = \frac{S_P - S_C}{e_C - e_P}</div>
+    <div class="row muted">S: one-time cost (PINN training, tuning, failed runs) · e: cost of one answer</div>
+  </div>
+  <div class="caption" data-s="5">The classical solver pays for every answer. The PINN pays a big training bill once, then answers fast.
+    We measure where the lines cross. They may cross late or never; both are valid results.</div>
+
+  <div class="end" data-s="6" style="top: 150px; font-size: 40px; font-weight: 700;">What we will measure</div>
+  <div class="end item" data-s="6" style="top: 250px; font-size: 22px;">The same chip problem and the same accuracy (1% and 0.1%) for both methods</div>
+  <div class="end item" data-s="6" style="top: 300px; font-size: 22px;">Energy from hardware counters (Intel RAPL, NVIDIA NVML), not estimates</div>
+  <div class="end item" data-s="6" style="top: 350px; font-size: 22px;">Every PINN cost counted: tuning, failed runs, at least 3 seeds</div>
+  <div class="end item" data-s="6" style="top: 400px; font-size: 22px;">A strong classical solver (CG with multigrid), matched in error</div>
+  <div class="end item" data-s="6" style="top: 470px; font-size: 26px; color: var(--accent); font-weight: 700;">Result: the break-even N* in joules and in seconds, with its uncertainty</div>
+</div>
+
+<script type="module">
+import { animate, stagger, cubicBezier } from "https://cdn.jsdelivr.net/npm/motion@14.12.0/+esm";
+
+const D = window.SUPERVISOR_DATA;
+const SIGNATURE = [0.4, 0, 0.2, 1];        // on-screen moves
+const ENTER = [0.05, 0.7, 0.1, 1];         // entrances decelerate
+const EXIT = [0.3, 0, 1, 1];               // exits accelerate
+const ease = cubicBezier(...SIGNATURE);
+const SCENES = [[0, 11], [11, 21], [21, 33], [33, 45], [45, 57], [57, 65]];
+const DURATION = 65;
+
+document.querySelectorAll(".tex").forEach(el =>
+  katex.render(el.textContent, el, { displayMode: true, throwOnError: false }));
+
+// DOM layer: titles, cards, captions and the cost chart, all on one seekable Motion timeline.
+const seq = [];
+const at = (sel, values, t, opts = {}) => seq.push([sel, values, { at: t, duration: 0.5, ease: ENTER, ...opts }]);
+SCENES.forEach(([t0, t1], i) => {
+  const s = `[data-s="${i + 1}"]`;
+  at(`.title${s}`, { opacity: [0, 1], y: [24, 0] }, t0 + 0.3, { duration: 0.6 });
+  at(`.sub${s}`, { opacity: [0, 1], y: [16, 0] }, t0 + 0.45);
+  at(`.card${s}`, { opacity: [0, 1], x: [40, 0] }, t0 + 0.9, { duration: 0.6 });
+  at(`.caption${s}`, { opacity: [0, 1], y: [16, 0] }, t0 + 1.3);
+  if (i < 5) at(`${s}`, { opacity: 0, y: -10 }, t1 - 0.5, { duration: 0.35, ease: EXIT });
+});
+at(".card[data-s='1'] .row", { opacity: [0, 1], x: [16, 0] }, 1.2, { delay: stagger(0.1) });
+const draw = (id, t, d = 1.6) => {
+  const el = document.getElementById(id), len = el.getTotalLength();
+  el.style.strokeDasharray = `${len}`;
+  el.style.strokeDashoffset = `${len}`;
+  at(`#${id}`, { strokeDashoffset: [len, 0] }, t, { duration: d, ease: SIGNATURE });
+};
+at("#chart", { opacity: [0, 1] }, 45.4);
+draw("axes", 45.5, 0.8);
+draw("classical", 46.6);
+draw("pinn", 46.6);
+at("#l-train", { opacity: [0, 1], x: [-10, 0] }, 47.0);
+at("#l-classical", { opacity: [0, 1] }, 48.2);
+at("#l-pinn", { opacity: [0, 1] }, 48.3);
+at("#dot", { opacity: [0, 1], scale: [0, 1] }, 49.6, { duration: 0.45 });
+at("#l-dot", { opacity: [0, 1], y: [10, 0] }, 49.8);
+at("#never", { opacity: [0, 0.8] }, 53.2, { duration: 0.6, ease: SIGNATURE });
+at("#l-never", { opacity: [0, 1] }, 53.5);
+at(".end:not(.item)", { opacity: [0, 1], y: [24, 0] }, 57.3, { duration: 0.6 });
+at(".end.item", { opacity: [0, 1], y: [18, 0] }, 58.4, { delay: stagger(0.1) });
+const controls = animate(seq);
+controls.pause();
+
+// 3D layer: drawn on a canvas from the solver fields at time t.
+const ctx = document.getElementById("gl").getContext("2d");
+const N = 50, CX = 470;
+const fields = [...D.cooling.map(c => c.field), ...D.layouts.map(l => l.field)];
+// Colour shows the true rise over the range of all solves; height is stretched to show the hot spots.
+const T_LO = Math.min(...fields.map(f => Math.min(...f.flat()))) / 100;
+const T_HI = Math.max(...fields.map(f => Math.max(...f.flat()))) / 100;
+const RELIEF = Math.max(...fields.map(f => Math.max(...f.flat()) - Math.min(...f.flat()))) / 100;
+const clamp01 = v => Math.min(1, Math.max(0, v));
+const window01 = (t, a, b) => ease(clamp01((t - a) / (b - a)));
+const lerp = (a, b, u) => a + (b - a) * u;
+
+function camera(t, SCALE = 470, CY = 455) {
+  const az = -0.95 + 0.03 * t, el = 0.52;
+  return ([x, y, z]) => {
+    const dx = x - 0.5, dy = y - 0.5;
+    const xr = dx * Math.cos(az) - dy * Math.sin(az), yr = dx * Math.sin(az) + dy * Math.cos(az);
+    return { X: CX + SCALE * xr, Y: CY - SCALE * (z * Math.cos(el) + yr * Math.sin(el)),
+             depth: -yr * Math.cos(el) + z * Math.sin(el) };
+  };
+}
+
+function colour(theta, shade = 1, alpha = 1) {
+  const [r, g, b] = D.lut[Math.round(clamp01((theta - T_LO) / (T_HI - T_LO)) * (D.lut.length - 1))];
+  return `rgba(${r * shade | 0},${g * shade | 0},${b * shade | 0},${alpha})`;
+}
+
+function polygon(points, fill, stroke) {
+  ctx.beginPath();
+  points.forEach((p, i) => (i ? ctx.lineTo(p.X, p.Y) : ctx.moveTo(p.X, p.Y)));
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); }
+}
+
+function boxFaces(x0, x1, y0, y1, z0, z1) {
+  const c = [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]];
+  return [[0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4], [2, 3, 7, 6], [1, 2, 6, 5], [0, 3, 7, 4]].map(f => f.map(i => c[i]));
+}
+
+function background(t) {
+  ctx.fillStyle = "#0b0f17";
+  ctx.fillRect(0, 0, 1280, 720);
+  // Ambient layer: a slow glow drift keeps the frame alive without pulling focus.
+  const gx = 470 + 60 * Math.sin(t * 0.21), gy = 420 + 30 * Math.cos(t * 0.17);
+  const glow = ctx.createRadialGradient(gx, gy, 20, gx, gy, 520);
+  glow.addColorStop(0, "rgba(60,80,120,0.22)");
+  glow.addColorStop(1, "rgba(11,15,23,0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, 1280, 720);
+}
+
+function chip(t, alpha) {
+  const P = camera(t, 320, 480);
+  const gap = 0.15 * window01(t, 1.0, 3.0) * (1 - window01(t, 8.6, 10.2));
+  const shapes = [];
+  const slabs = [[0, 0.10, 0, [93, 173, 226], "bottom slab: k = 20"], [0.10, 0.15, 1, [245, 203, 167], "heat layer"],
+                 [0.15, 0.55, 2, [170, 183, 184], "top slab: k = 1"]];
+  slabs.forEach(([z0, z1, lift, rgb]) =>
+    boxFaces(0, 1, 0, 1, z0 + lift * gap, z1 + lift * gap).forEach(f => shapes.push([f, `rgba(${rgb},${0.28 * alpha})`, `rgba(220,230,240,${0.35 * alpha})`])));
+  D.layout.forEach(([cx, cy, mw]) =>
+    boxFaces(cx - 0.1, cx + 0.1, cy - 0.1, cy + 0.1, 0.10 + gap, 0.15 + gap).forEach(f =>
+      shapes.push([f, `rgba(230,126,34,${(0.45 + 0.2 * mw) * alpha})`, null])));
+  shapes.map(([f, fill, stroke]) => { const p = f.map(P); return [p, fill, stroke, p.reduce((s, q) => s + q.depth, 0) / 4]; })
+    .sort((a, b) => a[3] - b[3]).forEach(([p, fill, stroke]) => polygon(p, fill, stroke));
+  // Secondary layer: slab labels follow the slabs, cooling arrows breathe.
+  ctx.font = "16px Inter, Segoe UI, sans-serif";
+  slabs.forEach(([z0, z1, lift, rgb, label], i) => {
+    const a = alpha * window01(t, 2.6 + 0.12 * i, 3.2 + 0.12 * i);
+    const corners = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([x, y]) => P([x, y, (z0 + z1) / 2 + lift * gap]));
+    const p = corners.reduce((m, q) => (q.X < m.X ? q : m));
+    ctx.fillStyle = `rgba(233,237,243,${a})`;
+    ctx.textAlign = "right";
+    ctx.fillText(label, p.X - 14, p.Y + 5);
+    ctx.textAlign = "left";
+  });
+  const pulse = 0.55 + 0.35 * Math.sin(t * 3);
+  [[0.55 + 2 * gap + 0.04, 0.12, "air cools the top"], [-0.04, -0.12, "air cools the bottom"]].forEach(([z, dz, label]) => {
+    const a = alpha * window01(t, 1.8, 2.4);
+    const p0 = P([0.5, 0.5, z]), p1 = P([0.5, 0.5, z + dz]);
+    ctx.strokeStyle = `rgba(93,173,226,${a * pulse})`;
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(p0.X, p0.Y); ctx.lineTo(p1.X, p1.Y); ctx.stroke();
+    const dir = Math.sign(p1.Y - p0.Y);
+    ctx.beginPath(); ctx.moveTo(p1.X - 9, p1.Y - 9 * dir); ctx.lineTo(p1.X, p1.Y); ctx.lineTo(p1.X + 9, p1.Y - 9 * dir); ctx.stroke();
+    ctx.fillStyle = `rgba(93,173,226,${a})`;
+    ctx.fillText(label, p1.X + 16, p1.Y + 5);
+  });
+}
+
+function blend(list, f) {
+  const i = Math.min(Math.floor(f), list.length - 1), j = Math.min(i + 1, list.length - 1), u = f - i;
+  return [list[i], list[j], u];
+}
+
+function landscape(t, field, height, centres, moved) {
+  const P = camera(t);
+  const H = 0.38 * height / RELIEF, base = Math.min(...field.flat());
+  const node = (i, j) => [(i + 0.5) / N, (j + 0.5) / N, (field[i][j] - base) * H + 0.02 * height];
+  const quads = [];
+  for (let i = 0; i < N - 1; i++) for (let j = 0; j < N - 1; j++) {
+    const c = [node(i, j), node(i + 1, j), node(i + 1, j + 1), node(i, j + 1)];
+    const p = c.map(P);
+    const theta = (field[i][j] + field[i + 1][j] + field[i + 1][j + 1] + field[i][j + 1]) / 4;
+    const slope = (c[1][2] - c[0][2] + c[2][2] - c[3][2]) * N;
+    quads.push([p, colour(theta, 0.82 + 0.18 * Math.tanh(-slope * 3)), (p[0].depth + p[2].depth) / 2]);
+  }
+  for (let k = 0; k < N - 1; k++) for (const [a, b] of [[[k, 0], [k + 1, 0]], [[k, N - 1], [k + 1, N - 1]], [[0, k], [0, k + 1]], [[N - 1, k], [N - 1, k + 1]]]) {
+    const top = [node(...a), node(...b)];
+    const p = [...top, [top[1][0], top[1][1], 0], [top[0][0], top[0][1], 0]].map(P);
+    quads.push([p, colour(field[a[0]][a[1]], 0.4), (p[0].depth + p[1].depth) / 2 - 0.001]);
+  }
+  polygon([[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]].map(P), "rgba(255,255,255,0.03)", "rgba(255,255,255,0.12)");
+  quads.sort((a, b) => a[2] - b[2]).forEach(([p, fill]) => polygon(p, fill, fill));
+  // Part outlines drawn on the surface, so moves stay visible.
+  const surface = (x, y) => {
+    const i = Math.min(N - 1, Math.max(0, Math.round(x * N - 0.5))), j = Math.min(N - 1, Math.max(0, Math.round(y * N - 0.5)));
+    return P([x, y, (field[i][j] - base) * H + 0.02 * height + 0.004]);
+  };
+  centres.forEach(([x, y], k) => {
+    const pts = [];
+    for (const [ax, ay, bx, by] of [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]])
+      for (let s = 0; s < 8; s++) pts.push(surface(x + 0.1 * lerp(ax, bx, s / 8), y + 0.1 * lerp(ay, by, s / 8)));
+    ctx.beginPath();
+    pts.forEach((p, i) => (i ? ctx.lineTo(p.X, p.Y) : ctx.moveTo(p.X, p.Y)));
+    ctx.closePath();
+    ctx.strokeStyle = k === moved ? "#f5b041" : `rgba(93,173,226,${0.7 * height})`;
+    ctx.lineWidth = k === moved ? 3 : 1.2;
+    ctx.stroke();
+  });
+  legend();
+}
+
+function legend() {
+  const x = 60, y = 560, w = 220;
+  for (let k = 0; k < w; k++) { ctx.fillStyle = colour(T_LO + k / w * (T_HI - T_LO)); ctx.fillRect(x + k, y, 1, 12); }
+  ctx.fillStyle = "#9aa4b2";
+  ctx.font = "13px Inter, Segoe UI, sans-serif";
+  ctx.fillText(`${T_LO.toFixed(0)} K`, x, y + 28);
+  ctx.fillText(`${T_HI.toFixed(0)} K`, x + w - 30, y + 28);
+  ctx.fillText("colour: rise above the air", x, y - 24);
+  ctx.fillText("height: stretched to show hot spots", x, y - 8);
+}
+
+function peakLabel(t, field, height, alpha) {
+  let best = [0, 0];
+  field.forEach((row, i) => row.forEach((v, j) => { if (v > field[best[0]][best[1]]) best = [i, j]; }));
+  const P = camera(t), H = 0.38 * height / RELIEF, base = Math.min(...field.flat());
+  const [i, j] = best, x = (i + 0.5) / N, y = (j + 0.5) / N, z = (field[i][j] - base) * H + 0.02 * height;
+  const p0 = P([x, y, z]), p1 = P([x, y, z + 0.18]);
+  ctx.strokeStyle = `rgba(245,176,65,${alpha})`;
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(p0.X, p0.Y); ctx.lineTo(p1.X, p1.Y); ctx.stroke();
+  ctx.fillStyle = `rgba(245,176,65,${alpha})`;
+  ctx.font = "bold 16px Inter, Segoe UI, sans-serif";
+  ctx.fillText(`hottest: ${field[i][j].toFixed(1)} K above the air`, p1.X - 90, p1.Y - 10);
+}
+
+function mixField(a, b, u) { return a.map((row, i) => row.map((v, j) => lerp(v, b[i][j], u) / 100)); }
+
+function render(t) {
+  background(t);
+  if (t < 12) chip(t, 1 - window01(t, 10.6, 11.8));
+  if (t >= 10.6 && t < 33) {
+    let field, h;
+    if (t < 22) {
+      field = mixField(D.cooling[0].field, D.cooling[0].field, 0);  // h = 500 on both faces
+      h = D.cooling[0].h;
+    } else {
+      // Four eased moves between the cooling key pairs, with a short hold at each key.
+      const seg = Math.min(3, Math.floor((t - 22) / 2.6)), u = window01(t - 22 - seg * 2.6, 0, 2.1);
+      const [a, b, w] = blend(D.cooling, seg * 9 + u * 8);
+      field = mixField(a.field, b.field, w);
+      h = a.h.map((v, k) => lerp(v, b.h[k], w));
+    }
+    const height = window01(t, 11.2, 13.4) * (1 - window01(t, 32.2, 33));
+    landscape(t, field, height, D.layout, -1);
+    if (t > 14 && t < 21) peakLabel(t, field, height, window01(t, 14, 14.6) * (1 - window01(t, 20.2, 20.8)));
+    document.getElementById("htop").textContent = Math.round(h[0]);
+    document.getElementById("hbot").textContent = Math.round(h[1]);
+    document.getElementById("htopbar").style.width = `${h[0] / 10}%`;
+    document.getElementById("hbotbar").style.width = `${h[1] / 10}%`;
+    document.getElementById("hmax").textContent = Math.max(...field.flat()).toFixed(1);
+  }
+  if (t >= 33 && t < 45.3) {
+    // Twenty moves, 0.5 s each, eased; each move blends through three solved steps.
+    const move = Math.min(19, Math.max(0, Math.floor((t - 34) / 0.5))), u = t < 34 ? 0 : window01(t - 34 - move * 0.5, 0, 0.42);
+    const list = [{ centres: D.layout.map(([x, y]) => [x, y]), field: D.cooling[0].field }, ...D.layouts];
+    const [a, b, w] = blend(list, move * 3 + u * 3);
+    const centres = a.centres.map((c, k) => [lerp(c[0], b.centres[k][0], w), lerp(c[1], b.centres[k][1], w)]);
+    const next = list[Math.min(move * 3 + 3, list.length - 1)].centres;
+    const prev = list[move * 3].centres;
+    const moved = prev.findIndex((c, k) => c[0] !== next[k][0] || c[1] !== next[k][1]);
+    const height = window01(t, 33, 33.8) * (1 - window01(t, 44.4, 45.2));
+    landscape(t, mixField(a.field, b.field, w), height, centres, moved);
+    document.getElementById("move").textContent = move + 1;
+  }
+}
+
+async function seek(t) {
+  controls.time = t;
+  render(t);
+  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+}
+
+window.DURATION = DURATION;
+window.seek = seek;
+window.ready = document.fonts.ready.then(() => seek(0));
+
+if (!new URLSearchParams(location.search).has("record")) {
+  const start = performance.now();
+  const loop = () => {
+    const t = ((performance.now() - start) / 1000) % DURATION;
+    controls.time = t;
+    render(t);
+    requestAnimationFrame(loop);
+  };
+  window.ready.then(loop);
+}
+</script>
+</body>
+</html>

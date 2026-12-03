@@ -1,0 +1,345 @@
+{
+ "name": "page-2",
+ "title": "Detailed methodology 2/7: Machine, counters, pilot",
+ "caption": "Detailed start-to-publish methodology, page 2 of 7: machine, counters, pilot, steps 12 to 24.",
+ "page": "a4-landscape",
+ "writing": {
+  "forbid_dashes": true,
+  "banned_words": [
+   "delve",
+   "moreover",
+   "furthermore",
+   "underscore",
+   "leverage",
+   "utilize",
+   "supervisor"
+  ],
+  "max_title_words": 5
+ },
+ "elements": [
+  {
+   "type": "group",
+   "id": "g0",
+   "x": 46,
+   "y": 24,
+   "w": 1108,
+   "h": 161,
+   "tab": "4 · Machine"
+  },
+  {
+   "type": "row",
+   "y": 46,
+   "h": 105,
+   "x0": 66,
+   "x1": 1134,
+   "gap": 24,
+   "items": [
+    {
+     "type": "box",
+     "id": "s12",
+     "tone": "peach",
+     "number": 12,
+     "title": "Confirm the machine",
+     "size": 12,
+     "lines": [
+      "Ryzen 7 7700, RTX 3070 8 GB",
+      "native Linux, 31 GB memory"
+     ],
+     "w": 275.3
+    },
+    {
+     "type": "box",
+     "id": "s13",
+     "tone": "peach",
+     "number": 13,
+     "title": "Ask for approval",
+     "size": 12,
+     "lines": [
+      "machine, protocol, budget",
+      "before training or trials"
+     ],
+     "w": 275.3
+    },
+    {
+     "type": "diamond",
+     "id": "approved",
+     "w": 170,
+     "title": "Approved?",
+     "lines": [
+      "gate A"
+     ]
+    },
+    {
+     "type": "box",
+     "id": "s14",
+     "tone": "peach",
+     "number": 14,
+     "title": "Pin the software",
+     "size": 12,
+     "lines": [
+      "Python 3.12, torch 2.15.0,",
+      "SciPy 1.18.1, PyAMG 5.4.1"
+     ],
+     "w": 275.3,
+     "no_arrow_in": true
+    }
+   ]
+  },
+  {
+   "type": "group",
+   "id": "g1",
+   "x": 46,
+   "y": 243,
+   "w": 1108,
+   "h": 149,
+   "tab": "5 · Energy counters"
+  },
+  {
+   "type": "row",
+   "y": 265,
+   "h": 105,
+   "x0": 66,
+   "x1": 1134,
+   "gap": 24,
+   "items": [
+    {
+     "type": "box",
+     "id": "s15",
+     "tone": "gray",
+     "number": 15,
+     "title": "Check counter access",
+     "size": 12,
+     "lines": [
+      "RAPL package-0 and core; NVML",
+      "missing counter stops the run",
+      "★ metered, not estimated (G1)"
+     ],
+     "w": 220
+    },
+    {
+     "type": "box",
+     "id": "s16",
+     "tone": "gray",
+     "number": 16,
+     "title": "Idle and noise",
+     "size": 12,
+     "lines": [
+      "6 idle windows of 10 s",
+      "resolution, noise floor",
+      "★ sizes the energy blocks"
+     ],
+     "w": 188.0
+    },
+    {
+     "type": "box",
+     "id": "s17",
+     "tone": "gray",
+     "number": 17,
+     "title": "Wrap period",
+     "size": 12,
+     "lines": [
+      "RAPL counter rolls back to 0",
+      "polled every 1 s, wraps added"
+     ],
+     "w": 188.0
+    },
+    {
+     "type": "box",
+     "id": "s18",
+     "tone": "gray",
+     "number": 18,
+     "title": "Boundary",
+     "size": 12,
+     "lines": [
+      "CPU package + GPU board",
+      "active and whole boundary",
+      "★ one boundary for both (G1)"
+     ],
+     "w": 188.0
+    },
+    {
+     "type": "box",
+     "id": "s19",
+     "tone": "gray",
+     "number": 19,
+     "title": "Step cost",
+     "size": 12,
+     "lines": [
+      "200 Adam steps, FP64, FP32",
+      "decides the training precision"
+     ],
+     "w": 188.0
+    }
+   ]
+  },
+  {
+   "type": "group",
+   "id": "g2",
+   "x": 46,
+   "y": 450,
+   "w": 1108,
+   "h": 161,
+   "tab": "6 · Verify"
+  },
+  {
+   "type": "row",
+   "y": 472,
+   "h": 105,
+   "x0": 66,
+   "x1": 1134,
+   "gap": 24,
+   "items": [
+    {
+     "type": "box",
+     "id": "s20",
+     "tone": "cyan",
+     "number": 20,
+     "title": "Verify the solver",
+     "size": 12,
+     "lines": [
+      "manufactured answers, 3 grids",
+      "observed order ≥ 1.9"
+     ],
+     "w": 275.3
+    },
+    {
+     "type": "box",
+     "id": "s21",
+     "tone": "cyan",
+     "number": 21,
+     "title": "Check W0 exactly",
+     "size": 12,
+     "lines": [
+      "FD against the exact formula",
+      "edges on faces and inside"
+     ],
+     "w": 275.3
+    },
+    {
+     "type": "diamond",
+     "id": "gatev",
+     "w": 170,
+     "title": "Gate V passed?",
+     "lines": [
+      "order and W0"
+     ]
+    },
+    {
+     "type": "box",
+     "id": "s22",
+     "tone": "peach",
+     "number": 22,
+     "title": "Run the W0 pilot",
+     "size": 12,
+     "lines": [
+      "every script once on W0",
+      "real timings, sizes, budgets"
+     ],
+     "w": 275.3,
+     "no_arrow_in": true
+    }
+   ]
+  },
+  {
+   "type": "group",
+   "id": "g3",
+   "x": 46,
+   "y": 669,
+   "w": 1108,
+   "h": 149,
+   "tab": "7 · Freeze"
+  },
+  {
+   "type": "row",
+   "y": 691,
+   "h": 105,
+   "x0": 66,
+   "x1": 1134,
+   "gap": 24,
+   "items": [
+    {
+     "type": "box",
+     "id": "s23",
+     "tone": "peach",
+     "number": 23,
+     "title": "Freeze the W1 protocol",
+     "size": 12,
+     "lines": [
+      "layout, Δ*T*_{ref}, grid G, gate rule",
+      "budgets, stop, retry, blocks"
+     ],
+     "w": 522.0
+    },
+    {
+     "type": "box",
+     "id": "s24",
+     "tone": "purple",
+     "number": 24,
+     "title": "Fix the predictor rule",
+     "size": 12,
+     "lines": [
+      "recipe and agreement factor",
+      "written before any trial",
+      "★ checked predictor (G4)"
+     ],
+     "w": 522.0
+    }
+   ]
+  },
+  {
+   "type": "label",
+   "text": "★ marks a step where the novelty is made (gaps G1 to G5)   ·   page 2 of 7, steps 12 to 24",
+   "x": 1154,
+   "y": 836,
+   "anchor": "end"
+  },
+  {
+   "type": "arrow",
+   "from": "approved.right",
+   "to": "s14.left",
+   "label": "YES",
+   "label_at": "middle",
+   "label_side": "above"
+  },
+  {
+   "type": "arrow",
+   "from": "approved.bottom",
+   "to": "s13.bottom",
+   "label": "NO: revise",
+   "label_side": "right"
+  },
+  {
+   "type": "arrow",
+   "from": "s14.bottom",
+   "to": "s15.top@0.93",
+   "via_y": 214.0
+  },
+  {
+   "type": "arrow",
+   "from": "gatev.right",
+   "to": "s22.left",
+   "label": "YES",
+   "label_at": "middle",
+   "label_side": "above"
+  },
+  {
+   "type": "arrow",
+   "from": "gatev.bottom",
+   "to": "s20.bottom",
+   "label": "NO: fix",
+   "label_side": "right"
+  },
+  {
+   "type": "arrow",
+   "from": "s19.bottom",
+   "to": "s20.top@0.93",
+   "via_y": 421.0
+  },
+  {
+   "type": "arrow",
+   "from": "s22.bottom",
+   "to": "s23.top@0.93",
+   "via_y": 640.0
+  }
+ ]
+}

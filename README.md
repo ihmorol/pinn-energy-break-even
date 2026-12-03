@@ -19,6 +19,8 @@ The break-even formula and decision rules for choosing a solver already exist in
 |---|---|
 | [docs/research-plan.md](docs/research-plan.md) | Goal, scope, stages, approvals, open decisions |
 | [docs/methodology.md](docs/methodology.md) | The detailed protocol |
+| [docs/methodology-sheets/](docs/methodology-sheets/README.md) | One-page methodology overview and printable sheets on the equations, symbols, and common questions |
+| [docs/methodology-steps/](docs/methodology-steps/README.md) | Detailed start-to-publish flowchart (83 steps) with a short note per step; ★ marks where the novelty is made |
 | [docs/model-equations.md](docs/model-equations.md) | Equations, inputs, and loss for the chip workloads W0, W1, and W1b |
 | [docs/training-pipeline.md](docs/training-pipeline.md) | How the PINN is trained, checked, and costed |
 | [docs/literature/](docs/literature/README.md) | Literature review, evidence table, gap analysis, gap evidence |

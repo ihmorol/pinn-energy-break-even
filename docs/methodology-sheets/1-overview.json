@@ -1,0 +1,522 @@
+{
+ "name": "1-overview",
+ "title": "Break-even methodology",
+ "caption": "Both methods are built and checked on their own, must pass the same accuracy gate on held-out cooling pairs, and only then are metered in joules and seconds to find the break-even point N*.",
+ "page": "a4-landscape",
+ "writing": {
+  "forbid_dashes": true,
+  "banned_words": [
+   "delve",
+   "moreover",
+   "furthermore",
+   "underscore",
+   "leverage",
+   "utilize",
+   "supervisor"
+  ],
+  "max_title_words": 5
+ },
+ "elements": [
+  {
+   "type": "group",
+   "id": "g1",
+   "x": 46,
+   "y": 24,
+   "w": 1108,
+   "h": 130,
+   "tab": "1 · Problem and pilot"
+  },
+  {
+   "type": "row",
+   "y": 46,
+   "h": 88,
+   "x0": 66,
+   "x1": 1134,
+   "gap": 24,
+   "items": [
+    {
+     "type": "box",
+     "id": "chip",
+     "tone": "peach",
+     "number": 1,
+     "title": "Chip workloads",
+     "size": 12,
+     "lines": [
+      "1 × 1 × 0.55 mm chip, cooled top and bottom",
+      "W1: three layers, 10 fixed heat sources",
+      "W0 pilot: one layer, exact 1D answer"
+     ]
+    },
+    {
+     "type": "box",
+     "id": "sets",
+     "tone": "peach",
+     "number": 2,
+     "title": "Queries and data sets",
+     "size": 12,
+     "lines": [
+      "query: new cooling pair *h*_{top}, *h*_{bot}",
+      "answer: temperature rise on grid G",
+      "8 validation, 20 held-out pairs (4 corners)"
+     ]
+    },
+    {
+     "type": "box",
+     "id": "machine",
+     "tone": "peach",
+     "number": 3,
+     "title": "Machine and counters",
+     "size": 12,
+     "lines": [
+      "Ryzen 7 7700 CPU, RTX 3070 GPU",
+      "joules from RAPL (CPU) and NVML (GPU)",
+      "idle power, noise, wrap; never estimated"
+     ]
+    },
+    {
+     "type": "box",
+     "id": "pilot",
+     "tone": "peach",
+     "number": 4,
+     "title": "Pilot, then freeze",
+     "size": 12,
+     "lines": [
+      "whole chain once on W0",
+      "sets block size, budgets, gate rule",
+      "frozen and approved before W1 runs"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "group",
+   "id": "g2",
+   "x": 46,
+   "y": 188,
+   "w": 316,
+   "h": 474,
+   "tab": "2 · Classical baseline"
+  },
+  {
+   "type": "box",
+   "id": "verify",
+   "x": 86,
+   "y": 212,
+   "w": 256,
+   "h": 88,
+   "tone": "cyan",
+   "number": 5,
+   "title": "Verify the solver",
+   "size": 12,
+   "lines": [
+    "7-point finite differences, Robin faces",
+    "observed order ≥ 1.9 on refined grids",
+    "matches the exact W0 answer"
+   ]
+  },
+  {
+   "type": "diamond",
+   "id": "solverok",
+   "cx": 214,
+   "cy": 362,
+   "w": 190,
+   "h": 72,
+   "title": "Solver verified?",
+   "lines": [
+    "before any reference"
+   ]
+  },
+  {
+   "type": "box",
+   "id": "ref",
+   "x": 86,
+   "y": 424,
+   "w": 256,
+   "h": 88,
+   "tone": "cyan",
+   "number": 6,
+   "title": "Reference answers",
+   "size": 12,
+   "lines": [
+    "3 finer grids, error ≤ 1/10 of target",
+    "validation answers: sweep, training",
+    "held-out answers: gate only"
+   ]
+  },
+  {
+   "type": "box",
+   "id": "sweep",
+   "x": 86,
+   "y": 540,
+   "w": 256,
+   "h": 88,
+   "tone": "cyan",
+   "number": 7,
+   "title": "Error-matching sweep",
+   "size": 12,
+   "lines": [
+    "grids × LU, CG+AMG, CG+ILU × tolerance",
+    "on the 8 validation pairs",
+    "cheapest passing setting per target"
+   ]
+  },
+  {
+   "type": "arrow",
+   "from": "verify.bottom",
+   "to": "solverok.top"
+  },
+  {
+   "type": "arrow",
+   "from": "solverok.left",
+   "to": "verify.left",
+   "via_x": 62,
+   "label": "NO",
+   "label_at": [
+    96,
+    356
+   ]
+  },
+  {
+   "type": "arrow",
+   "from": "solverok.bottom",
+   "to": "ref.top",
+   "label": "YES",
+   "label_side": "right"
+  },
+  {
+   "type": "arrow",
+   "from": "ref.bottom",
+   "to": "sweep.top"
+  },
+  {
+   "type": "group",
+   "id": "g3",
+   "x": 378,
+   "y": 188,
+   "w": 776,
+   "h": 256,
+   "tab": "3 · PINN and its cost"
+  },
+  {
+   "type": "row",
+   "y": 210,
+   "h": 88,
+   "x0": 398,
+   "x1": 1134,
+   "gap": 24,
+   "items": [
+    {
+     "type": "box",
+     "id": "net",
+     "tone": "blue",
+     "number": 8,
+     "title": "Parametric PINN",
+     "size": 12,
+     "lines": [
+      "in: point *x*, *y*, *z* and the cooling pair",
+      "out: scaled temperature rise *θ*",
+      "trained from the heat equation alone"
+     ]
+    },
+    {
+     "type": "box",
+     "id": "tune",
+     "tone": "green",
+     "number": 9,
+     "title": "Tuning search",
+     "size": 12,
+     "lines": [
+      "settings and trial count declared first",
+      "width, steps, points, loss weights",
+      "every trial charged to setup cost"
+     ]
+    },
+    {
+     "type": "box",
+     "id": "predict",
+     "tone": "purple",
+     "number": 10,
+     "title": "Blind predictor",
+     "size": 12,
+     "lines": [
+      "short pilot runs, 5 to 10 % of budget",
+      "fit error against cost, extrapolate",
+      "predicted *N*\\* written down first"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "row",
+   "y": 326,
+   "h": 88,
+   "x0": 398,
+   "x1": 1134,
+   "gap": 24,
+   "items": [
+    {
+     "type": "box",
+     "id": "train",
+     "tone": "green",
+     "number": 11,
+     "title": "Train each seed",
+     "w": 270,
+     "size": 12,
+     "lines": [
+      "Adam, new random points every step",
+      "then L-BFGS on a fixed Sobol point set",
+      "keeps the best by validation error"
+     ]
+    },
+    {
+     "type": "diamond",
+     "id": "seeds",
+     "w": 190,
+     "title": "Seeds done?",
+     "lines": [
+      "3 or more"
+     ]
+    },
+    {
+     "type": "box",
+     "id": "ledger",
+     "tone": "green",
+     "number": 12,
+     "title": "Attempt ledger",
+     "size": 12,
+     "lines": [
+      "every attempt kept, failures too",
+      "stop reason, time and joules per phase",
+      "gives the PINN setup cost"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "arrow",
+   "from": "predict.bottom",
+   "to": "train.top",
+   "via_y": 312
+  },
+  {
+   "type": "arrow",
+   "from": "seeds.bottom",
+   "to": "train.bottom",
+   "style": "loop",
+   "label": "NO: next seed",
+   "label_side": "right"
+  },
+  {
+   "type": "arrow",
+   "from": "ref.right",
+   "to": "train.left",
+   "via_x": 370
+  },
+  {
+   "type": "group",
+   "id": "g4",
+   "x": 378,
+   "y": 478,
+   "w": 776,
+   "h": 184,
+   "tab": "4 · Gate and measure"
+  },
+  {
+   "type": "row",
+   "y": 500,
+   "h": 88,
+   "x0": 398,
+   "x1": 1134,
+   "gap": 24,
+   "items": [
+    {
+     "type": "box",
+     "id": "gate",
+     "tone": "cyan",
+     "number": 13,
+     "title": "Accuracy gate",
+     "w": 232,
+     "size": 12,
+     "lines": [
+      "each method, each target",
+      "20 held-out pairs, relative L2 on G",
+      "targets 10^{−2} and 10^{−3}"
+     ]
+    },
+    {
+     "type": "diamond",
+     "id": "pass",
+     "w": 180,
+     "title": "Both pass?",
+     "lines": [
+      "this target"
+     ]
+    },
+    {
+     "type": "box",
+     "id": "blocks",
+     "tone": "gray",
+     "number": 14,
+     "title": "Metered query blocks",
+     "size": 12,
+     "lines": [
+      "classical, PINN, and PINN-started CG",
+      "1 warm-up + 10 blocks of 100 queries",
+      "classical on CPU; PINN on CPU and GPU"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "box",
+   "id": "failed",
+   "x": 614,
+   "y": 602,
+   "w": 260,
+   "h": 46,
+   "tone": "red",
+   "title": "Target failed",
+   "lines": [
+    "errors and full cost kept, no *N*\\*"
+   ]
+  },
+  {
+   "type": "arrow",
+   "from": "pass.bottom",
+   "to": "failed.top",
+   "label": "NO",
+   "label_at": [
+    752,
+    597
+   ],
+   "label_anchor": "start"
+  },
+  {
+   "type": "arrow",
+   "from": "ledger.bottom",
+   "to": "gate.top@0.85",
+   "via_y": 461,
+   "label": "trained models",
+   "label_at": "middle",
+   "label_side": "above"
+  },
+  {
+   "type": "arrow",
+   "from": "sweep.right",
+   "to": "gate.left",
+   "via_x": 370
+  },
+  {
+   "type": "group",
+   "id": "g5",
+   "x": 46,
+   "y": 696,
+   "w": 1108,
+   "h": 140,
+   "tab": "5 · Analysis"
+  },
+  {
+   "type": "row",
+   "y": 716,
+   "h": 88,
+   "x0": 66,
+   "x1": 1134,
+   "gap": 24,
+   "items": [
+    {
+     "type": "box",
+     "id": "costs",
+     "tone": "purple",
+     "number": 15,
+     "title": "Cost lines",
+     "size": 12,
+     "lines": [
+      "setup cost *S*, cost per query *e*",
+      "tuning + attempts ÷ pass rate",
+      "joules and seconds kept apart"
+     ]
+    },
+    {
+     "type": "diamond",
+     "id": "steady",
+     "w": 180,
+     "title": "Steady cost?",
+     "lines": [
+      "no drift across blocks"
+     ]
+    },
+    {
+     "type": "box",
+     "id": "nstar",
+     "tone": "orange",
+     "number": 16,
+     "title": "Break-even *N*\\*",
+     "thick": true,
+     "size": 12,
+     "lines": [
+      "queries until the PINN pays back",
+      "95 % interval, one of 5 outcomes",
+      "also for the warm start"
+     ]
+    },
+    {
+     "type": "box",
+     "id": "check",
+     "tone": "purple",
+     "number": 17,
+     "title": "Predictor check",
+     "size": 12,
+     "lines": [
+      "predicted ÷ measured *N*\\*",
+      "agreement factor fixed first",
+      "a poor prediction is a result"
+     ]
+    },
+    {
+     "type": "box",
+     "id": "report",
+     "tone": "orange",
+     "number": 18,
+     "title": "Map and report",
+     "thick": true,
+     "size": 12,
+     "lines": [
+      "*N*\\* by target, device, workload",
+      "Stage 2: W1b, W2, W3",
+      "failed targets and drift included"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "arrow",
+   "from": "blocks.bottom@0.8",
+   "to": "costs.top@0.8",
+   "via_y": 679
+  },
+  {
+   "type": "arrow",
+   "from": "steady.bottom",
+   "to": "report.bottom",
+   "label": "NO: drift reported, no single *N*\\*",
+   "label_at": [
+    482,
+    821
+   ],
+   "label_side": "above",
+   "label_anchor": "start"
+  },
+  {
+   "type": "arrow",
+   "from": "pilot.bottom",
+   "to": "verify.top@0.85",
+   "via_y": 171
+  },
+  {
+   "type": "arrow",
+   "from": "pilot.bottom",
+   "to": "net.top@0.9",
+   "via_y": 171
+  }
+ ]
+}

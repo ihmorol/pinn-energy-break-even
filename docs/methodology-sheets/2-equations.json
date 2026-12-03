@@ -1,0 +1,663 @@
+{
+ "name": "2-equations",
+ "title": "Break-even study: equations, values and how each part works",
+ "caption": "The chip equations with the values put in, the classical solve, the PINN loss and training, the accuracy gate, and the cost model that gives the break-even point, all taken from the project's configs and code.",
+ "page": "a4-landscape",
+ "writing": {
+  "forbid_dashes": true,
+  "banned_words": [
+   "delve",
+   "moreover",
+   "furthermore",
+   "underscore",
+   "leverage",
+   "utilize"
+  ],
+  "forbid_words": [
+   "supervisor",
+   "committee"
+  ]
+ },
+ "pages": [
+  {
+   "heading": "Equations, values and settings",
+   "columns": [
+    [
+     {
+      "type": "panel",
+      "title": "1 · Fixed values",
+      "tone": "peach",
+      "rows": [
+       [
+        "chip",
+        "1 × 1 × 0.55 mm;  *T*_{amb} = 298.15 K;  sides insulated"
+       ],
+       [
+        "W1",
+        "layers 0 to 0.10, 0.10 to 0.15, 0.15 to 0.55 mm"
+       ],
+       [
+        "",
+        "*k* = 20, 1, 1 W/(m K) from the bottom"
+       ],
+       [
+        "",
+        "10 sources in the middle layer: 0.5, 1 or 2 mW"
+       ],
+       [
+        "W0",
+        "one layer, *k* = 0.1 W/(m K); heat layer 0.25 to 0.30 mm"
+       ],
+       [
+        "",
+        "over the whole area, 0.000625 W in total"
+       ],
+       [
+        "query",
+        "*h*_{top}, *h*_{bot} each in [333.33, 1000] W/(m^{2} K)"
+       ],
+       [
+        "gives",
+        "W0: *q*_{V} = 1.25 × 10^{7} W/m^{3};   *p* = *k*/*h* in [0.1, 0.3] mm"
+       ],
+       [
+        "",
+        "W1: *p*_{top} = 1000/*h*_{top} in [1, 3] mm"
+       ],
+       [
+        "",
+        "      *p*_{bot} = 20 000/*h*_{bot} in [20, 60] mm"
+       ],
+       [
+        "",
+        "2 mW over 0.04 mm^{2} × 0.05 mm: *q*_{V} = 10^{9} W/m^{3}"
+       ]
+      ]
+     },
+     {
+      "type": "panel",
+      "title": "2 · Equations, values put in",
+      "tone": "purple",
+      "rows": [
+       [
+        "chip",
+        "∇·(*k*∇*T*) + *q*_{V} = 0   (DeepOHeat-v1, Eq. 2)"
+       ],
+       [
+        "scale",
+        "*θ* = (*T* − *T*_{amb})/Δ*T*_{ref};  lengths in mm"
+       ],
+       [
+        "",
+        "∇·(*κ*∇*θ*) + *s* = 0,   *κ* = *k*/*k*_{ref},   *s* = *q*_{V}·10^{−6}/(*k*_{ref}Δ*T*_{ref})"
+       ],
+       [
+        "W0",
+        "*θ*″ + 125 *χ*(*z*) = 0   (Δ*T*_{ref} = 1 K, *k*_{ref} = 0.1)"
+       ],
+       [
+        "",
+        "*χ* = 1 for 0.25 ≤ *z* ≤ 0.30, else 0"
+       ],
+       [
+        "W1",
+        "*κ*(*θ*_{*xx*} + *θ*_{*yy*} + *θ*_{*zz*}) + *s* = 0,  *κ* = 20 below 0.10, 1 above"
+       ],
+       [
+        "check",
+        "exact W0 answer gives *θ*″ = −125.000 in the heat layer"
+       ]
+      ]
+     },
+     {
+      "type": "panel",
+      "title": "3 · Conditions",
+      "tone": "cyan",
+      "rows": [
+       [
+        "top",
+        "*θ* + *p*_{top} ∂*θ*/∂*z* = 0   at *z* = 0.55"
+       ],
+       [
+        "bottom",
+        "*θ* − *p*_{bot} ∂*θ*/∂*z* = 0   at *z* = 0"
+       ],
+       [
+        "sides",
+        "∂*θ*/∂*n* = 0   (insulated)"
+       ],
+       [
+        "joint",
+        "at *z* = 0.10: *θ* equal and 20 ∂*θ*/∂*z* (below) = ∂*θ*/∂*z* (above)"
+       ],
+       [
+        "from",
+        "−*k* ∂*T*/∂*n* = *h*(*T* − *T*_{amb}) divided by *k*, so *p* = *k*/*h*"
+       ],
+       [
+        "check",
+        "exact W0 answer meets both faces to 10^{−12}"
+       ]
+      ]
+     },
+     {
+      "type": "panel",
+      "title": "12 · Workloads by stage",
+      "tone": "peach",
+      "rows": [
+       [
+        "stage 1",
+        "W0 pilot (2 inputs: *h*_{top}, *h*_{bot});  W1 main, same 2"
+       ],
+       [
+        "stage 2",
+        "W1b: positions of *m* = 2, 5, 10 sources (2*m* inputs)"
+       ],
+       [
+        "",
+        "W2: W1 in time;  W3: Burgers' equation, optional"
+       ],
+       [
+        "targets",
+        "each workload at 10^{−2} and 10^{−3}, CPU and GPU"
+       ]
+      ]
+     }
+    ],
+    [
+     {
+      "type": "panel",
+      "title": "4 · Sets, grid and network input",
+      "tone": "blue",
+      "rows": [
+       [
+        "val",
+        "8 Sobol pairs (*h*_{top}, *h*_{bot}), seed 1"
+       ],
+       [
+        "held-out",
+        "4 box corners + 16 Sobol pairs, seed 2; hashed"
+       ],
+       [
+        "rule",
+        "no pair in both sets; held-out only read by gate, trials"
+       ],
+       [
+        "grid G",
+        "W0: 56 points in *z*, every 0.01 mm;  W1: still open"
+       ],
+       [
+        "input",
+        "W0 (*z*, *p*_{top}, *p*_{bot});  W1 (*x*, *y*, *z*, *p*_{top}, *p*_{bot})"
+       ],
+       [
+        "map",
+        "each input to [−1, 1] inside the network, so autograd sees mm"
+       ],
+       [
+        "network",
+        "tanh, 3 hidden layers of 32 (pilot), Glorot start"
+       ],
+       [
+        "",
+        "W0: 2 273 weights;  W1, one network: 2 337"
+       ],
+       [
+        "query",
+        "one new pair → *θ* at all points of G in one pass"
+       ]
+      ]
+     },
+     {
+      "type": "panel",
+      "title": "5 · Classical solve",
+      "tone": "cyan",
+      "rows": [
+       [
+        "grid",
+        "cell-centred; layer joints fall on cell faces"
+       ],
+       [
+        "link",
+        "*g* = *A*/(*r*_{*i*} + *r*_{*j*}),   *r* = half width/*k*  (harmonic *k*)"
+       ],
+       [
+        "face",
+        "diagonal += *A*/(*r*_{half} + 1/*h*): matrix stays SPD"
+       ],
+       [
+        "solve",
+        "*K*(*h*) *x* = *b*;   *b* = exact cell powers in W"
+       ],
+       [
+        "solvers",
+        "LU;  CG + AMG (built once or per query);  CG + ILU"
+       ],
+       [
+        "stop",
+        "‖*b* − *Kx*‖ < rtol ‖*b*‖, also from a warm start *x*_{0}"
+       ],
+       [
+        "output",
+        "linear interpolation from cell centres to G, charged"
+       ],
+       [
+        "verify",
+        "manufactured *θ*: observed order ≥ 1.9 on 3 grids"
+       ]
+      ]
+     },
+     {
+      "type": "panel",
+      "title": "6 · Loss",
+      "tone": "purple",
+      "rows": [
+       [
+        "step 1",
+        "put the network *θ* into each condition: what is left is *r*"
+       ],
+       [
+        "step 2",
+        "*r*_{pde} = *κ*Δ*θ* + *s*;  *r*_{top}, *r*_{bot} from panel 3"
+       ],
+       [
+        "step 3",
+        "*L* = Σ *w*_{*k*} mean(*r*_{*k*}^{2});   W0: *w* = 1 for pde, top, bottom"
+       ],
+       [
+        "W1 adds",
+        "side terms (or the cos map), joint terms (per-layer nets)"
+       ],
+       [
+        "no data",
+        "no solver answer enters *L*; references only judge"
+       ]
+      ]
+     },
+     {
+      "type": "panel",
+      "title": "10 · W0 exact answer",
+      "tone": "peach",
+      "rows": [
+       [
+        "parts",
+        "heat layer *a* = 0.25 to *b* = 0.30 mm, *q* = *q*_{V}, chip height *H*"
+       ],
+       [
+        "",
+        "*c* = *z* clipped to [*a*, *b*];   *I*(*z*) = (*c* − *a*)(*z* − (*a* + *c*)/2)"
+       ],
+       [
+        "flux",
+        "*F* = [*q*(*b* − *a*)/*h*_{top} + *q I*(*H*)/*k*] / [1/*h*_{top} + 1/*h*_{bot} + *H*/*k*]"
+       ],
+       [
+        "rise",
+        "*θ*(*z*) = *F*/*h*_{bot} + [*F z* − *q I*(*z*)]/*k*   (K, with Δ*T*_{ref} = 1 K)"
+       ],
+       [
+        "values",
+        "peak 1.13 K (both *h* = 1000) to 1.76 K (both 333.33)"
+       ],
+       [
+        "",
+        "peak near *z* = 0.275 mm; lowest face rise 0.31 K"
+       ],
+       [
+        "check",
+        "heat out of both faces = 625 W/m^{2} = heat put in"
+       ]
+      ]
+     }
+    ],
+    [
+     {
+      "type": "panel",
+      "title": "7 · Training, in this order",
+      "tone": "green",
+      "rows": [
+       [
+        "Adam",
+        "2 000 steps, rate 10^{−3} × 0.9^{*k*/1000}, clip 10"
+       ],
+       [
+        "",
+        "new points every step: 2 000 inside, 200 per face"
+       ],
+       [
+        "L-BFGS",
+        "fixed Sobol set 4 000 + 400 + 400, history 50"
+       ],
+       [
+        "",
+        "strong Wolfe search, ≤ 2 000 iterations, ≤ 2 500 evals"
+       ],
+       [
+        "check",
+        "every 100 steps: worst error on the 8 val pairs"
+       ],
+       [
+        "keep",
+        "the L-BFGS state with the lowest val error"
+       ],
+       [
+        "stop",
+        "budget_done, lbfgs_converged, optimizer_stalled,"
+       ],
+       [
+        "",
+        "stopped (3 600 s guard), diverged (NaN loss)"
+       ]
+      ]
+     },
+     {
+      "type": "panel",
+      "title": "8 · Accuracy and references",
+      "tone": "cyan",
+      "rows": [
+       [
+        "error",
+        "*ε* = ‖*θ* − *θ*_{ref}‖_{2} / ‖*θ*_{ref}‖_{2}  on G, per pair"
+       ],
+       [
+        "gate",
+        "worst *ε* over 20 held-out ≤ target  (or 95 % quantile)"
+       ],
+       [
+        "targets",
+        "10^{−2} and 10^{−3};  10^{−4} if the budget allows"
+       ],
+       [
+        "ref",
+        "3 grids, ratio 2;  order *o* = ln(*d*_{32}/*d*_{21})/ln 2, capped at 2"
+       ],
+       [
+        "",
+        "estimate = 1.25 *d*_{21} / ((2^{*o*} − 1) ‖*f*_{1}‖) ≤ 10^{−4}"
+       ],
+       [
+        "W0 check",
+        "estimate 2.8 × 10^{−5}, true error 1.9 × 10^{−5}"
+       ]
+      ]
+     },
+     {
+      "type": "panel",
+      "title": "9 · Cost and break-even",
+      "tone": "orange",
+      "rows": [
+       [
+        "line",
+        "*E*(*N*) = *S* + *N e*   for PINN (P), classical (C), warm (W)"
+       ],
+       [
+        "*N*\\*",
+        "(*S*_{P} − *S*_{C}) / (*e*_{C} − *e*_{P}),   only if *e*_{C} > *e*_{P}"
+       ],
+       [
+        "*S*_{P}",
+        "*T*_{tune} + *T*_{attempt} / *p*,   *p* = share of attempts that pass"
+       ],
+       [
+        "*e*",
+        "block joules (counter difference) ÷ 100 queries"
+       ],
+       [
+        "interval",
+        "bootstrap, 9 999 resamples, 95 %, seeds and blocks"
+       ],
+       [
+        "drift",
+        "slope of *e* against block number ÷ mean *e*"
+       ],
+       [
+        "predict",
+        "error = *a*·cost^{−*b*} + floor → cost to target → *N*\\*"
+       ]
+      ]
+     },
+     {
+      "type": "panel",
+      "title": "11 · Measurement and warm start",
+      "tone": "gray",
+      "rows": [
+       [
+        "boundary",
+        "CPU package (RAPL) + GPU board (NVML); no DRAM"
+       ],
+       [
+        "values",
+        "active devices only, and whole boundary with idle draw"
+       ],
+       [
+        "windows",
+        "read counters at start and end; poll 1 s to catch wraps"
+       ],
+       [
+        "blocks",
+        "idle 10 s once; 1 warm-up block; 10 × 100 queries"
+       ],
+       [
+        "order",
+        "seeded random order, random gap 1 to 5 s between blocks"
+       ],
+       [
+        "GPU",
+        "blocks ≥ 5 s, early rise dropped (Yang et al. 2024)"
+       ],
+       [
+        "warm",
+        "*x*_{0} = PINN *θ* at cell centres; same CG and rtol"
+       ],
+       [
+        "",
+        "*e*_{W} = forward pass + warm-started solve"
+       ]
+      ]
+     }
+    ]
+   ],
+   "foot": "Values: configs/w0-\\*.toml and docs/model-equations.md. Network size, steps, point counts and block sizes are W0 pilot values."
+  },
+  {
+   "heading": "How it works: direct answers",
+   "flow": [
+    {
+     "type": "qa",
+     "number": 1,
+     "question": "What is one query, and what is a cost?",
+     "tone": "peach",
+     "items": [
+      "A query is one new cooling pair (*h*_{top}, *h*_{bot}). The answer is the temperature rise at every point of grid G. The whole field is one query.",
+      "**Setup cost *S*** is paid once: for the PINN all tuning, every training attempt and failed runs; for the classical solver only work that stays valid for a new pair.",
+      "**Cost per query *e*** is the mean cost of one answer: assembly, solve and output on G for the classical side; one forward pass for the PINN.",
+      "Each cost is measured twice, in joules and in seconds, and never added together."
+     ]
+    },
+    {
+     "type": "qa",
+     "number": 2,
+     "question": "Why learn the rise *θ*, not *T*?",
+     "tone": "purple",
+     "items": [
+      "In W0 the rise is 0.3 to 1.8 K on top of 298.15 K. In kelvin, any answer near 298 looks almost right.",
+      "Dividing by *k* turns each cooled face into *θ* ± *p* ∂*θ*/∂*z* = 0 with one length *p* = *k*/*h* per face, the input the network gets.",
+      "The gate uses the same rise, so the error is not hidden by the ambient value."
+     ]
+    },
+    {
+     "type": "qa",
+     "number": 3,
+     "question": "Why is W0 a pilot and not a result?",
+     "tone": "peach",
+     "items": [
+      "The heat layer covers the whole area and the sides are insulated, so *θ* changes only with height and has an exact formula.",
+      "A formula costs almost nothing, so a break-even on W0 would mean nothing. It checks the code, the counters and the budgets.",
+      "W1 is the real test: a 3D field with a 20 to 1 jump in *k* at *z* = 0.10, where multigrid is strong."
+     ]
+    },
+    {
+     "type": "qa",
+     "number": 4,
+     "question": "How is the classical side kept strong?",
+     "tone": "cyan",
+     "items": [
+      "For each target the sweep tries every grid, solver and tolerance on the 8 validation pairs and keeps the cheapest one that passes, once by joules and once by seconds.",
+      "Quick W0 check, LU, one pair: 11 cells give *ε* = 5.0 × 10^{−3}, 22 give 1.2 × 10^{−3}, 44 give 3.1 × 10^{−4}. So 11 cells pass 10^{−2} and 44 are needed for 10^{−3}.",
+      "A finer grid than needed would make the classical side look slow and create a false break-even."
+     ]
+    },
+    {
+     "type": "qa",
+     "number": 5,
+     "question": "What does the PINN see, and what never?",
+     "tone": "green",
+     "items": [
+      "It trains on the heat equation and the face conditions only, at random points and cooling pairs.",
+      "The 8 validation answers are read every 100 steps, only to pick the best L-BFGS state. Their solves can be charged to *S*_{P}.",
+      "The 20 held-out answers are read only by the gate and the trials."
+     ]
+    },
+    {
+     "type": "qa",
+     "number": 6,
+     "question": "Why Adam first, then L-BFGS?",
+     "tone": "green",
+     "items": [
+      "Adam copes with a rough random start and new points each step, but on 2D Poisson it stalled near 5 × 10^{−3} to 10^{−2} (Markidis 2021).",
+      "L-BFGS uses the curvature of the last 50 steps and goes much further, but needs one fixed point set, so it gets the Sobol set.",
+      "In float32 L-BFGS can stop on rounding noise, so training is float64 and the stop tolerances sit above the dtype limit."
+     ]
+    },
+    {
+     "type": "qa",
+     "number": 7,
+     "question": "How are joules measured?",
+     "tone": "gray",
+     "items": [
+      "Energy is the counter reading at the end of a window minus the reading at the start; a thread adds back each counter wrap.",
+      "CPU: RAPL package counter. GPU: NVML total energy. DRAM is not covered on this AMD CPU.",
+      "Trials: idle power read once, one uncounted warm-up block, then 10 blocks of 100 held-out queries with random gaps. Per-query cost is block joules ÷ 100."
+     ]
+    },
+    {
+     "type": "qa",
+     "number": 8,
+     "question": "How does *N*\\* become a finding?",
+     "tone": "orange",
+     "items": [
+      "Bootstrap: resample attempts and blocks 9 999 times, recompute *N*\\* each time, keep the middle 95 %.",
+      "Five outcomes: no crossing; one side cheaper from the start; crossing inside the measured range; crossing by extrapolation; cannot tell.",
+      "If cost per query drifts across blocks, the line model fails and no single *N*\\* is quoted."
+     ]
+    },
+    {
+     "type": "qa",
+     "number": 9,
+     "question": "Why charge failed runs and tuning?",
+     "tone": "green",
+     "items": [
+      "A user who trains this PINN pays for the tries that fail too. Charging only the winning seed makes training look cheap.",
+      "So *S*_{P} = *T*_{tune} + *T*_{attempt}/*p*: with a pass rate *p* = 0.5 a user needs on average 2 attempts.",
+      "At least 3 seeds per setting; failure counts are reported, not rates."
+     ]
+    },
+    {
+     "type": "qa",
+     "number": 10,
+     "question": "Why predict *N*\\* before the full runs?",
+     "tone": "purple",
+     "items": [
+      "A prediction made after seeing the result is not a test. The recipe and the agreement factor are written down first.",
+      "Pilot runs give error against cost; the fit error = *a*·cost^{−*b*} + floor is solved for the cost to reach each target.",
+      "If the fit fails, or the target is under the floor, that is recorded as the result."
+     ]
+    },
+    {
+     "type": "qa",
+     "number": 11,
+     "question": "What does the warm start test?",
+     "tone": "blue",
+     "items": [
+      "The PINN answer becomes the first guess *x*_{0} of the same CG solver, which then runs to the same rtol. Accuracy comes from the solver.",
+      "It pays back if fewer CG iterations save more than the forward pass and the training cost. That is its own *N*\\*."
+     ]
+    }
+   ],
+   "after": [
+    {
+     "type": "glossary",
+     "title": "Glossary",
+     "cols": 4,
+     "items": [
+      [
+       "Rise",
+       "temperature above the air around the chip"
+      ],
+      [
+       "Robin condition",
+       "heat out of a face grows with the face temperature"
+      ],
+      [
+       "Residual",
+       "what is left when the answer goes into the equation"
+      ],
+      [
+       "Sobol points",
+       "spread-out points with few gaps or clumps"
+      ],
+      [
+       "Finite differences",
+       "the chip cut into cells, one equation per cell"
+      ],
+      [
+       "SPD",
+       "symmetric positive definite: what CG needs"
+      ],
+      [
+       "CG",
+       "conjugate gradient, an iterative solve"
+      ],
+      [
+       "AMG",
+       "algebraic multigrid, speeds up CG"
+      ],
+      [
+       "Error-matched",
+       "cheapest classical setting that meets the target"
+      ],
+      [
+       "Observed order",
+       "how fast error falls as cells halve; 2 is ideal"
+      ],
+      [
+       "Richardson estimate",
+       "error guessed from three refined grids"
+      ],
+      [
+       "Held-out",
+       "pairs kept sealed until the gate"
+      ],
+      [
+       "Counter wrap",
+       "the energy counter rolls back to 0"
+      ],
+      [
+       "Bootstrap",
+       "resample the data to see how much *N*\\* moves"
+      ],
+      [
+       "Warm start",
+       "CG starts from the PINN answer, not from 0"
+      ],
+      [
+       "Drift",
+       "cost per query changing across blocks"
+      ]
+     ]
+    }
+   ],
+   "foot": "Status, 3 December 2026: code and 214 tests in place; no W0 or W1 run, training or energy trial has been done yet."
+  }
+ ]
+}
