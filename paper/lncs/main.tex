@@ -1,7 +1,7 @@
 % Paper source for Springer LNCS. Class llncs.cls v2.26 (2025/02/25) and splncs04.bst from CTAN
 % (mirrors.ctan.org/macros/latex/contrib/llncs.zip), both unchanged. Preamble follows Springer's
 % samplepaper.tex (version 2.25 of 2026/09/03), kept in notes/template-source/.
-\documentclass[runningheads]{llncs}
+\documentclass{llncs}
 %
 \usepackage[T1]{fontenc}
 \usepackage{newtxtext}
@@ -53,6 +53,8 @@
 \institute{Department of Computer Science and Engineering,\\ United International University, Dhaka, Bangladesh}
 %
 \maketitle
+% No running heads; page numbers at the bottom centre of every page.
+\pagestyle{plain}\thispagestyle{plain}
 %
 \input{sections/0-abstract}
 \input{sections/1-introduction}
