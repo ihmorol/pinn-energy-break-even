@@ -1,0 +1,33 @@
+\begin{table}[!tbp]
+\caption{Experiment matrix: every run we plan, in run order. ``Freeze'' marks values fixed when the W1 protocol is frozen after the W0 pilot. No row has been run.}\label{tab:matrix}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\textwidth}{@{}P{2.25cm}P{2.1cm}LP{1.35cm}P{1.9cm}@{}}
+\toprule
+Run & Problem, size & Methods & Placement & Seeds, repeats \\
+\midrule
+\multicolumn{5}{@{}l}{\textit{Stage 1, pilot (W0)}}\\
+Counter check & -- & RAPL, NVML: resolution, wrap, idle, noise & CPU, GPU & 6 idle windows \\
+Verification & Manufactured; W0, 11--88 $z$ cells & LU & CPU & 1 run \\
+References & W0, 44/88/176 $z$ cells & CG+AMG, refined & CPU & 8 + 20 pairs \\
+Error-matching sweep & W0, 11/22/44 $z$ cells & LU; CG+AMG (fixed, per query); CG+ILU; 2 rtol & CPU & 8 validation pairs \\
+Step cost & W0 & PINN, float64 and float32 & CPU, GPU & 1 seed each \\
+End-to-end pilot & W0 & PINN; classical; gate; trials & CPU, GPU & $\ge 3$ seeds; 1+$R$ blocks \\
+\multicolumn{5}{@{}l}{\textit{Stage 1, main (W1)}}\\
+References, sweep & W1, grids at freeze & As for W0 & CPU & 8 + 20 pairs \\
+Tuning search & W1 & PINN, declared settings and trial count & At freeze & Declared count \\
+Pilot predictor & W1 & Short PINN runs (5--10\% of budget); 1000 forward passes & CPU, GPU & A few seeds \\
+Training & W1, $\varepsilon^{*}=10^{-2}, 10^{-3}$ ($10^{-4}$) & PINN, frozen recipe & At freeze & $\ge 3$ seeds per target \\
+Accuracy gate & W1, per target & PINN; classical & CPU & 20 held-out pairs \\
+Metered trials & W1, per target & PINN; classical & PINN: CPU, GPU; classical: CPU & 1+$R$ blocks of $K$ \\
+Warm start & W1, per target & CG+AMG from the PINN guess vs from zero & CPU (PINN: CPU, GPU) & 1+$R$ blocks of $K$ \\
+\multicolumn{5}{@{}l}{\textit{Stage 2 (not implemented)}}\\
+Parameter dimension & W1b, $m=2,5,10$ & PINN; classical (source vector only changes) & As Stage 1 & $\ge 3$ seeds \\
+PDE type & W2 (transient W1) & PINN; implicit time stepping & As Stage 1 & $\ge 3$ seeds \\
+Contrast (optional) & W3 (Burgers) & PINN; Newton in implicit steps & As Stage 1 & $\ge 3$ seeds \\
+Second machine & W1 & All of the above & If approved & As Stage 1 \\
+\bottomrule
+\end{tabularx}
+\end{table}

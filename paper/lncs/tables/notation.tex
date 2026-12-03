@@ -1,0 +1,35 @@
+% Notation. Values are taken from configs/*.toml and src/pinn_energy_break_even/*.py at commit 95f6be3.
+\begin{table}[!tbp]
+\caption{Notation. ``Source'' names the file that holds or computes the value; W0 values are pilot settings that the W0 pilot may change, and W1 values are planned. Costs carry the unit of the analysis, J or s, never both at once.}\label{tab:notation}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\textwidth}{@{}P{1.55cm}LP{1.2cm}P{2.35cm}P{2.6cm}@{}}
+\toprule
+Symbol & Meaning & Unit & Value or range & Source \\
+\midrule
+$T$, $T_{\mathrm{amb}}$ & Temperature; ambient temperature & K & $T_{\mathrm{amb}}=298.15$ & \texttt{w0-problem.toml} \\
+$\theta$ & Temperature rise $(T-T_{\mathrm{amb}})/\Delta T_{\mathrm{ref}}$; all errors use it & -- & -- & \texttt{problems.py}, \texttt{pinn.py} \\
+$\Delta T_{\mathrm{ref}}$ & Scale of the rise & K & 1 (pilot) & \texttt{w0-problem.toml} \\
+$k(z)$, $\kappa$ & Layer conductivity; $\kappa=k/k_{\mathrm{ref}}$ & W/(m\,K) & W0: 0.1; W1: 20, 1, 1 (planned) & \texttt{w0-problem.toml}; \texttt{w0-train.toml} ($k_{\mathrm{ref}}$) \\
+$q_V$, $s$ & Heat source; its scaled form & W/m$^3$; -- & W0: $1.25\times10^{7}$ in $0.25\le z\le0.30$\,mm & \texttt{w0-problem.toml} \\
+$h_{\mathrm{top}}$, $h_{\mathrm{bot}}$ & Heat transfer coefficients: the query parameters & W/(m$^2$\,K) & $[333.33,\,1000]$ & \texttt{w0-problem.toml} \\
+$p_{\mathrm{top}}$, $p_{\mathrm{bot}}$ & Robin lengths $k_{\mathrm{face}}/h$ & mm & W0: $[0.1,\,0.3]$ & \texttt{problems.py} \\
+$G$, $M$ & Shared output grid; its point count & --; points & W0: $1\times1\times56$ & \texttt{w0-problem.toml} \\
+$\varepsilon_{\mathrm{rel}}$, $\varepsilon^{*}$ & Relative L2 error on $G$; accuracy target & -- & $\varepsilon^{*}\in\{10^{-2},10^{-3}\}$, $10^{-4}$ stretch & \texttt{evaluate.py}; \texttt{w0-reference.toml} \\
+$n_{\mathrm{val}}$, $n_{\mathrm{held}}$ & Validation and held-out parameter pairs & pairs & 8; 20 (4 corners + 16 Sobol) & \texttt{w0-problem.toml} \\
+$\lambda$ & Loss weights (PDE, top, bottom) & -- & 1, 1, 1 & \texttt{w0-train.toml} \\
+$S_{X}$, $e_{X}$ & Setup cost and per-query cost of method $X\in\{\mathrm{P},\mathrm{C},\mathrm{W}\}$ & J or s; per query & measured & \texttt{analyze.py}, \texttt{run\_trials.py} \\
+$N$, $\Nstar$ & Query count; break-even point & queries & -- & \texttt{crossover.py} \\
+$\NJ$, $\Ns$ & $\Nstar$ in joules and in seconds & queries & -- & \texttt{analyze.py} \\
+$T_{\mathrm{tune}}$, $T_{\mathrm{att}}$ & Tuning-search cost; mean cost of one training attempt & J or s & measured & \texttt{crossover.py} \\
+$\ppass$ & Share of training attempts that pass the gate & -- & $(0,1]$ & \texttt{analyze.py} \\
+$K$, $R$ & Queries per block; counted blocks & -- & 100; 10 (placeholders) & \texttt{w0-trials.toml} \\
+$P_{\mathrm{idle}}$ & Idle power per counter & W & measured, 10\,s window & \texttt{measure.py} \\
+$d$ & Drift: slope of per-query cost over block index, divided by its mean & -- & limit not frozen & \texttt{crossover.py} \\
+$a$, $b$, $c_{0}$ & Fitted pilot error curve $\varepsilon=a\,c^{-b}+c_{0}$ & -- & fitted & \texttt{crossover.py} \\
+$f$ & Agreement factor for the predictor & -- & 2 (candidate) & methodology (not yet in a config) \\
+\bottomrule
+\end{tabularx}
+\end{table}

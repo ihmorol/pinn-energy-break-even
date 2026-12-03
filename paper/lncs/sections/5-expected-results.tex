@@ -1,0 +1,35 @@
+\section{Results (Expected)}\label{sec:results}
+
+No solver, PINN or energy trial has been run, so this section reports no measurement. Its job is to fix, before any data exist, what will count as evidence. We first state the hypotheses with the result that would support or refute each one, then give every result table and figure in the layout the real results will use. Every value cell reads \TBD; no number in this section is an estimate of a result.
+
+\subsection{Hypotheses}\label{sec:r-hyp}
+
+Table~\ref{tab:hyp} lists eight hypotheses, each tied to a gap. H1 is the reason for measuring energy at all: if $\NJ$ and $\Ns$ always fall in the same outcome class with overlapping intervals, we would have no evidence that runtime misleads on this machine, though overlap alone does not show the two are equal. H2 tests whether the full ledger matters, by recomputing $\Nstar$ from the final attempt alone. H3 is research question Q1 for the main case. H4, H5 and H6 describe the map; H5 needs Stage~2. H7 checks the predictor and H8 the warm start. The research questions map onto them as follows: Q1 to H3, Q2 to H1, Q3 to H4, Q5 to H7, Q6 to H5 and H6, and Q7 to H8; Q4, the width of the uncertainty, is read from the intervals in Table~\ref{tab:r-main}.
+
+\input{tables/hypotheses}
+
+\subsection{Pilot, gate and ledger}\label{sec:r-pilot}
+
+Table~\ref{tab:r-pilot} will hold the W0 pilot. It answers whether the solver, the references and the counters can be trusted before any W1 compute is spent: the observed orders, the reference error estimate, and the resolution, wrap period, idle power and noise of each counter. The noise floor sets the block size $K$, and the step-cost ratio of float64 to float32 decides the precision of training. Table~\ref{tab:r-gate} will hold the W1 accuracy gate and the training ledger. It shows how many attempts each target needed, how many passed, and the resulting $\ppass$, which is the term of Eq.~(\ref{eq:setup}) that makes the full ledger visible (G2). A PINN that fails a target keeps its row and its full cost.
+
+\input{tables/results-tbd}
+
+\subsection{Break-even points}\label{sec:r-main}
+
+Table~\ref{tab:r-main} is the main result of Stage~1 and answers G1 and G2 directly: the four cost terms, $\Nstar$, its interval and its outcome class, in joules and in seconds, for each target and PINN placement. Reading the J and s rows of one cell against each other tests H1, and reading the two targets against each other tests H4. Figure~\ref{fig:costlines} will draw the same numbers as cost lines with their intervals for one target, with the warm start added. Table~\ref{tab:r-tests} collects the three checks that reuse the same trials: $\NJ$ with and without the tuning and failed runs (H2), the predicted against the measured $\NJ$ (H7), and the warm-start break-even with its CG iteration counts (H8). Figure~\ref{fig:map} will show the map of G3: Stage~1 fills the W1 row, and Stage~2 fills the rows for W1b and W2.
+
+\begin{figure}[!tbp]
+\centering
+\includegraphics[width=\textwidth]{figures/cost-lines-placeholder.pdf}
+\caption{Placeholder for the measured cumulative cost lines of W1 at one accuracy target, in energy (left) and runtime (right). No data yet. The finished figure will draw $S+Ne$ for each method from Table~\ref{tab:r-main}, with 95\% bootstrap bands, and mark $\NJ$ and $\Ns$.}\label{fig:costlines}
+\end{figure}
+
+\begin{figure}[!tbp]
+\centering
+\includegraphics[width=\textwidth]{figures/breakeven-map-placeholder.pdf}
+\caption{Placeholder for the break-even map. Each cell will hold the energy break-even $\NJ$, its interval and its outcome class. Stage~1 fills the W1 row; hatched rows belong to Stage~2 and are not implemented. The $10^{-4}$ column is filled only if that target is reached within the budget.}\label{fig:map}
+\end{figure}
+
+\subsection{What each outcome would mean}\label{sec:r-meaning}
+
+For a chip designer, each outcome class of Table~\ref{tab:r-main} reads differently. A crossing inside the measured range would give the number of layouts after which training a PINN saves electricity on this machine. A crossing that needs extrapolation, or no crossing, would say that for this problem a strong classical solver stays cheaper over any practical search, which is a reason not to train. A PINN that is cheaper from the start would mean that its setup is smaller than the solver's, which we do not expect for W1 but do not rule out. If H1 holds, a designer who reads runtime would choose wrongly in some cells; if it fails, the counters still give the joules that a runtime figure cannot. The next section ties these outcomes back to the gaps and lists what could still mislead us.

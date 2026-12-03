@@ -1,0 +1,31 @@
+\begin{table}[!tbp]
+\caption{Threats to validity and limitations, grouped as internal (I), measurement (M) and external (E).}\label{tab:threats}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\textwidth}{@{}P{0.35cm}P{3.0cm}P{3.0cm}L@{}}
+\toprule
+ & Threat & Possible effect & How we reduce it, or why we accept it \\
+\midrule
+I & Classical solver slowed by a Python implementation & False or early break-even in the PINN's favour & Error-matched sweep over three solvers; phase timings recorded; a compiled-solver check is not yet planned and is stated as a limit \\
+I & Weak PINN training & False or late break-even against the PINN & Adam then L-BFGS in float64, two interface options, declared tuning search, all charged \\
+I & Reporting the best seed only & $\SP$ understated & Every attempt charged; Eq.~(\ref{eq:setup}); all seeds and labels reported \\
+I & Rules changed after seeing results & Biased $\Nstar$ or predictor & Gate rule, stop rule, block sizes, predictor recipe and agreement factor frozen before the trials; changes recorded with reasons \\
+I & Open charging items (validation references, sweep) & $\Nstar$ moves with the choice & Fixed before the trials; $\Nstar$ reported with and without them \\
+I & Reference error decides a close case & Wrong pass or fail at the gate & Reference error at least ten times below the tightest target \\
+I & Few seeds & Wide or unstable intervals; a percentile bootstrap over three attempts is coarse & At least three seeds, more if the spread is wide; intervals always shown \\
+I & Many cells and hypotheses, one 95\% interval each & A difference in one cell may arise by chance & Every cell reported; support from a single cell treated as weak \\
+M & AMD RAPL is model-based; DRAM not covered & CPU energy biased, mostly for the classical solver & Labelled in every result; wall-meter check if one is found; active-device and whole-boundary values \\
+M & GPU sensor samples part of the time & Short GPU blocks misread & Blocks of at least 5\,s, random gaps, warm-up and rise-time discard~\cite{yang2024} \\
+M & RAPL counter wrap; other jobs on the machine & Undercount; foreign energy counted & Polling every 1\,s with wrap correction; no other jobs during trials \\
+M & Idle draw of the unused device & Ranking depends on the boundary & Both values reported; idle power stored, never silently added or removed \\
+M & Cost drifts within a trial (heat, clocks) & Linear cost line wrong & Warm-up block; drift check; no single $\Nstar$ quoted when drift exceeds the limit \\
+E & One machine & Results may not transfer & Stated; a second machine is a Stage~2 option \\
+E & One use case; W1 may be easy for the PINN & Map does not cover other PDEs & Stage~2 adds W1b and W2; differences reported as descriptions, not laws \\
+E & PINN on GPU vs classical on CPU & Cross-device comparison & CPU-against-CPU cell reported as well; no untuned GPU solver used \\
+E & Literature search without Scopus or Web of Science; preprints not cited & A gap may be closed elsewhere & Claims bounded to the searched work; recheck before submission \\
+E & Electricity, not carbon & Carbon depends on the grid & Joules reported; carbon needs a stated grid factor~\cite{dodge2022} \\
+\bottomrule
+\end{tabularx}
+\end{table}

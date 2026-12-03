@@ -1,0 +1,82 @@
+% Result tables in their final layout. Every value cell is TBD: no run exists. Do not fill with estimates.
+\begin{table}[!tbp]
+\caption{W0 pilot and verification checks (expected layout; not yet run). Each check must pass before the W1 protocol is frozen.}\label{tab:r-pilot}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.06}
+\begin{tabularx}{\textwidth}{@{}LP{3.6cm}P{1.2cm}P{1.0cm}@{}}
+\toprule
+Check & Pass rule & Value & Pass \\
+\midrule
+Observed order, manufactured, one layer & every order $\ge 1.9$ & \TBD & \TBD \\
+Observed order, manufactured, layered & every order $\ge 1.9$ & \TBD & \TBD \\
+Observed order and error against exact W0 & every order $\ge 1.9$ & \TBD & \TBD \\
+Reference error estimate & $\le 10^{-4}$ (a tenth of $10^{-3}$) & \TBD & \TBD \\
+RAPL resolution and update interval & recorded & \TBD & -- \\
+NVML resolution and update interval & recorded & \TBD & -- \\
+RAPL wrap period & longer than the 1\,s poll & \TBD & \TBD \\
+Idle power and noise floor per counter & recorded; sets $K$ & \TBD & -- \\
+Step cost, float64 over float32, CPU and GPU & recorded; decides precision & \TBD & -- \\
+GPU rise time & recorded; sets the uncounted lead & \TBD & -- \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[!tbp]
+\caption{W1 accuracy gate and training ledger (expected layout; not yet run). Failed attempts stay in the table.}\label{tab:r-gate}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.06}
+\begin{tabularx}{\textwidth}{@{}P{1.6cm}P{1.0cm}LLLLL@{}}
+\toprule
+Method & Target & Attempts & Passed & $\ppass$ & Worst held-out $\varepsilon_{\mathrm{rel}}$ & Run labels or chosen setting \\
+\midrule
+PINN & $10^{-2}$ & \TBD & \TBD & \TBD & \TBD & \TBD \\
+PINN & $10^{-3}$ & \TBD & \TBD & \TBD & \TBD & \TBD \\
+Classical & $10^{-2}$ & -- & \TBD & -- & \TBD & \TBD \\
+Classical & $10^{-3}$ & -- & \TBD & -- & \TBD & \TBD \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[!tbp]
+\caption{W1 break-even points (expected layout; not yet run). Classical solver on the CPU in every row. Energy is the whole-boundary value; the active-device value is reported in the same layout. Costs per query are means over $R$ blocks.}\label{tab:r-main}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\renewcommand{\arraystretch}{1.06}
+\begin{tabularx}{\textwidth}{@{}P{0.9cm}P{1.0cm}P{0.6cm}LLLLLLL@{}}
+\toprule
+Target & PINN on & Unit & $\SP$ & $\eP$ & $\SC$ & $\eC$ & $\Nstar$ & 95\% interval & Outcome \\
+\midrule
+$10^{-2}$ & CPU & J & \TBD & \TBD & \TBD & \TBD & \TBD & \TBD & \TBD \\
+$10^{-2}$ & CPU & s & \TBD & \TBD & \TBD & \TBD & \TBD & \TBD & \TBD \\
+$10^{-2}$ & GPU & J & \TBD & \TBD & \TBD & \TBD & \TBD & \TBD & \TBD \\
+$10^{-2}$ & GPU & s & \TBD & \TBD & \TBD & \TBD & \TBD & \TBD & \TBD \\
+$10^{-3}$ & CPU & J & \TBD & \TBD & \TBD & \TBD & \TBD & \TBD & \TBD \\
+$10^{-3}$ & CPU & s & \TBD & \TBD & \TBD & \TBD & \TBD & \TBD & \TBD \\
+$10^{-3}$ & GPU & J & \TBD & \TBD & \TBD & \TBD & \TBD & \TBD & \TBD \\
+$10^{-3}$ & GPU & s & \TBD & \TBD & \TBD & \TBD & \TBD & \TBD & \TBD \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[!tbp]
+\caption{Ledger effect, predictor and warm start on W1, energy (expected layout; not yet run). The same table in seconds follows the same layout.}\label{tab:r-tests}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\renewcommand{\arraystretch}{1.06}
+\begin{tabularx}{\textwidth}{@{}P{0.9cm}P{1.0cm}LLLLLL@{}}
+\toprule
+Target & PINN on & $\NJ$, final attempt only (H2) & $\NJ$, full ledger & Predicted $\NJ$ (H7) & Ratio & Warm-start $\NJ$ (H8) & CG iterations, zero / warm \\
+\midrule
+$10^{-2}$ & CPU & \TBD & \TBD & \TBD & \TBD & \TBD & \TBD \\
+$10^{-2}$ & GPU & \TBD & \TBD & \TBD & \TBD & \TBD & \TBD \\
+$10^{-3}$ & CPU & \TBD & \TBD & \TBD & \TBD & \TBD & \TBD \\
+$10^{-3}$ & GPU & \TBD & \TBD & \TBD & \TBD & \TBD & \TBD \\
+\bottomrule
+\end{tabularx}
+\end{table}
