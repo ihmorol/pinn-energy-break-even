@@ -1,26 +1,22 @@
 \begin{table}[!tbp]
-\caption{Design choices, the options we weighed, why we chose each, and the risk we accept. Choices marked ``candidate'' are frozen after the W0 pilot.}\label{tab:design}
+\caption{Design choices, the options we considered, the reason for each choice, and its known risk.}\label{tab:design}
 \centering
 \scriptsize
 \setlength{\tabcolsep}{2.5pt}
 \renewcommand{\arraystretch}{1.08}
-\begin{tabularx}{\textwidth}{@{}P{2.1cm}P{2.2cm}LP{2.6cm}@{}}
+\begin{tabularx}{\textwidth}{@{}P{2.2cm}P{2.1cm}LP{2.6cm}@{}}
 \toprule
-Choice & Alternatives & Why this one & Known risk \\
+Choice & Alternatives & Reason & Known risk \\
 \midrule
-Energy from RAPL and NVML counters & TDP-based estimate; CodeCarbon; wall meter only & Estimates can be far from measured values~\cite{patterson2022}; tools on the same counters disagree~\cite{jay2023}; counters give per-device joules & AMD RAPL is model-based; DRAM not covered; GPU sensor samples part of the time~\cite{yang2024} \\
-Boundary: CPU package plus GPU board, two reported values & GPU only~\cite{chung2025}; full system~\cite{tschand2025} & A GPU-only boundary leaves out the CPU work of the classical solver; a full-system boundary needs a wall meter we do not have yet & Misses DRAM, power supply losses, fans and disks \\
-Error-matched baseline, chosen once by J and once by s & One fixed fine grid & Equal accuracy and an efficient method are the two rules of~\cite{mcgreivy2024}; a too-fine grid creates a false break-even & SciPy and PyAMG from Python may be slower than a compiled solver \\
-Error on the rise $\theta$, relative L2 on one grid & Error on $T$ in kelvin; percentage error on $T$ & The ambient offset would hide almost any error in $T$ & The norm depends on the choice of $G$ \\
-Gate rule ``worst'' over held-out pairs (candidate) & 95th percentile & Stricter, and the same rule for both methods & Penalizes a PINN that misses one corner \\
-Parametric PINN, tanh MLP, physics-trained & Physics-informed DeepONet; data-trained model & The question concerns physics-trained models; small networks can be accurate~\cite{urban2025} and keep $\eP$ low & A smooth single network may not form the kink at the W1 layer interface \\
-Adam then L-BFGS, float64 & Adam only; float32 & Adam then L-BFGS beats either alone~\cite{rathore2024}; float32 L-BFGS can stop on rounding noise~\cite{xu2025} & float64 is slow on consumer GPUs, which raises $\SP$ \\
-$\SP = T_{\mathrm{tune}} + T_{\mathrm{att}}/\ppass$ & Final run only; best seed only & A user pays for failed attempts too & $\ppass$ from few attempts is coarse \\
-Five outcome classes and a drift check & One number for $\Nstar$ & ``No crossing'' and ``cannot tell'' are results that need a name & Extrapolated crossings rest on the linear cost line \\
-Pilot predictor frozen before the trials & Fit after training; no predictor & A prediction made after the result is not a test & The power-law shape may not fit our error curves \\
-Warm start against the same CG with AMG from zero & Unpreconditioned or random-start baseline & Avoids a weak-baseline gain & The saving may be small when AMG already needs few iterations \\
-W0 pilot with an exact answer, then W1 & Start with W1 & Tests code, timing, counters and budgets on a case with a formula & W0 gives no break-even \\
-Chip thermal use case & Burgers or Poisson benchmarks & A real many-query user~\cite{liu2023deepoheat}; elliptic, so multigrid is strong and the test is hard for the PINN & Results may not carry over to other PDEs \\
+Energy from RAPL and NVML counters & Power-rating estimate; software tool; wall meter only & Estimates can be far from measured values~\cite{patterson2022}; tools on the same counters disagree~\cite{jay2023} & AMD RAPL is model-based; DRAM not covered \\
+Boundary: CPU package plus GPU board & GPU only~\cite{chung2025}; whole system & A GPU-only boundary does not include the CPU work of the classical solver & Misses DRAM, power supply and fans \\
+Error-matched baseline, chosen by J and by s & One fixed fine grid & Equal accuracy and an efficient method~\cite{mcgreivy2024} & Python solvers may be slower than compiled ones \\
+Error on $\theta$; worst held-out case & Error on $T$; 95th percentile & The ambient offset hides errors in $T$; the worst case is stricter & Fails a PINN that misses only one corner \\
+Small parametric tanh MLP, physics-trained & Physics-informed DeepONet; data-trained model & The study is about physics-trained models; small networks can be accurate~\cite{urban2025} & One smooth network may not fit the kink at a layer interface \\
+Adam, then L-BFGS, in float64 & Adam only; float32 & Better than either alone~\cite{rathore2024}; float32 L-BFGS can stop early~\cite{xu2025} & float64 is slow on low-cost GPUs \\
+$\SP = T_{\mathrm{tune}} + T_{\mathrm{att}}/\ppass$ & Final run only & Users also pay for failed attempts & $\ppass$ from few attempts is rough \\
+Predictor fixed before the trials & Fit after training & A prediction made after the result is not a test & The fitted curve shape may not fit our runs \\
+Warm start against the same CG with AMG & Unpreconditioned baseline & Avoids a gain that comes from a weak baseline & The saving may be small \\
 \bottomrule
 \end{tabularx}
 \end{table}

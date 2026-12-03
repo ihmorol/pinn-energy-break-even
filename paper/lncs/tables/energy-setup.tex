@@ -1,23 +1,22 @@
 \begin{table}[!tbp]
-\caption{Energy measurement setup. This table carries the main claim: it states what is measured, how, and what is left out. Values are from \texttt{measure.py}, \texttt{run\_trials.py}, the configs and the implementation plan; the machine and the boundary still await approval.}\label{tab:energy}
+\caption{Energy measurement setup. Values come from \texttt{measure.py}, \texttt{run\_trials.py} and the configuration files. The machine and the boundary still need approval before any trial.}\label{tab:energy}
 \centering
 \scriptsize
 \setlength{\tabcolsep}{3pt}
 \renewcommand{\arraystretch}{1.08}
-\begin{tabularx}{\textwidth}{@{}P{2.4cm}L@{}}
+\begin{tabularx}{\textwidth}{@{}P{2.2cm}L@{}}
 \toprule
 Item & Setting \\
 \midrule
-Hardware & AMD Ryzen 7 7700 (8 cores, 16 threads); NVIDIA RTX 3070, 8\,GB, power limit 100\,W, driver 616.56; 31\,GB memory; native Linux (Windows has no powercap interface). Not yet approved for trials. \\
-Tools & Linux powercap RAPL zones \texttt{package-0} and \texttt{core}, read as \texttt{energy\_uj}; NVML total-energy counter (\texttt{nvmlDeviceGetTotalEnergyConsumption}, mJ). Own code in \texttt{measure.py}; no estimation tool. \\
-Sampling & Cumulative counters are read at the start and end of each metered window. A background thread polls RAPL every 1\,s so that every wrap is counted; the wrap period, counter resolution and update interval are measured by \texttt{check\_counters.py}. \\
-Boundary & CPU package plus GPU board. \texttt{core} lies inside \texttt{package-0}, so the two are never summed. DRAM is not covered; on AMD CPUs RAPL values come from a model~\cite{jay2023}. No wall meter yet. \\
-Reported values & Active-device energy (counters of the devices the method uses) and whole-boundary energy (every counter). One device is never reported as whole-machine electricity. \\
-Included & Setup windows (grid, assembly, AMG or ILU setup; model load); every training attempt with its Adam and L-BFGS phases; counted query blocks; the whole run window of every script, written to the study ledger. \\
-Excluded from $S$ and $e$ & The warm-up block; gate, reference, verification and sweep runs (study electricity; see Table~\ref{tab:ledger} for the two open items); the idle draw is not added to or subtracted from either method. \\
-Idle baseline & Mean power per counter over a 10\,s idle window, recorded once per trial run and stored with the record; not subtracted. The counter check reads six idle windows to give idle power and the noise floor. \\
-Warm-up and GPU & One uncounted warm-up block per trial; on the GPU, extra uncounted queries before each window (rise time from the pilot); GPU synchronized when each window opens and closes; GPU blocks to be sized on the pilot to last at least 5\,s~\cite{yang2024} (a protocol rule, not enforced in code). \\
-Repeats & $R=10$ counted blocks of $K=100$ queries with random gaps of 1--5\,s (placeholders, sized on the pilot); at least 3 training seeds; 9999 bootstrap resamples. No other jobs run during a trial~\cite{henderson2020}. \\
+Hardware & AMD Ryzen 7 7700 (8 cores); NVIDIA RTX 3070, 8\,GB, power limit 100\,W; 31\,GB memory; native Linux \\
+Tools & RAPL through Linux powercap (zones \texttt{package-0} and \texttt{core}); NVML total-energy counter for the GPU; our own code, no estimation tool \\
+Sampling & Cumulative counters read at the start and end of each window. RAPL polled every 1\,s in a background thread to add counter wraps \\
+Boundary & CPU package plus GPU board. \texttt{core} lies inside \texttt{package-0} and is never added to it. DRAM is not covered. On AMD CPUs, RAPL values come from a model~\cite{jay2023} \\
+Reported values & Active-device energy (devices the method uses) and whole-boundary energy (all counters) \\
+Included & Setup windows; every training attempt, by phase; counted query blocks \\
+Excluded & Warm-up block; gate, reference, verification and sweep runs (kept in the study ledger) \\
+Idle power & Mean power per counter over a 10\,s idle window, stored with each trial; not subtracted \\
+Repeats & One uncounted warm-up block, then $R=10$ blocks of $K=100$ queries with random gaps of 1--5\,s (placeholders); GPU blocks planned to last at least 5\,s~\cite{yang2024}; at least 3 training seeds \\
 \bottomrule
 \end{tabularx}
 \end{table}

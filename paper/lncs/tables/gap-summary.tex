@@ -1,18 +1,18 @@
-\begin{table}[!tbp]
-\caption{Gap summary. Each gap follows from empty or partial columns of Table~\ref{tab:lit-short}; ``not found'' is bounded to the published work we searched.}\label{tab:gaps}
+\begin{table}[!htb]
+\caption{The five gaps, the evidence for each in Table~\ref{tab:lit}, and where this paper addresses it.}\label{tab:gaps}
 \centering
 \scriptsize
 \setlength{\tabcolsep}{3pt}
 \renewcommand{\arraystretch}{1.1}
-\begin{tabularx}{\textwidth}{@{}P{1.75cm}LLP{1.15cm}@{}}
+\begin{tabularx}{\textwidth}{@{}P{2.0cm}LLP{0.9cm}@{}}
 \toprule
-Gap & Evidence from Table~\ref{tab:lit-short} & How this work addresses it & Section \\
+Gap & Evidence & How we address it & Section \\
 \midrule
-G1 Energy of both methods & Energy column is ``Not reported'' in 18 of 19 rows; the one value is a software-model estimate for a data-plus-physics hybrid~\cite{tandale2024} & Counter-measured joules for both methods over one declared boundary, at matched accuracy, reported as active-device and whole-boundary values (C1) & \ref{sec:m-energy}, \ref{sec:i-energy} \\
-G2 Physics-trained break-even, full ledger & Three ``Yes'' break-even rows: data-trained~\cite{winkler2026}, data plus physics~\cite{eshaghi2026}, non-neural~\cite{khodak2026}; none charges the tuning search in full & $\SP$ holds every tuning trial, training attempt and failed run; error-matched baseline; same machine; three or more seeds (C1) & \ref{sec:m-cost}, \ref{sec:m-pinn} \\
-G3 Break-even map & No row reports a break-even for a physics-trained model at all, so none varies target, parameter count or device & $\Nstar$ per accuracy target and device placement on W1; parameter dimension and PDE type in Stage~2 (C2) & \ref{sec:m-map} \\
-G4 Checked predictor & No row predicts $\Nstar$ before measuring it; the closed-form limit of~\cite{winkler2026} is not tested as an advance prediction & Pilot recipe and agreement factor frozen before the trials, then compared with the measured $\Nstar$ (C3) & \ref{sec:m-predict} \\
-G5 Charged physics warm start & Physics-trained warm start reports iterations only~\cite{wang2026pfem}; the warm-start break-even~\cite{eshaghi2026} is runtime-only, data plus physics, no AMG & PINN output as the initial guess of the same error-matched CG with AMG, training charged, energy and runtime (C4) & \ref{sec:m-warm} \\
+G1 Energy of both methods & Energy is ``Not reported'' in every row & Counter-measured joules for both methods over one boundary, at matched accuracy (C1) & \ref{sec:m-energy} \\
+G2 Physics-trained break-even with full cost & The two break-even rows use data in training~\cite{winkler2026,eshaghi2026}. Neither counts tuning or failed runs & $\SP$ includes every tuning trial and training attempt; error-matched baseline; same machine (C1) & \ref{sec:m-cost}, \ref{sec:m-pinn} \\
+G3 Break-even map & No physics-trained row reports a break-even, so none varies target, parameters or device & $\Nstar$ per target and device on W1; parameters and PDE type in Stage~2 (C2) & \ref{sec:m-map} \\
+G4 Checked predictor & No row predicts $\Nstar$ before measuring it & Pilot recipe fixed before the trials, then compared with the measured $\Nstar$ (C3) & \ref{sec:m-predict} \\
+G5 Physics-trained warm start with cost counted & The one warm start uses data, no multigrid and runtime only~\cite{eshaghi2026} & PINN guess for the same CG with AMG, training cost counted, in energy (C4) & \ref{sec:m-warm} \\
 \bottomrule
 \end{tabularx}
 \end{table}

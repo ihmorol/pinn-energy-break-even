@@ -1,21 +1,21 @@
 \begin{table}[!tbp]
-\caption{Hypotheses, fixed before any run. Each names the gap it tests, the metric, and the result that would support or refute it. ``Overlap'' refers to the 95\% bootstrap intervals of Section~\ref{sec:m-analysis}. None of them is assumed to hold. Overlapping intervals count against a hypothesis but do not show that two values are equal. H1 and H6 look at several cells, so support from one cell alone is weak evidence and every cell is reported.}\label{tab:hyp}
+\caption{Hypotheses, fixed before any run. Intervals are 95\% bootstrap intervals. Overlapping intervals count against a hypothesis. They do not prove that two values are equal. H1 and H6 cover several cells, so support from one cell alone is weak.}\label{tab:hyp}
 \centering
 \scriptsize
 \setlength{\tabcolsep}{2.5pt}
 \renewcommand{\arraystretch}{1.08}
-\begin{tabularx}{\textwidth}{@{}P{0.55cm}P{0.55cm}P{2.5cm}P{1.9cm}LL@{}}
+\begin{tabularx}{\textwidth}{@{}P{0.5cm}P{0.6cm}P{2.7cm}LL@{}}
 \toprule
-ID & Gap & Hypothesis & Metric & Supported if & Refuted if \\
+ID & Gap & Hypothesis & Supported if & Rejected if \\
 \midrule
-H1 & G1 & Energy and runtime give different break-even points & $\NJ$ and $\Ns$ per target and placement & In at least one cell the outcome classes differ or the intervals do not overlap & Same class and overlapping intervals in every cell \\
-H2 & G2 & Charging tuning and failed runs moves $\Nstar$ & $\Nstar$ from the full ledger vs from the final attempt only & The final-attempt value lies outside the full-ledger interval & It lies inside in every cell \\
-H3 & G2 & W1 at $\varepsilon^{*}=10^{-2}$ has an energy crossing inside the measured range & Outcome class of $\NJ$ & Class ``crossing inside the measured range'' & Any other class \\
-H4 & G3 & A tighter target raises $\NJ$ & $\NJ$ at $10^{-2}$ and $10^{-3}$ & Interval at $10^{-3}$ lies above the one at $10^{-2}$, or only $10^{-2}$ has a crossing & Intervals overlap, or $\NJ$ falls \\
-H5 & G3 & $\NJ$ grows with the number of moving sources $m$ (Stage~2) & $\NJ$ for W1b, $m=2,5,10$ & Increasing order with non-overlapping intervals & No increasing order \\
-H6 & G1, G3 & PINN placement changes the energy break-even & $\NJ$ with the PINN on CPU vs on GPU & Intervals do not overlap & Intervals overlap \\
-H7 & G4 & The frozen pilot predicts $\Nstar$ within the factor $f$ & Predicted over measured $\Nstar$ & Ratio within $[1/f, f]$ for every target and unit & Ratio outside for any target or unit \\
-H8 & G5 & The warm start breaks even sooner than the standalone PINN & $\NJ$ of the warm start vs of the PINN & Warm-start interval lies below the PINN interval, or only the warm start crosses & Otherwise \\
+H1 & G1 & Energy and runtime give different break-even points & In some cell, $\NJ$ and $\Ns$ differ in outcome class or their intervals do not overlap & Same class and overlapping intervals in every cell \\
+H2 & G2 & Counting tuning and failed runs changes $\Nstar$ & $\Nstar$ from the final attempt alone lies outside the full-cost interval & It lies inside in every cell \\
+H3 & G2 & W1 at $10^{-2}$ has an energy crossing within the measured queries & Outcome class ``crossing within the measured range'' & Any other class \\
+H4 & G3 & A tighter target raises $\NJ$ & Interval at $10^{-3}$ above the one at $10^{-2}$, or only $10^{-2}$ crosses & Overlap, or a lower $\NJ$ \\
+H5 & G3 & $\NJ$ grows with the number of moving sources $m$ (Stage~2) & $\NJ$ rises from $m=2$ to 5 to 10 without overlap & No such order \\
+H6 & G1, G3 & PINN device changes $\NJ$ & CPU and GPU intervals do not overlap & They overlap \\
+H7 & G4 & The pilot predicts $\Nstar$ within factor $f$ & Predicted over measured within $[1/f,f]$ for every target and unit & Outside for any of them \\
+H8 & G5 & The warm start breaks even sooner than the PINN alone & Warm-start interval below the PINN interval, or only the warm start crosses & Otherwise \\
 \bottomrule
 \end{tabularx}
 \end{table}

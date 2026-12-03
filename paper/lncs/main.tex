@@ -19,7 +19,14 @@
 \renewcommand\UrlFont{\color{blue}\rmfamily}
 \urlstyle{rm}
 \usepackage{microtype}
-\usepackage[section,above]{placeins}
+\usepackage{placeins}
+% Let floats fill more of a page, so tables pack without large blank areas.
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.75}
+\setcounter{topnumber}{3}
+\setcounter{totalnumber}{4}
 
 % Short commands for symbols used in many places.
 \newcommand{\Nstar}{N^{*}}
@@ -41,10 +48,9 @@
 \title{Reaching the energy and computational break-even point between PINNs, and classical solvers}
 \titlerunning{Energy break-even between PINNs and classical solvers}
 %
-% Placeholder author block: fill in names, ORCID iDs and affiliations before submission.
-\author{First Author\inst{1} \and Second Author\inst{1}}
-\authorrunning{F. Author and S. Author}
-\institute{Affiliation to be filled in}
+\author{Ikramul Hasan Moral \and Samiur Rahman Omlan \and Nahid Hassan}
+\authorrunning{I. H. Moral et al.}
+\institute{Department of Computer Science and Engineering,\\ United International University, Dhaka, Bangladesh}
 %
 \maketitle
 %
@@ -57,15 +63,12 @@
 \input{sections/6-conclusion}
 
 \begin{credits}
-\subsubsection{\ackname} This draft was prepared with AI assistance (Claude Code) from the project's plans, code, configuration files and paper notes. The authors must check every statement and follow their institution's rules on AI use and disclosure before submission.
+\subsubsection{\ackname} This draft was prepared with AI assistance (Claude Code) from the project's plans, code and notes. The authors must check every statement before submission.
 
 \subsubsection{\discintname} To be completed by the authors.
 \end{credits}
 
 \bibliographystyle{splncs04}
 \bibliography{references}
-
-\appendix
-\input{sections/appendix}
 
 \end{document}

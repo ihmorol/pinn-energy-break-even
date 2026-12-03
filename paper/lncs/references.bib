@@ -1,58 +1,17 @@
-% Every entry was checked on 2026-12-03 against its DOI record on Crossref (api.crossref.org) or,
-% where no DOI exists, against the publisher's proceedings page named in the note field.
-% Preprints are not cited; see uncited-preprints.md.
+% The 27 published, peer-reviewed sources the project cites (17 journal articles, 10 conference papers),
+% as listed with the verdict "Cite" in docs/methodology-sheets/5-sources.md. Each entry was checked on
+% 2026-12-03 against its DOI record on Crossref or, without a DOI, against the publisher's proceedings page.
 
-% ---- Neural and classical PDE solvers: comparisons, surrogates, hybrids ----
+% ---- Journal articles (17) ----
 
-@article{markidis2021,
-  author  = {Markidis, Stefano},
-  title   = {The Old and the New: Can Physics-Informed Deep-Learning Replace Traditional Linear Solvers?},
-  journal = {Frontiers in Big Data},
-  volume  = {4},
-  pages   = {669097},
-  year    = {2021},
-  doi     = {10.3389/fdata.2021.669097}
-}
-
-@article{wang2021deeponet,
-  author  = {Wang, Sifan and Wang, Hanwen and Perdikaris, Paris},
-  title   = {Learning the solution operator of parametric partial differential equations with physics-informed {DeepONets}},
-  journal = {Science Advances},
-  volume  = {7},
-  number  = {40},
-  pages   = {eabi8605},
-  year    = {2021},
-  doi     = {10.1126/sciadv.abi8605}
-}
-
-@article{sun2020,
-  author  = {Sun, Luning and Gao, Han and Pan, Shaowu and Wang, Jian-Xun},
-  title   = {Surrogate modeling for fluid flows based on physics-constrained deep learning without simulation data},
-  journal = {Computer Methods in Applied Mechanics and Engineering},
-  volume  = {361},
-  pages   = {112732},
-  year    = {2020},
-  doi     = {10.1016/j.cma.2019.112732}
-}
-
-@inproceedings{chuang2022,
-  author    = {Chuang, Pi-Yueh and Barba, Lorena A.},
-  title     = {Experience report of physics-informed neural networks in fluid simulations: pitfalls and frustration},
-  booktitle = {Proceedings of the 21st Python in Science Conference (SciPy 2022)},
-  pages     = {28--36},
-  year      = {2022},
-  doi       = {10.25080/majora-212e5952-005}
-}
-
-@article{grossmann2024,
-  author  = {Grossmann, Tamara G. and Komorowska, Urszula Julia and Latz, Jonas and Sch{\"o}nlieb, Carola-Bibiane},
-  title   = {Can physics-informed neural networks beat the finite element method?},
-  journal = {IMA Journal of Applied Mathematics},
-  volume  = {89},
-  number  = {1},
-  pages   = {143--174},
-  year    = {2024},
-  doi     = {10.1093/imamat/hxae011}
+@article{raissi2019,
+  author  = {Raissi, M. and Perdikaris, P. and Karniadakis, G. E.},
+  title   = {Physics-informed neural networks: A deep learning framework for solving forward and inverse problems involving nonlinear partial differential equations},
+  journal = {Journal of Computational Physics},
+  volume  = {378},
+  pages   = {686--707},
+  year    = {2019},
+  doi     = {10.1016/j.jcp.2018.10.045}
 }
 
 @article{mcgreivy2024,
@@ -66,178 +25,36 @@
   doi     = {10.1038/s42256-024-00897-5}
 }
 
-@article{penwarden2023,
-  author  = {Penwarden, Michael and Zhe, Shandian and Narayan, Akil and Kirby, Robert M.},
-  title   = {A metalearning approach for Physics-Informed Neural Networks ({PINNs}): Application to parameterized {PDEs}},
-  journal = {Journal of Computational Physics},
-  volume  = {477},
-  pages   = {111912},
-  year    = {2023},
-  doi     = {10.1016/j.jcp.2023.111912}
-}
-
-@inproceedings{hao2024,
-  author    = {Hao, Zhongkai and Yao, Jiachen and Su, Chang and Su, Hang and Wang, Ziao and Lu, Fanzhi and Xia, Zeyu and Zhang, Yichi and Liu, Songming and Lu, Lu and Zhu, Jun},
-  title     = {{PINNacle}: A Comprehensive Benchmark of Physics-Informed Neural Networks for Solving {PDEs}},
-  booktitle = {Advances in Neural Information Processing Systems 37 (NeurIPS 2024), Datasets and Benchmarks Track},
-  pages     = {76721--76774},
-  year      = {2024},
-  doi       = {10.52202/079017-2442}
-}
-
-@inproceedings{liu2023deepoheat,
-  author    = {Liu, Ziyue and Li, Yixing and Hu, Jing and Yu, Xinling and Shiau, Shinyu and Ai, Xin and Zeng, Zhiyu and Zhang, Zheng},
-  title     = {{DeepOHeat}: Operator Learning-based Ultra-fast Thermal Simulation in {3D-IC} Design},
-  booktitle = {2023 60th ACM/IEEE Design Automation Conference (DAC)},
-  pages     = {1--6},
-  year      = {2023},
-  doi       = {10.1109/DAC56929.2023.10247998}
-}
-
-@article{tandale2024,
-  author  = {Tandale, Saurabh Balkrishna and Stoffel, Marcus},
-  title   = {Brain-inspired spiking neural networks in Engineering Mechanics: a new physics-based self-learning framework for sustainable Finite Element analysis},
-  journal = {Engineering with Computers},
-  volume  = {40},
-  number  = {5},
-  pages   = {2703--2738},
+@article{grossmann2024,
+  author  = {Grossmann, Tamara G. and Komorowska, Urszula Julia and Latz, Jonas and Sch{\"o}nlieb, Carola-Bibiane},
+  title   = {Can physics-informed neural networks beat the finite element method?},
+  journal = {IMA Journal of Applied Mathematics},
+  volume  = {89},
+  number  = {1},
+  pages   = {143--174},
   year    = {2024},
-  doi     = {10.1007/s00366-024-01967-3}
+  doi     = {10.1093/imamat/hxae011}
 }
 
-@article{zhang2024hints,
-  author  = {Zhang, Enrui and Kahana, Adar and Kopani{\v{c}}{\'a}kov{\'a}, Alena and Turkel, Eli and Ranade, Rishikesh and Pathak, Jay and Karniadakis, George Em},
-  title   = {Blending neural operators and relaxation methods in {PDE} numerical solvers},
-  journal = {Nature Machine Intelligence},
-  volume  = {6},
-  number  = {11},
-  pages   = {1303--1313},
-  year    = {2024},
-  doi     = {10.1038/s42256-024-00910-x}
-}
-
-@article{dehoop2022,
-  author  = {de Hoop, Maarten V. and Huang, Daniel Zhengyu and Qian, Elizabeth and Stuart, Andrew M.},
-  title   = {The Cost-Accuracy Trade-Off in Operator Learning with Neural Networks},
-  journal = {Journal of Machine Learning},
-  volume  = {1},
-  number  = {3},
-  pages   = {299--341},
-  year    = {2022},
-  doi     = {10.4208/jml.220509}
-}
-
-@article{winkler2026,
-  author  = {Winkler, Georg and Stoll, Martin},
-  title   = {No free lunch in flow surrogates under time-varying boundary conditions: A two-regime study},
-  journal = {Journal of Computational Science},
-  volume  = {102},
-  pages   = {103075},
-  year    = {2027},
-  doi     = {10.1016/j.jocs.2026.103075}
-}
-
-@article{eshaghi2026,
-  author  = {Eshaghi, Mohammad Sadegh and Anitescu, Cosmin and Valizadeh, Navid and Wang, Yizheng and Zhuang, Xiaoying and Rabczuk, Timon},
-  title   = {{NOWS}: Neural Operator Warm Starts for accelerating iterative solvers},
+@article{sun2020,
+  author  = {Sun, Luning and Gao, Han and Pan, Shaowu and Wang, Jian-Xun},
+  title   = {Surrogate modeling for fluid flows based on physics-constrained deep learning without simulation data},
   journal = {Computer Methods in Applied Mechanics and Engineering},
-  volume  = {458},
-  pages   = {118989},
-  year    = {2026},
-  doi     = {10.1016/j.cma.2026.118989}
+  volume  = {361},
+  pages   = {112732},
+  year    = {2020},
+  doi     = {10.1016/j.cma.2019.112732}
 }
 
-@article{wang2026pfem,
-  author  = {Wang, Yizheng and Hao, Zhongkai and Eshaghi, Mohammad Sadegh and Anitescu, Cosmin and Zhuang, Xiaoying and Rabczuk, Timon and Liu, Yinghua},
-  title   = {Pretrain finite element method: A pretraining and warm-start framework for {PDEs} via physics-informed neural operators},
-  journal = {Journal of the Mechanics and Physics of Solids},
-  volume  = {214},
-  pages   = {106682},
-  year    = {2026},
-  doi     = {10.1016/j.jmps.2026.106682}
-}
-
-@article{khodak2026,
-  author  = {Khodak, Mikhail and Jung, Min Ki and Wynne, Brian and Chow, Edmond and Kolemen, Egemen},
-  title   = {One-shot acceleration of transient {PDE} solvers via online-learned preconditioners},
-  journal = {Computer Physics Communications},
-  volume  = {327},
-  pages   = {110304},
-  year    = {2026},
-  doi     = {10.1016/j.cpc.2026.110304}
-}
-
-@article{dong2026,
-  author  = {Dong, Daiwei and Suo, Wei and Kou, Jiaqing and Zhang, Weiwei},
-  title   = {{PINN-MG}: a multigrid-inspired hybrid framework combining the iterative method and physics-informed neural networks},
-  journal = {Applied Mathematics and Mechanics},
-  volume  = {47},
-  number  = {8},
-  pages   = {1855--1878},
-  year    = {2026},
-  doi     = {10.1007/s10483-026-3419-9}
-}
-
-@article{xue2026,
-  author  = {Xue, Zhenqian and Bi, Jianfei and Ma, Haoming and Sun, Zhe and Chen, Zhangxing},
-  title   = {A robust physics-constrained neural operator framework for efficient geothermal resource development},
-  journal = {Nature Communications},
-  volume  = {17},
-  pages   = {6929},
-  year    = {2026},
-  doi     = {10.1038/s41467-026-73183-0}
-}
-
-@inproceedings{wang2025soap,
-  author    = {Wang, Sifan and Bhartari, Ananyae and Li, Bowen and Perdikaris, Paris},
-  title     = {Gradient Alignment in Physics-informed Neural Networks: A Second-Order Optimization Perspective},
-  booktitle = {Advances in Neural Information Processing Systems 38 (NeurIPS 2025)},
-  pages     = {186682--186732},
-  year      = {2025},
-  doi       = {10.52202/085713-5615}
-}
-
-% ---- PINN background and training ----
-
-@article{raissi2019,
-  author  = {Raissi, M. and Perdikaris, P. and Karniadakis, G. E.},
-  title   = {Physics-informed neural networks: A deep learning framework for solving forward and inverse problems involving nonlinear partial differential equations},
-  journal = {Journal of Computational Physics},
-  volume  = {378},
-  pages   = {686--707},
-  year    = {2019},
-  doi     = {10.1016/j.jcp.2018.10.045}
-}
-
-@article{karniadakis2021,
-  author  = {Karniadakis, George Em and Kevrekidis, Ioannis G. and Lu, Lu and Perdikaris, Paris and Wang, Sifan and Yang, Liu},
-  title   = {Physics-informed machine learning},
-  journal = {Nature Reviews Physics},
-  volume  = {3},
-  number  = {6},
-  pages   = {422--440},
+@article{wang2021deeponet,
+  author  = {Wang, Sifan and Wang, Hanwen and Perdikaris, Paris},
+  title   = {Learning the solution operator of parametric partial differential equations with physics-informed {DeepONets}},
+  journal = {Science Advances},
+  volume  = {7},
+  number  = {40},
+  pages   = {eabi8605},
   year    = {2021},
-  doi     = {10.1038/s42254-021-00314-5}
-}
-
-@article{cuomo2022,
-  author  = {Cuomo, Salvatore and Di Cola, Vincenzo Schiano and Giampaolo, Fabio and Rozza, Gianluigi and Raissi, Maziar and Piccialli, Francesco},
-  title   = {Scientific Machine Learning Through Physics-Informed Neural Networks: Where we are and What's Next},
-  journal = {Journal of Scientific Computing},
-  volume  = {92},
-  number  = {3},
-  pages   = {88},
-  year    = {2022},
-  doi     = {10.1007/s10915-022-01939-z}
-}
-
-@inproceedings{krishnapriyan2021,
-  author    = {Krishnapriyan, Aditi S. and Gholami, Amir and Zhe, Shandian and Kirby, Robert M. and Mahoney, Michael W.},
-  title     = {Characterizing possible failure modes in physics-informed neural networks},
-  booktitle = {Advances in Neural Information Processing Systems 34 (NeurIPS 2021)},
-  pages     = {26548--26560},
-  year      = {2021},
-  note      = {Checked at proceedings.neurips.cc}
+  doi     = {10.1126/sciadv.abi8605}
 }
 
 @article{wang2021gradient,
@@ -261,24 +78,14 @@
   doi     = {10.1016/j.jcp.2021.110768}
 }
 
-@inproceedings{rathore2024,
-  author    = {Rathore, Pratik and Lei, Weimu and Frangella, Zachary and Lu, Lu and Udell, Madeleine},
-  title     = {Challenges in Training {PINNs}: A Loss Landscape Perspective},
-  booktitle = {Proceedings of the 41st International Conference on Machine Learning (ICML 2024)},
-  series    = {Proceedings of Machine Learning Research},
-  volume    = {235},
-  pages     = {42159--42191},
-  year      = {2024},
-  note      = {Checked at proceedings.mlr.press/v235}
-}
-
-@inproceedings{xu2025,
-  author    = {Xu, Chenhui and Liu, Dancheng and Nassereldine, Amir and Xiong, Jinjun},
-  title     = {{FP64} is All You Need: Rethinking Failure Modes in Physics-Informed Neural Networks},
-  booktitle = {Advances in Neural Information Processing Systems 38 (NeurIPS 2025)},
-  pages     = {158613--158634},
-  year      = {2025},
-  doi       = {10.52202/085713-4785}
+@article{markidis2021,
+  author  = {Markidis, Stefano},
+  title   = {The Old and the New: Can Physics-Informed Deep-Learning Replace Traditional Linear Solvers?},
+  journal = {Frontiers in Big Data},
+  volume  = {4},
+  pages   = {669097},
+  year    = {2021},
+  doi     = {10.3389/fdata.2021.669097}
 }
 
 @article{urban2025,
@@ -311,14 +118,6 @@
   doi     = {10.1016/j.cma.2021.114333}
 }
 
-@inproceedings{deryck2024,
-  author    = {De Ryck, Tim and Bonnet, Florent and Mishra, Siddhartha and de B{\'e}zenac, Emmanuel},
-  title     = {An operator preconditioning perspective on training in physics-informed machine learning},
-  booktitle = {The Twelfth International Conference on Learning Representations (ICLR 2024)},
-  year      = {2024},
-  note      = {Checked at proceedings.iclr.cc}
-}
-
 @article{mishra2023,
   author  = {Mishra, Siddhartha and Molinaro, Roberto},
   title   = {Estimates on the generalization error of physics-informed neural networks for approximating {PDEs}},
@@ -330,38 +129,6 @@
   doi     = {10.1093/imanum/drab093}
 }
 
-@inproceedings{glorot2010,
-  author    = {Glorot, Xavier and Bengio, Yoshua},
-  title     = {Understanding the difficulty of training deep feedforward neural networks},
-  booktitle = {Proceedings of the Thirteenth International Conference on Artificial Intelligence and Statistics (AISTATS 2010)},
-  series    = {Proceedings of Machine Learning Research},
-  volume    = {9},
-  pages     = {249--256},
-  year      = {2010},
-  note      = {Checked at proceedings.mlr.press/v9}
-}
-
-@inproceedings{kingma2015,
-  author    = {Kingma, Diederik P. and Ba, Jimmy},
-  title     = {Adam: A Method for Stochastic Optimization},
-  booktitle = {3rd International Conference on Learning Representations (ICLR 2015)},
-  year      = {2015},
-  note      = {Checked on the ICLR 2015 accepted-papers page}
-}
-
-@article{liu1989,
-  author  = {Liu, Dong C. and Nocedal, Jorge},
-  title   = {On the limited memory {BFGS} method for large scale optimization},
-  journal = {Mathematical Programming},
-  volume  = {45},
-  number  = {1--3},
-  pages   = {503--528},
-  year    = {1989},
-  doi     = {10.1007/BF01589116}
-}
-
-% ---- Energy measurement and reporting ----
-
 @article{khan2018,
   author  = {Khan, Kashif Nizam and Hirki, Mikael and Niemi, Tapio and Nurminen, Jukka K. and Ou, Zhonghong},
   title   = {{RAPL} in Action: Experiences in Using {RAPL} for Power Measurements},
@@ -371,6 +138,114 @@
   pages   = {1--26},
   year    = {2018},
   doi     = {10.1145/3177754}
+}
+
+@article{henderson2020,
+  author  = {Henderson, Peter and Hu, Jieru and Romoff, Joshua and Brunskill, Emma and Jurafsky, Dan and Pineau, Joelle},
+  title   = {Towards the Systematic Reporting of the Energy and Carbon Footprints of Machine Learning},
+  journal = {Journal of Machine Learning Research},
+  volume  = {21},
+  number  = {248},
+  pages   = {1--43},
+  year    = {2020},
+  note    = {Checked at jmlr.org/papers/v21/20-312.html}
+}
+
+@article{patterson2022,
+  author  = {Patterson, David and Gonzalez, Joseph and H{\"o}lzle, Urs and Le, Quoc and Liang, Chen and Munguia, Lluis-Miquel and Rothchild, Daniel and So, David R. and Texier, Maud and Dean, Jeff},
+  title   = {The Carbon Footprint of Machine Learning Training Will Plateau, Then Shrink},
+  journal = {Computer},
+  volume  = {55},
+  number  = {7},
+  pages   = {18--28},
+  year    = {2022},
+  doi     = {10.1109/MC.2022.3148714}
+}
+
+@article{winkler2026,
+  author  = {Winkler, Georg and Stoll, Martin},
+  title   = {No free lunch in flow surrogates under time-varying boundary conditions: A two-regime study},
+  journal = {Journal of Computational Science},
+  volume  = {102},
+  pages   = {103075},
+  year    = {2027},
+  doi     = {10.1016/j.jocs.2026.103075}
+}
+
+@article{eshaghi2026,
+  author  = {Eshaghi, Mohammad Sadegh and Anitescu, Cosmin and Valizadeh, Navid and Wang, Yizheng and Zhuang, Xiaoying and Rabczuk, Timon},
+  title   = {{NOWS}: Neural Operator Warm Starts for accelerating iterative solvers},
+  journal = {Computer Methods in Applied Mechanics and Engineering},
+  volume  = {458},
+  pages   = {118989},
+  year    = {2026},
+  doi     = {10.1016/j.cma.2026.118989}
+}
+
+% ---- Conference papers (10) ----
+
+@inproceedings{liu2023deepoheat,
+  author    = {Liu, Ziyue and Li, Yixing and Hu, Jing and Yu, Xinling and Shiau, Shinyu and Ai, Xin and Zeng, Zhiyu and Zhang, Zheng},
+  title     = {{DeepOHeat}: Operator Learning-based Ultra-fast Thermal Simulation in {3D-IC} Design},
+  booktitle = {2023 60th ACM/IEEE Design Automation Conference (DAC)},
+  pages     = {1--6},
+  year      = {2023},
+  doi       = {10.1109/DAC56929.2023.10247998}
+}
+
+@inproceedings{rathore2024,
+  author    = {Rathore, Pratik and Lei, Weimu and Frangella, Zachary and Lu, Lu and Udell, Madeleine},
+  title     = {Challenges in Training {PINNs}: A Loss Landscape Perspective},
+  booktitle = {Proceedings of the 41st International Conference on Machine Learning (ICML 2024)},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {235},
+  pages     = {42159--42191},
+  year      = {2024},
+  note      = {Checked at proceedings.mlr.press/v235}
+}
+
+@inproceedings{xu2025,
+  author    = {Xu, Chenhui and Liu, Dancheng and Nassereldine, Amir and Xiong, Jinjun},
+  title     = {{FP64} is All You Need: Rethinking Failure Modes in Physics-Informed Neural Networks},
+  booktitle = {Advances in Neural Information Processing Systems 38 (NeurIPS 2025)},
+  pages     = {158613--158634},
+  year      = {2025},
+  doi       = {10.52202/085713-4785}
+}
+
+@inproceedings{krishnapriyan2021,
+  author    = {Krishnapriyan, Aditi S. and Gholami, Amir and Zhe, Shandian and Kirby, Robert M. and Mahoney, Michael W.},
+  title     = {Characterizing possible failure modes in physics-informed neural networks},
+  booktitle = {Advances in Neural Information Processing Systems 34 (NeurIPS 2021)},
+  pages     = {26548--26560},
+  year      = {2021},
+  note      = {Checked at proceedings.neurips.cc}
+}
+
+@inproceedings{hao2024,
+  author    = {Hao, Zhongkai and Yao, Jiachen and Su, Chang and Su, Hang and Wang, Ziao and Lu, Fanzhi and Xia, Zeyu and Zhang, Yichi and Liu, Songming and Lu, Lu and Zhu, Jun},
+  title     = {{PINNacle}: A Comprehensive Benchmark of Physics-Informed Neural Networks for Solving {PDEs}},
+  booktitle = {Advances in Neural Information Processing Systems 37 (NeurIPS 2024), Datasets and Benchmarks Track},
+  pages     = {76721--76774},
+  year      = {2024},
+  doi       = {10.52202/079017-2442}
+}
+
+@inproceedings{chuang2022,
+  author    = {Chuang, Pi-Yueh and Barba, Lorena A.},
+  title     = {Experience report of physics-informed neural networks in fluid simulations: pitfalls and frustration},
+  booktitle = {Proceedings of the 21st Python in Science Conference (SciPy 2022)},
+  pages     = {28--36},
+  year      = {2022},
+  doi       = {10.25080/majora-212e5952-005}
+}
+
+@inproceedings{deryck2024,
+  author    = {De Ryck, Tim and Bonnet, Florent and Mishra, Siddhartha and de B{\'e}zenac, Emmanuel},
+  title     = {An operator preconditioning perspective on training in physics-informed machine learning},
+  booktitle = {The Twelfth International Conference on Learning Representations (ICLR 2024)},
+  year      = {2024},
+  note      = {Checked at proceedings.iclr.cc}
 }
 
 @inproceedings{yang2024,
@@ -391,17 +266,6 @@
   doi       = {10.1109/CCGrid57682.2023.00020}
 }
 
-@article{henderson2020,
-  author  = {Henderson, Peter and Hu, Jieru and Romoff, Joshua and Brunskill, Emma and Jurafsky, Dan and Pineau, Joelle},
-  title   = {Towards the Systematic Reporting of the Energy and Carbon Footprints of Machine Learning},
-  journal = {Journal of Machine Learning Research},
-  volume  = {21},
-  number  = {248},
-  pages   = {1--43},
-  year    = {2020},
-  note    = {Checked at jmlr.org/papers/v21/20-312.html}
-}
-
 @inproceedings{chung2025,
   author    = {Chung, Jae-Won and Ma, Jeff J. and Wu, Ruofan and Liu, Jiachen and Kweon, Oh Jun and Xia, Yuxuan and Wu, Zhiyu and Chowdhury, Mosharaf},
   title     = {The {ML.ENERGY} Benchmark: Toward Automated Inference Energy Measurement and Optimization},
@@ -411,158 +275,3 @@
   doi       = {10.52202/085713-3652}
 }
 
-@inproceedings{tschand2025,
-  author    = {Tschand, Arya and Rajan, Arun Tejusve Raghunath and Idgunji, Sachin and Ghosh, Anirban and Holleman, Jeremy and Kiraly, Csaba and Ambalkar, Pawan and Borkar, Ritika and Chukka, Ramesh and Cockrell, Trevor and Curtis, Oliver and Fursin, Grigori and others},
-  title     = {{MLPerf} Power: Benchmarking the Energy Efficiency of Machine Learning Systems from {$\mu$Watts} to {MWatts} for Sustainable {AI}},
-  booktitle = {2025 IEEE International Symposium on High Performance Computer Architecture (HPCA)},
-  pages     = {1201--1216},
-  year      = {2025},
-  doi       = {10.1109/HPCA61900.2025.00092}
-}
-
-@article{patterson2022,
-  author  = {Patterson, David and Gonzalez, Joseph and H{\"o}lzle, Urs and Le, Quoc and Liang, Chen and Munguia, Lluis-Miquel and Rothchild, Daniel and So, David R. and Texier, Maud and Dean, Jeff},
-  title   = {The Carbon Footprint of Machine Learning Training Will Plateau, Then Shrink},
-  journal = {Computer},
-  volume  = {55},
-  number  = {7},
-  pages   = {18--28},
-  year    = {2022},
-  doi     = {10.1109/MC.2022.3148714}
-}
-
-@inproceedings{strubell2019,
-  author    = {Strubell, Emma and Ganesh, Ananya and McCallum, Andrew},
-  title     = {Energy and Policy Considerations for Deep Learning in {NLP}},
-  booktitle = {Proceedings of the 57th Annual Meeting of the Association for Computational Linguistics},
-  pages     = {3645--3650},
-  year      = {2019},
-  doi       = {10.18653/v1/P19-1355}
-}
-
-@article{schwartz2020,
-  author  = {Schwartz, Roy and Dodge, Jesse and Smith, Noah A. and Etzioni, Oren},
-  title   = {Green {AI}},
-  journal = {Communications of the ACM},
-  volume  = {63},
-  number  = {12},
-  pages   = {54--63},
-  year    = {2020},
-  doi     = {10.1145/3381831}
-}
-
-@inproceedings{dodge2022,
-  author    = {Dodge, Jesse and Prewitt, Taylor and Tachet des Combes, Remi and Odmark, Erika and Schwartz, Roy and Strubell, Emma and Luccioni, Alexandra Sasha and Smith, Noah A. and DeCario, Nicole and Buchanan, Will},
-  title     = {Measuring the Carbon Intensity of {AI} in Cloud Instances},
-  booktitle = {2022 ACM Conference on Fairness, Accountability, and Transparency (FAccT)},
-  pages     = {1877--1894},
-  year      = {2022},
-  doi       = {10.1145/3531146.3533234}
-}
-
-@inproceedings{luccioni2024,
-  author    = {Luccioni, Sasha and Jernite, Yacine and Strubell, Emma},
-  title     = {Power Hungry Processing: Watts Driving the Cost of {AI} Deployment?},
-  booktitle = {The 2024 ACM Conference on Fairness, Accountability, and Transparency (FAccT)},
-  pages     = {85--99},
-  year      = {2024},
-  doi       = {10.1145/3630106.3658542}
-}
-
-% ---- Numerical methods and software ----
-
-@article{hestenes1952,
-  author  = {Hestenes, Magnus R. and Stiefel, Eduard},
-  title   = {Methods of conjugate gradients for solving linear systems},
-  journal = {Journal of Research of the National Bureau of Standards},
-  volume  = {49},
-  number  = {6},
-  pages   = {409},
-  year    = {1952},
-  doi     = {10.6028/jres.049.044}
-}
-
-@article{vanek1996,
-  author  = {Van{\v{e}}k, P. and Mandel, J. and Brezina, M.},
-  title   = {Algebraic multigrid by smoothed aggregation for second and fourth order elliptic problems},
-  journal = {Computing},
-  volume  = {56},
-  number  = {3},
-  pages   = {179--196},
-  year    = {1996},
-  doi     = {10.1007/BF02238511}
-}
-
-@article{roache1994,
-  author  = {Roache, P. J.},
-  title   = {Perspective: A Method for Uniform Reporting of Grid Refinement Studies},
-  journal = {Journal of Fluids Engineering},
-  volume  = {116},
-  number  = {3},
-  pages   = {405--413},
-  year    = {1994},
-  doi     = {10.1115/1.2910291}
-}
-
-@article{roache2002,
-  author  = {Roache, Patrick J.},
-  title   = {Code Verification by the Method of Manufactured Solutions},
-  journal = {Journal of Fluids Engineering},
-  volume  = {124},
-  number  = {1},
-  pages   = {4--10},
-  year    = {2002},
-  doi     = {10.1115/1.1436090}
-}
-
-@article{efron1979,
-  author  = {Efron, B.},
-  title   = {Bootstrap Methods: Another Look at the Jackknife},
-  journal = {The Annals of Statistics},
-  volume  = {7},
-  number  = {1},
-  pages   = {1--26},
-  year    = {1979},
-  doi     = {10.1214/aos/1176344552}
-}
-
-@article{sobol1967,
-  author  = {Sobol', I. M.},
-  title   = {On the distribution of points in a cube and the approximate evaluation of integrals},
-  journal = {USSR Computational Mathematics and Mathematical Physics},
-  volume  = {7},
-  number  = {4},
-  pages   = {86--112},
-  year    = {1967},
-  doi     = {10.1016/0041-5553(67)90144-9}
-}
-
-@article{virtanen2020,
-  author  = {Virtanen, Pauli and Gommers, Ralf and Oliphant, Travis E. and Haberland, Matt and Reddy, Tyler and Cournapeau, David and Burovski, Evgeni and Peterson, Pearu and Weckesser, Warren and Bright, Jonathan and van der Walt, St{\'e}fan J. and Brett, Matthew and others},
-  title   = {{SciPy} 1.0: fundamental algorithms for scientific computing in {Python}},
-  journal = {Nature Methods},
-  volume  = {17},
-  number  = {3},
-  pages   = {261--272},
-  year    = {2020},
-  doi     = {10.1038/s41592-019-0686-2}
-}
-
-@article{bell2022pyamg,
-  author  = {Bell, Nathan and Olson, Luke N. and Schroder, Jacob},
-  title   = {{PyAMG}: Algebraic Multigrid Solvers in {Python}},
-  journal = {Journal of Open Source Software},
-  volume  = {7},
-  number  = {72},
-  pages   = {4142},
-  year    = {2022},
-  doi     = {10.21105/joss.04142}
-}
-
-@inproceedings{paszke2019,
-  author    = {Paszke, Adam and Gross, Sam and Massa, Francisco and Lerer, Adam and Bradbury, James and Chanan, Gregory and Killeen, Trevor and Lin, Zeming and Gimelshein, Natalia and Antiga, Luca and others},
-  title     = {{PyTorch}: An Imperative Style, High-Performance Deep Learning Library},
-  booktitle = {Advances in Neural Information Processing Systems 32 (NeurIPS 2019)},
-  year      = {2019},
-  note      = {Checked at papers.nips.cc}
-}

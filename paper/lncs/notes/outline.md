@@ -1,3 +1,5 @@
+> Planning outline written before the first draft. The paper was shortened on 2026-12-03 (see `removed-material.md`); section titles are now Introduction, Related Work, Method, Implementation, Expected Results and Conclusion, and the table list is in `traceability.md` and the compiled PDF.
+
 # One-page outline
 
 Checked against docs/research-plan.md (goal, C1 to C5, Q1 to Q7, scope, stages, limits of claims) on 2026-12-03 before drafting. Result of the check is at the end.

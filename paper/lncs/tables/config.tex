@@ -1,37 +1,27 @@
-% Every value below is copied from the named file at commit 95f6be3. W0 values are pilot settings, not tuned.
+% Values copied from configs/*.toml at commit 95f6be3. W0 values are pilot settings, not tuned.
 \begin{table}[!tbp]
-\caption{Configuration of the W0 pilot as committed. Every value is copied from the named file in \texttt{configs/}; the pilot may change any of them, and the W1 files will be written when the W1 protocol is frozen.}\label{tab:config}
+\caption{Configuration of the W0 pilot, copied from the files in \texttt{configs/}. The pilot may change any value. W1 files will be written when the W1 protocol is fixed.}\label{tab:config}
 \centering
 \scriptsize
 \setlength{\tabcolsep}{3pt}
 \renewcommand{\arraystretch}{1.06}
-\begin{tabularx}{\textwidth}{@{}P{3.2cm}LP{2.6cm}@{}}
+\begin{tabularx}{\textwidth}{@{}P{2.4cm}LP{2.3cm}@{}}
 \toprule
-Parameter & Value & Source file, table \\
+Parameter & Value & Source file \\
 \midrule
-\multicolumn{3}{@{}l}{\textit{Problem and sets (copied unchanged into every W0 config)}}\\
-Chip size; conductivity; $T_{\mathrm{amb}}$; $\Delta T_{\mathrm{ref}}$ & $1\times1\times0.55$\,mm; 0.1\,W/(m\,K); 298.15\,K; 1\,K & \texttt{w0-problem.toml} [problem] \\
-Heat source & $q_V=1.25\times10^{7}$\,W/m$^3$ for $0.25\le z\le0.30$\,mm, whole area & \texttt{w0-problem.toml} [problem] \\
-Parameter box; sets; seeds & $h\in[333.33,1000]$\,W/(m$^2$\,K) per face; 8 validation, 20 held-out (incl.\ 4 corners); seeds 1 and 2 & \texttt{w0-problem.toml} [params] \\
-Output grid $G$ & $1\times1\times56$ points (mid-plane in $x,y$; $z$ every 0.01\,mm) & \texttt{w0-problem.toml} [grid\_out] \\
-\multicolumn{3}{@{}l}{\textit{Classical solver}}\\
-Verification grids & manufactured, one layer: $4^3, 8^3, 16^3$; layered fixture: $4\times4\times11$ to $16\times16\times44$; W0: 11 to 88 cells in $z$ & \texttt{w0-verify.toml} [verify] \\
-Minimum observed order (gate V) & 1.9 & \texttt{w0-trials.toml} [trials] \\
-Reference grids; GCI factor & 44, 88, 176 cells in $z$; order cap 2; safety factor 1.25; CG+AMG, rtol $10^{-10}$ & \texttt{w0-reference.toml} \\
-Sweep & grids of 11, 22, 44 cells in $z$; LU, CG+AMG, CG+ILU; AMG reuse fixed or per query; rtol $10^{-3}$, $10^{-6}$; maxiter 1000 & \texttt{w0-sweep.toml} [sweep], [classical] \\
-AMG; ILU & smoothed aggregation, V-cycle; drop tolerance $10^{-4}$, fill factor 10 & \texttt{w0-sweep.toml} [classical] \\
-\multicolumn{3}{@{}l}{\textit{PINN}}\\
-Network & tanh MLP, 3 hidden layers of 32; one network across layers; side loss terms; float64; CPU; $k_{\mathrm{ref}}=0.1$ & \texttt{w0-train.toml} [pinn] \\
-Adam phase & 2000 steps; rate $10^{-3}$, decayed by 0.9 per 1000 steps; gradient clip 10; 2000 interior, 200 top, 200 bottom points per step & \texttt{w0-train.toml} [train] \\
-L-BFGS phase & 4000/400/400 Sobol points; at most 2000 iterations and 2500 evaluations; history 50; tolerances $10^{-9}$ (gradient), $10^{-12}$ (change) & \texttt{w0-train.toml} [train] \\
-Loss weights; checks; budget & 1, 1, 1; validation every 100 steps; 3600\,s per attempt; 8 threads & \texttt{w0-train.toml} [train] \\
-Step-cost check & 200 Adam and 20 L-BFGS iterations, float64 and float32 & \texttt{w0-stepcost.toml} \\
-\multicolumn{3}{@{}l}{\textit{Gate, trials and analysis}}\\
-Gate rule & worst held-out error (quantile 0.95 as alternative); targets $10^{-2}$, $10^{-3}$ & \texttt{w0-gate.toml}, \texttt{w0-sweep.toml} [gate] \\
-Query blocks & 1 warm-up block, then $R=10$ blocks of $K=100$ queries; random gaps 1--5\,s; 1 thread & \texttt{w0-trials.toml} [trials] \\
-Counters; polling; idle window & package-0 and core zones, GPU 0; poll every 1\,s; idle 10\,s & \texttt{w0-trials.toml}, \texttt{pilot-counters.toml} \\
-Bootstrap & 9999 resamples, 95\% level, seed 1 & \texttt{w1-analyze.toml} [analysis] \\
-Predictor & power law with floor; targets $10^{-2}$, $10^{-3}$; 1000 metered forward passes & \texttt{w0-predict.toml} [predict] \\
+Chip and source & $1\times1\times0.55$\,mm; $k=0.1$\,W/(m\,K); $q_V=1.25\times10^{7}$\,W/m$^3$ in $0.25\le z\le0.30$\,mm & \texttt{w0-problem.toml} \\
+Parameter sets & $h\in[333.33,1000]$\,W/(m$^2$\,K) per face; 8 validation and 20 held-out pairs (4 corners); seeds 1 and 2 & \texttt{w0-problem.toml} \\
+Output grid $G$ & $1\times1\times56$ points ($z$ every 0.01\,mm) & \texttt{w0-problem.toml} \\
+Verification & Observed order at least 1.9 on manufactured and W0 cases & \texttt{w0-verify.toml}, \texttt{w0-trials.toml} \\
+References & 44, 88 and 176 cells in $z$; safety factor 1.25; CG+AMG to $10^{-10}$ & \texttt{w0-reference.toml} \\
+Sweep & 11, 22, 44 cells in $z$; LU, CG+AMG (reused or rebuilt), CG+ILU; rtol $10^{-3}$, $10^{-6}$ & \texttt{w0-sweep.toml} \\
+Network & tanh MLP, 3 hidden layers of 32; float64 & \texttt{w0-train.toml} \\
+Adam & 2000 steps; rate $10^{-3}$, times 0.9 every 1000 steps; 2000 interior and 200 points per face, redrawn each step & \texttt{w0-train.toml} \\
+L-BFGS & 4000 interior and 400 points per face (Sobol); at most 2000 iterations; history 50 & \texttt{w0-train.toml} \\
+Budget & Loss weights 1; validation every 100 steps; 3600\,s per attempt & \texttt{w0-train.toml} \\
+Gate & Worst held-out error; targets $10^{-2}$, $10^{-3}$ & \texttt{w0-gate.toml} \\
+Trials & $K=100$, $R=10$, gaps 1--5\,s, idle window 10\,s, RAPL poll 1\,s & \texttt{w0-trials.toml} \\
+Analysis & Bootstrap with 9999 resamples at 95\% & \texttt{w1-analyze.toml} \\
 \bottomrule
 \end{tabularx}
 \end{table}

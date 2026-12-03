@@ -9,6 +9,7 @@ Short printable sheets that explain the current method from the project's own co
 | [3-words-and-symbols.pdf](3-words-and-symbols.pdf) | 1 | How to say each symbol and name, and plain meanings of the technical words |
 | [4-questions-and-answers.pdf](4-questions-and-answers.pdf) | 2 | Questions on each overview box, each answered with an evidence line |
 | [5-sources.pdf](5-sources.pdf) ([markdown](5-sources.md)) | 9 | Where each idea comes from: 37 sources with their type (journal, conference, preprint, thesis) and a cite verdict, one card per source (what we took, where used, how to defend it), standard methods with references, software, what to cite instead of each preprint idea, and our own choices |
+| [6-defense-answers.md](6-defense-answers.md) | file | Short referenced answers: why this research, is it useful and publishable, is the process right, what is missing, and why each equation, architecture, value and choice |
 
 Each sheet also has an HTML file, PNG previews, and the JSON spec that built it. The overview replaces the two-part `docs/figures/methodology-flowchart-v3` figure, which still shows the earlier 2D diffusion plan.
 

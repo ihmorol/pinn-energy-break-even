@@ -3,11 +3,6 @@
 \providecommand{\urlprefix}{URL }
 \providecommand{\doi}[1]{https://doi.org/#1}
 
-\bibitem{bell2022pyamg}
-Bell, N., Olson, L.N., Schroder, J.: {PyAMG}: Algebraic multigrid solvers in
-  {Python}. Journal of Open Source Software  \textbf{7}(72), ~4142 (2022).
-  \doi{10.21105/joss.04142}
-
 \bibitem{chuang2022}
 Chuang, P.Y., Barba, L.A.: Experience report of physics-informed neural
   networks in fluid simulations: pitfalls and frustration. In: Proceedings of
@@ -27,35 +22,11 @@ De~Ryck, T., Bonnet, F., Mishra, S., de~B{\'e}zenac, E.: An operator
   In: The Twelfth International Conference on Learning Representations (ICLR
   2024) (2024), checked at proceedings.iclr.cc
 
-\bibitem{dodge2022}
-Dodge, J., Prewitt, T., Tachet~des Combes, R., Odmark, E., Schwartz, R.,
-  Strubell, E., Luccioni, A.S., Smith, N.A., DeCario, N., Buchanan, W.:
-  Measuring the carbon intensity of {AI} in cloud instances. In: 2022 ACM
-  Conference on Fairness, Accountability, and Transparency (FAccT). pp.
-  1877--1894 (2022). \doi{10.1145/3531146.3533234}
-
-\bibitem{dong2026}
-Dong, D., Suo, W., Kou, J., Zhang, W.: {PINN-MG}: a multigrid-inspired hybrid
-  framework combining the iterative method and physics-informed neural
-  networks. Applied Mathematics and Mechanics  \textbf{47}(8),  1855--1878
-  (2026). \doi{10.1007/s10483-026-3419-9}
-
-\bibitem{efron1979}
-Efron, B.: Bootstrap methods: Another look at the jackknife. The Annals of
-  Statistics  \textbf{7}(1),  1--26 (1979). \doi{10.1214/aos/1176344552}
-
 \bibitem{eshaghi2026}
 Eshaghi, M.S., Anitescu, C., Valizadeh, N., Wang, Y., Zhuang, X., Rabczuk, T.:
   {NOWS}: Neural operator warm starts for accelerating iterative solvers.
   Computer Methods in Applied Mechanics and Engineering  \textbf{458},  118989
   (2026). \doi{10.1016/j.cma.2026.118989}
-
-\bibitem{glorot2010}
-Glorot, X., Bengio, Y.: Understanding the difficulty of training deep
-  feedforward neural networks. In: Proceedings of the Thirteenth International
-  Conference on Artificial Intelligence and Statistics (AISTATS 2010).
-  Proceedings of Machine Learning Research, vol.~9, pp. 249--256 (2010),
-  checked at proceedings.mlr.press/v9
 
 \bibitem{grossmann2024}
 Grossmann, T.G., Komorowska, U.J., Latz, J., Sch{\"o}nlieb, C.B.: Can
@@ -76,16 +47,6 @@ Henderson, P., Hu, J., Romoff, J., Brunskill, E., Jurafsky, D., Pineau, J.:
   machine learning. Journal of Machine Learning Research  \textbf{21}(248),
   1--43 (2020), checked at jmlr.org/papers/v21/20-312.html
 
-\bibitem{hestenes1952}
-Hestenes, M.R., Stiefel, E.: Methods of conjugate gradients for solving linear
-  systems. Journal of Research of the National Bureau of Standards
-  \textbf{49}(6), ~409 (1952). \doi{10.6028/jres.049.044}
-
-\bibitem{dehoop2022}
-de~Hoop, M.V., Huang, D.Z., Qian, E., Stuart, A.M.: The cost-accuracy trade-off
-  in operator learning with neural networks. Journal of Machine Learning
-  \textbf{1}(3),  299--341 (2022). \doi{10.4208/jml.220509}
-
 \bibitem{jay2023}
 Jay, M., Ostapenco, V., Lef{\`e}vre, L., Trystram, D., Orgerie, A.C., Fichel,
   B.: An experimental comparison of software-based power meters: focus on {CPU}
@@ -93,38 +54,17 @@ Jay, M., Ostapenco, V., Lef{\`e}vre, L., Trystram, D., Orgerie, A.C., Fichel,
   and Internet Computing (CCGrid). pp. 106--118 (2023).
   \doi{10.1109/CCGrid57682.2023.00020}
 
-\bibitem{karniadakis2021}
-Karniadakis, G.E., Kevrekidis, I.G., Lu, L., Perdikaris, P., Wang, S., Yang,
-  L.: Physics-informed machine learning. Nature Reviews Physics  \textbf{3}(6),
-   422--440 (2021). \doi{10.1038/s42254-021-00314-5}
-
 \bibitem{khan2018}
 Khan, K.N., Hirki, M., Niemi, T., Nurminen, J.K., Ou, Z.: {RAPL} in action:
   Experiences in using {RAPL} for power measurements. ACM Transactions on
   Modeling and Performance Evaluation of Computing Systems  \textbf{3}(2),
   1--26 (2018). \doi{10.1145/3177754}
 
-\bibitem{khodak2026}
-Khodak, M., Jung, M.K., Wynne, B., Chow, E., Kolemen, E.: One-shot acceleration
-  of transient {PDE} solvers via online-learned preconditioners. Computer
-  Physics Communications  \textbf{327},  110304 (2026).
-  \doi{10.1016/j.cpc.2026.110304}
-
-\bibitem{kingma2015}
-Kingma, D.P., Ba, J.: Adam: A method for stochastic optimization. In: 3rd
-  International Conference on Learning Representations (ICLR 2015) (2015),
-  checked on the ICLR 2015 accepted-papers page
-
 \bibitem{krishnapriyan2021}
 Krishnapriyan, A.S., Gholami, A., Zhe, S., Kirby, R.M., Mahoney, M.W.:
   Characterizing possible failure modes in physics-informed neural networks.
   In: Advances in Neural Information Processing Systems 34 (NeurIPS 2021). pp.
   26548--26560 (2021), checked at proceedings.neurips.cc
-
-\bibitem{liu1989}
-Liu, D.C., Nocedal, J.: On the limited memory {BFGS} method for large scale
-  optimization. Mathematical Programming  \textbf{45}(1--3),  503--528 (1989).
-  \doi{10.1007/BF01589116}
 
 \bibitem{liu2023deepoheat}
 Liu, Z., Li, Y., Hu, J., Yu, X., Shiau, S., Ai, X., Zeng, Z., Zhang, Z.:
@@ -149,24 +89,11 @@ Mishra, S., Molinaro, R.: Estimates on the generalization error of
   Numerical Analysis  \textbf{43}(1),  1--43 (2023).
   \doi{10.1093/imanum/drab093}
 
-\bibitem{paszke2019}
-Paszke, A., Gross, S., Massa, F., Lerer, A., Bradbury, J., Chanan, G., Killeen,
-  T., Lin, Z., Gimelshein, N., Antiga, L., et~al.: {PyTorch}: An imperative
-  style, high-performance deep learning library. In: Advances in Neural
-  Information Processing Systems 32 (NeurIPS 2019) (2019), checked at
-  papers.nips.cc
-
 \bibitem{patterson2022}
 Patterson, D., Gonzalez, J., H{\"o}lzle, U., Le, Q., Liang, C., Munguia, L.M.,
   Rothchild, D., So, D.R., Texier, M., Dean, J.: The carbon footprint of
   machine learning training will plateau, then shrink. Computer
   \textbf{55}(7),  18--28 (2022). \doi{10.1109/MC.2022.3148714}
-
-\bibitem{penwarden2023}
-Penwarden, M., Zhe, S., Narayan, A., Kirby, R.M.: A metalearning approach for
-  physics-informed neural networks ({PINNs}): Application to parameterized
-  {PDEs}. Journal of Computational Physics  \textbf{477},  111912 (2023).
-  \doi{10.1016/j.jcp.2023.111912}
 
 \bibitem{raissi2019}
 Raissi, M., Perdikaris, P., Karniadakis, G.E.: Physics-informed neural
@@ -181,31 +108,6 @@ Rathore, P., Lei, W., Frangella, Z., Lu, L., Udell, M.: Challenges in training
   Machine Learning Research, vol.~235, pp. 42159--42191 (2024), checked at
   proceedings.mlr.press/v235
 
-\bibitem{roache1994}
-Roache, P.J.: Perspective: A method for uniform reporting of grid refinement
-  studies. Journal of Fluids Engineering  \textbf{116}(3),  405--413 (1994).
-  \doi{10.1115/1.2910291}
-
-\bibitem{roache2002}
-Roache, P.J.: Code verification by the method of manufactured solutions.
-  Journal of Fluids Engineering  \textbf{124}(1),  4--10 (2002).
-  \doi{10.1115/1.1436090}
-
-\bibitem{schwartz2020}
-Schwartz, R., Dodge, J., Smith, N.A., Etzioni, O.: Green {AI}. Communications
-  of the ACM  \textbf{63}(12),  54--63 (2020). \doi{10.1145/3381831}
-
-\bibitem{sobol1967}
-Sobol', I.M.: On the distribution of points in a cube and the approximate
-  evaluation of integrals. USSR Computational Mathematics and Mathematical
-  Physics  \textbf{7}(4),  86--112 (1967). \doi{10.1016/0041-5553(67)90144-9}
-
-\bibitem{strubell2019}
-Strubell, E., Ganesh, A., McCallum, A.: Energy and policy considerations for
-  deep learning in {NLP}. In: Proceedings of the 57th Annual Meeting of the
-  Association for Computational Linguistics. pp. 3645--3650 (2019).
-  \doi{10.18653/v1/P19-1355}
-
 \bibitem{sukumar2022}
 Sukumar, N., Srivastava, A.: Exact imposition of boundary conditions with
   distance functions in physics-informed deep neural networks. Computer Methods
@@ -218,43 +120,16 @@ Sun, L., Gao, H., Pan, S., Wang, J.X.: Surrogate modeling for fluid flows based
   Methods in Applied Mechanics and Engineering  \textbf{361},  112732 (2020).
   \doi{10.1016/j.cma.2019.112732}
 
-\bibitem{tandale2024}
-Tandale, S.B., Stoffel, M.: Brain-inspired spiking neural networks in
-  engineering mechanics: a new physics-based self-learning framework for
-  sustainable finite element analysis. Engineering with Computers
-  \textbf{40}(5),  2703--2738 (2024). \doi{10.1007/s00366-024-01967-3}
-
-\bibitem{tschand2025}
-Tschand, A., Rajan, A.T.R., Idgunji, S., Ghosh, A., Holleman, J., Kiraly, C.,
-  Ambalkar, P., Borkar, R., Chukka, R., Cockrell, T., Curtis, O., Fursin, G.,
-  et~al.: {MLPerf} power: Benchmarking the energy efficiency of machine
-  learning systems from {$\mu$Watts} to {MWatts} for sustainable {AI}. In: 2025
-  IEEE International Symposium on High Performance Computer Architecture
-  (HPCA). pp. 1201--1216 (2025). \doi{10.1109/HPCA61900.2025.00092}
-
 \bibitem{urban2025}
 Urb{\'a}n, J.F., Stefanou, P., Pons, J.A.: Unveiling the optimization process
   of physics informed neural networks: How accurate and competitive can {PINNs}
   be? Journal of Computational Physics  \textbf{523},  113656 (2025).
   \doi{10.1016/j.jcp.2024.113656}
 
-\bibitem{vanek1996}
-Van{\v{e}}k, P., Mandel, J., Brezina, M.: Algebraic multigrid by smoothed
-  aggregation for second and fourth order elliptic problems. Computing
-  \textbf{56}(3),  179--196 (1996). \doi{10.1007/BF02238511}
-
-\bibitem{virtanen2020}
-Virtanen, P., Gommers, R., Oliphant, T.E., Haberland, M., Reddy, T.,
-  Cournapeau, D., Burovski, E., Peterson, P., Weckesser, W., Bright, J.,
-  van~der Walt, S.J., Brett, M., et~al.: {SciPy} 1.0: fundamental algorithms
-  for scientific computing in {Python}. Nature Methods  \textbf{17}(3),
-  261--272 (2020). \doi{10.1038/s41592-019-0686-2}
-
-\bibitem{wang2025soap}
-Wang, S., Bhartari, A., Li, B., Perdikaris, P.: Gradient alignment in
-  physics-informed neural networks: A second-order optimization perspective.
-  In: Advances in Neural Information Processing Systems 38 (NeurIPS 2025). pp.
-  186682--186732 (2025). \doi{10.52202/085713-5615}
+\bibitem{wang2021gradient}
+Wang, S., Teng, Y., Perdikaris, P.: Understanding and mitigating gradient flow
+  pathologies in physics-informed neural networks. SIAM Journal on Scientific
+  Computing  \textbf{43}(5),  A3055--A3081 (2021). \doi{10.1137/20M1318043}
 
 \bibitem{wang2021deeponet}
 Wang, S., Wang, H., Perdikaris, P.: Learning the solution operator of
@@ -262,17 +137,21 @@ Wang, S., Wang, H., Perdikaris, P.: Learning the solution operator of
   Science Advances  \textbf{7}(40),  eabi8605 (2021).
   \doi{10.1126/sciadv.abi8605}
 
-\bibitem{wang2026pfem}
-Wang, Y., Hao, Z., Eshaghi, M.S., Anitescu, C., Zhuang, X., Rabczuk, T., Liu,
-  Y.: Pretrain finite element method: A pretraining and warm-start framework
-  for {PDEs} via physics-informed neural operators. Journal of the Mechanics
-  and Physics of Solids  \textbf{214},  106682 (2026).
-  \doi{10.1016/j.jmps.2026.106682}
+\bibitem{wang2022ntk}
+Wang, S., Yu, X., Perdikaris, P.: When and why {PINNs} fail to train: A neural
+  tangent kernel perspective. Journal of Computational Physics  \textbf{449},
+  110768 (2022). \doi{10.1016/j.jcp.2021.110768}
 
 \bibitem{winkler2026}
 Winkler, G., Stoll, M.: No free lunch in flow surrogates under time-varying
   boundary conditions: A two-regime study. Journal of Computational Science
   \textbf{102},  103075 (2027). \doi{10.1016/j.jocs.2026.103075}
+
+\bibitem{wu2023}
+Wu, C., Zhu, M., Tan, Q., Kartha, Y., Lu, L.: A comprehensive study of
+  non-adaptive and residual-based adaptive sampling for physics-informed neural
+  networks. Computer Methods in Applied Mechanics and Engineering
+  \textbf{403},  115671 (2023). \doi{10.1016/j.cma.2022.115671}
 
 \bibitem{xu2025}
 Xu, C., Liu, D., Nassereldine, A., Xiong, J.: {FP64} is all you need:
@@ -280,21 +159,10 @@ Xu, C., Liu, D., Nassereldine, A., Xiong, J.: {FP64} is all you need:
   Neural Information Processing Systems 38 (NeurIPS 2025). pp. 158613--158634
   (2025). \doi{10.52202/085713-4785}
 
-\bibitem{xue2026}
-Xue, Z., Bi, J., Ma, H., Sun, Z., Chen, Z.: A robust physics-constrained neural
-  operator framework for efficient geothermal resource development. Nature
-  Communications  \textbf{17}, ~6929 (2026). \doi{10.1038/s41467-026-73183-0}
-
 \bibitem{yang2024}
 Yang, Z., Adamek, K., Armour, W.: Accurate and convenient energy measurements
   for {GPUs}: A detailed study of {NVIDIA} {GPU}'s built-in power sensor. In:
   SC24: International Conference for High Performance Computing, Networking,
   Storage and Analysis. pp. 1--17 (2024). \doi{10.1109/SC41406.2024.00028}
-
-\bibitem{zhang2024hints}
-Zhang, E., Kahana, A., Kopani{\v{c}}{\'a}kov{\'a}, A., Turkel, E., Ranade, R.,
-  Pathak, J., Karniadakis, G.E.: Blending neural operators and relaxation
-  methods in {PDE} numerical solvers. Nature Machine Intelligence
-  \textbf{6}(11),  1303--1313 (2024). \doi{10.1038/s42256-024-00910-x}
 
 \end{thebibliography}
