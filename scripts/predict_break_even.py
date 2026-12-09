@@ -44,8 +44,10 @@ def main():
     parser.add_argument("--config", type=Path, required=True, help="TOML file with [pinn] and [predict]")
     parser.add_argument("--root", type=Path, required=True, help="repository root; inputs and outputs are under it")
     args = parser.parse_args()
-    threads = tomllib.loads(args.config.read_text(encoding="utf-8"))["predict"]["threads"]
+    first = tomllib.loads(args.config.read_text(encoding="utf-8"))
+    threads = first["predict"]["threads"]
     measure.fix_threads(threads)
+    measure.fix_device(first["pinn"]["device"])
     import torch
 
     measure.fix_threads(threads)

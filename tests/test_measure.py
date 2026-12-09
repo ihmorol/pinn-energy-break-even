@@ -454,5 +454,35 @@ class ThreadsTest(unittest.TestCase):
         )
 
 
+class DeviceTest(unittest.TestCase):
+    def test_fix_device_hides_the_gpus_only_for_the_cpu(self):
+        with mock.patch.dict(os.environ):
+            os.environ.pop("CUDA_VISIBLE_DEVICES", None)
+            measure.fix_device("cuda")
+            self.assertNotIn("CUDA_VISIBLE_DEVICES", os.environ)
+            measure.fix_device("cpu")
+            self.assertEqual(os.environ["CUDA_VISIBLE_DEVICES"], "-1")
+
+    def test_adam_on_the_cpu_never_starts_cuda(self):
+        # On a machine with an NVIDIA GPU, Adam's step starts CUDA unless fix_device hid the GPU (#1); on CI it cannot.
+        code = (
+            "from pinn_energy_break_even import measure\n"
+            "measure.fix_device('cpu')\n"
+            "import torch\n"
+            "w = torch.ones(3, requires_grad=True)\n"
+            "adam = torch.optim.Adam([w])\n"
+            "for _ in range(3):\n"
+            "    adam.zero_grad()\n"
+            "    (w * w).sum().backward()\n"
+            "    adam.step()\n"
+            "print(torch.cuda.is_initialized())\n"
+        )
+        env = {k: v for k, v in os.environ.items() if k != "CUDA_VISIBLE_DEVICES"}
+        env["PYTHONPATH"] = str(ROOT / "src")
+        done = subprocess.run([sys.executable, "-B", "-c", code], env=env, capture_output=True, text=True, timeout=120)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(done.stdout.strip(), "False")
+
+
 if __name__ == "__main__":
     unittest.main()
