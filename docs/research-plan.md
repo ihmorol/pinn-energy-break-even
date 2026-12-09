@@ -116,9 +116,14 @@ W1b, W2, and W3 if kept, with the same protocol; the full device-placement compa
 - [ ] Fixed heat-source layout for W1, component shape (check against the DeepOHeat-v1 data files), source subsets for W1b, scaling constant ΔT_ref, and reference-solution grids.
 - [ ] Single network across the chip layers, or one network per layer joined by interface terms (try both in the pilot and charge both).
 - [ ] Keep or drop W3 before Stage 2; find a source for density and heat capacity before W2.
-- [ ] Training, validation, and held-out parameter sets; output grid; accuracy acceptance rule.
+- [ ] Training, validation, and held-out parameter sets; output grid; accuracy acceptance rule. For W0, decided 2026-12-09 (relayed by a project member): a target passes only if every one of the 20 held-out parameter sets meets it (worst case), for both methods; the classical sweep picks its grid by the same rule on the validation set.
 - [ ] Classical solver candidates and the error-matching sweep (grid sizes and tolerances).
-- [ ] PINN architecture range, tuning budget, training budget, number of seeds (three or more), stopping and retry rules.
+- [ ] PINN architecture range, tuning budget, training budget, number of seeds (three or more), stopping and retry rules. For W0, decided 2026-12-09 (relayed by a project member), before any W0 training run:
+  - Stop rule: a fixed budget, as `configs/w0-train.toml` sets it (Adam steps, then an L-BFGS iteration cap, with a time cap); the best L-BFGS state by validation error is kept.
+  - Seeds and retries: seeds 0, 1 and 2 of one recipe per target, and no further attempts. The gate judges the seed with the lowest validation error; if it fails, that failure is the W0 result for that target.
+  - Recipe rule: the pilot checks run one setting at a time against `configs/w0-train.toml` on seed 0 (Adam only, width 64, 4000 points per Adam step, 8000 L-BFGS points). Per target, the recipe is the one with the lowest training energy over the boundary (CPU package plus GPU board) among those whose validation error meets the target; if none meets it, the one with the lowest validation error, and the gate decides. The held-out set is not used to choose.
+  - The check of the insulated sides by loss or input transform waits for W1: the W0 network has no x or y input, so the option changes nothing there.
+  - W1's rules are set in #3.
 - [ ] Query workload, batching, warm-up, repetitions, timing synchronization, idle-power treatment, and uncertainty method.
 - [ ] Pilot predictor recipe and the agreement criterion, written down before the full trials.
 - [ ] Run-record and ledger formats.
