@@ -6,6 +6,7 @@ NumPy, SciPy and torch are not imported here, so scripts can call fix_threads be
 import contextlib
 import csv
 import datetime
+import fnmatch
 import hashlib
 import json
 import math
@@ -28,6 +29,8 @@ TEMPLATE = Path("experiments", "run-template.json")
 LEDGER = Path("experiments", "study-energy.csv")
 RECORDS = Path("experiments", "records")
 OUTPUTS = Path("outputs")
+# Windows "Energy Meter" counter instances for each powercap zone name, so configs name zones the same on both systems.
+ENERGY_METER = {"package-0": "RAPL_Package0_PKG", "core": "RAPL_Package0_Core*_CORE"}
 
 
 def fix_threads(n):
@@ -58,10 +61,61 @@ def _read_int(name, path):
 
 
 def _read_uj(name, zone):
-    value = _read_int(name, zone["energy_uj"])
-    if not 0 <= value <= zone["range_uj"]:
+    value = _read_int(name, zone["energy_uj"]) if "energy_uj" in zone else zone["read"]()
+    if value < 0 or (zone["range_uj"] is not None and value > zone["range_uj"]):
         raise ValueError(f"counter {name}: {value} uJ is outside 0 to {zone['range_uj']}")
     return value
+
+
+def _energy_meter_zone(name, instance):
+    """A zone read from the Windows Energy Meter counters matching instance, summed, in uJ.
+
+    The counters hold the Energy Metering Interface totals: 64-bit picowatt-hours from an arbitrary zero, with no
+    documented wrap, so the zone has no range and a backwards step is an error.
+    """
+    import ctypes
+    from ctypes import wintypes
+
+    class RawCounter(ctypes.Structure):
+        _fields_ = [("CStatus", wintypes.DWORD), ("TimeStamp", wintypes.FILETIME), ("FirstValue", ctypes.c_longlong),
+                    ("SecondValue", ctypes.c_longlong), ("MultiCount", wintypes.DWORD)]
+
+    def check(status, call):
+        if status:
+            raise RuntimeError(f"counter {name}: {call} failed with PDH status {status & 0xFFFFFFFF:#010x}")
+
+    pdh = ctypes.WinDLL("pdh")
+    # Expand every instance and match the pattern here: PDH returns a path without a wildcard unchanged, even when
+    # no such instance exists.
+    size = wintypes.DWORD(0)
+    pdh.PdhExpandWildCardPathW(None, "\\Energy Meter(*)\\Energy", None, ctypes.byref(size), 0)
+    found = ctypes.create_unicode_buffer(max(size.value, 1))
+    status = pdh.PdhExpandWildCardPathW(None, "\\Energy Meter(*)\\Energy", found, ctypes.byref(size), 0)
+    listed = [p for p in found[: size.value].split("\0") if p] if status == 0 else []
+    paths = [p for p in listed if fnmatch.fnmatchcase(p.rsplit("(", 1)[1].split(")", 1)[0], instance)]
+    if not paths:
+        raise ValueError(f"Energy Meter counter {instance} for zone {name} not found")
+    query = wintypes.HANDLE()
+    check(pdh.PdhOpenQueryW(None, None, ctypes.byref(query)), "PdhOpenQueryW")
+    handles = []
+    for counter_path in paths:
+        handles.append(wintypes.HANDLE())
+        check(pdh.PdhAddEnglishCounterW(query, counter_path, None, ctypes.byref(handles[-1])), "PdhAddEnglishCounterW")
+
+    def read():
+        check(pdh.PdhCollectQueryData(query), "PdhCollectQueryData")
+        total_pwh = 0
+        for handle in handles:
+            raw = RawCounter()
+            check(pdh.PdhGetRawCounterValue(handle, None, ctypes.byref(raw)), "PdhGetRawCounterValue")
+            # 0 and 1 are PDH_CSTATUS_VALID_DATA and PDH_CSTATUS_NEW_DATA.
+            if raw.CStatus not in (0, 1):
+                raise RuntimeError(f"counter {name}: PDH counter status {raw.CStatus:#010x}")
+            total_pwh += raw.FirstValue
+        # 1 pWh = 3.6e-9 J = 3.6e-3 uJ.
+        return total_pwh * 36 // 10_000
+
+    return {"read": read, "range_uj": None}
 
 
 def _open_gpu(index):
@@ -82,21 +136,33 @@ def _sync_gpu():
 
 
 def counters(cfg):
-    """Find the powercap zones named in cfg["measure"] and the GPU, check that each reads, and return them."""
+    """Find the zones named in cfg["measure"] and the GPU, check that each reads, and return them.
+
+    counter_source "powercap" (the default) finds zones by name under powercap_root on Linux; "windows-energy-meter"
+    reads the same zone names from the Windows Energy Meter counters (ENERGY_METER).
+    """
     m = cfg["measure"]
     if not (math.isfinite(m["poll_s"]) and m["poll_s"] > 0):
         raise ValueError(f"poll_s must be positive and finite, got {m['poll_s']}")
     kind = cfg["run"]["kind"]
     if not m["zones"] and not m["gpu"] and kind not in m["no_energy_claim_kinds"]:
         raise ValueError(f"run kind {kind} makes energy claims, so its boundary cannot be empty")
+    source = m.get("counter_source", "powercap")
+    if source not in ("powercap", "windows-energy-meter"):
+        raise ValueError(f"unknown counter_source {source}")
     zones = {}
     for name in m["zones"]:
-        names = Path(m["powercap_root"]).glob("*/name")
-        found = [p.parent for p in names if p.read_text(encoding="ascii").strip() == name]
-        if len(found) != 1:
-            raise ValueError(f"powercap zone {name} found {len(found)} times under {m['powercap_root']}")
-        zone = found[0]
-        zones[name] = {"energy_uj": zone / "energy_uj", "range_uj": _read_int(name, zone / "max_energy_range_uj")}
+        if source == "windows-energy-meter":
+            if name not in ENERGY_METER:
+                raise ValueError(f"zone {name} has no Energy Meter counter; known zones: {sorted(ENERGY_METER)}")
+            zones[name] = _energy_meter_zone(name, ENERGY_METER[name])
+        else:
+            names = Path(m["powercap_root"]).glob("*/name")
+            found = [p.parent for p in names if p.read_text(encoding="ascii").strip() == name]
+            if len(found) != 1:
+                raise ValueError(f"powercap zone {name} found {len(found)} times under {m['powercap_root']}")
+            zone = found[0]
+            zones[name] = {"energy_uj": zone / "energy_uj", "range_uj": _read_int(name, zone / "max_energy_range_uj")}
         _read_uj(name, zones[name])
     gpu = None
     if m["gpu"]:
@@ -116,7 +182,7 @@ def counters(cfg):
                 nvml.nvmlShutdown()
         except Exception as error:
             raise RuntimeError(f"counter {name}: {error}") from error
-    return {"zones": zones, "gpu": gpu, "poll_s": m["poll_s"]}
+    return {"zones": zones, "gpu": gpu, "poll_s": m["poll_s"], "source": source}
 
 
 class Meter:
@@ -171,6 +237,8 @@ class Meter:
             for name, zone in self.c["zones"].items():
                 value = _read_uj(name, zone)
                 last = self._last_uj[name]
+                if value < last and zone["range_uj"] is None:
+                    raise ValueError(f"counter {name} went back by {last - value} uJ")
                 self._total_uj[name] += value - last if value >= last else zone["range_uj"] - last + value
                 self._last_uj[name] = value
             energy_j = {name: uj / 1e6 for name, uj in self._total_uj.items()}
@@ -320,6 +388,8 @@ def recorded_run(config_path, tag, root):
         c = counters(cfg)
         record["measurement"]["boundary"] = [*c["zones"], *([c["gpu"]["name"]] if c["gpu"] else [])]
         record["measurement"]["sampling_interval_s"] = c["poll_s"]
+        tools = ([c["source"]] if c["zones"] else []) + (["nvml"] if c["gpu"] else [])
+        record["environment"]["measurement_tool"] = ", ".join(tools) or None
         if c["gpu"]:
             record["environment"].update(
                 gpu=c["gpu"]["model"], gpu_driver=c["gpu"]["driver"], gpu_power_limit_w=c["gpu"]["power_limit_w"]
