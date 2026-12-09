@@ -125,6 +125,36 @@ class GateTest(unittest.TestCase):
                 for key, value in problems.record_hashes(cfg).items():
                     self.assertEqual(record[key], value)
 
+    def test_an_lu_setting_needs_no_rtol_or_maxiter(self):
+        root = new_root(self)
+        cfg = read(GATE_CONFIG)
+        lu = {k: v for k, v in cfg["classical"].items() if k not in ("rtol", "maxiter")} | {"method": "lu"}
+        problem = problems.load_problem(cfg)
+        G = problems.output_grid(cfg, problem)
+        grid = classical.make_grid(problem, lu["n_cells"])
+        parts = classical.assemble_parts(problem, grid)
+        heldout = problems.parameter_sets(cfg)["heldout"]
+        rise = np.array([
+            classical.on_grid(classical.solve(classical.system(parts, h), parts["b"], "lu", None, None, None)[0], grid, G)
+            for h in heldout
+        ])
+        error = cfg["gate"]["target"] / 2
+        write_references(root / "references.npz", cfg, rise / (1 + error))
+        extra = config_text(GATE_CONFIG, gate={"references": "references.npz"})
+        # Replace the [classical] table, so rtol and maxiter are absent rather than set.
+        head, rest = extra.split("\n[classical]\n")
+        table = "\n".join(f"{key} = {json.dumps(value)}" for key, value in lu.items())
+        extra = head + "\n[classical]\n" + table + "\n" + rest[rest.index("\n["):]
+        config = write_config(root, root / "powercap", kind="gate", extra=extra)
+        done = run_script("gate.py", "--config", config, "--root", root)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        [record] = records(root)
+        result = json.loads((root / record["accuracy"]["errors_path"]).read_text(encoding="utf-8"))
+        np.testing.assert_allclose(result["errors"], error, rtol=1e-9)
+        self.assertEqual(result["setting"], lu)
+        self.assertEqual((record["solver"]["method"], record["solver"]["rtol"]), ("lu", None))
+        self.assertEqual(result["label"], "passed")
+
     def test_pinn_record_holds_the_judged_model(self):
         root = new_root(self)
         cfg = read(GATE_CONFIG)
