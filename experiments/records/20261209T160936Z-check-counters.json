@@ -1,0 +1,168 @@
+{
+  "schema_version": 2,
+  "is_template": false,
+  "run_id": "20261209T160936Z-check-counters",
+  "status": "completed",
+  "task_url": null,
+  "purpose": null,
+  "operator": null,
+  "started_at_utc": "2026-12-09T16:09:36Z",
+  "ended_at_utc": "2026-12-09T16:10:39Z",
+  "git_commit": "b14e2c6fa775985dee74cc9d370ea9d78d565ea2",
+  "working_tree_dirty": false,
+  "uncommitted_changes_path": null,
+  "config_path": "configs/pilot-counters.toml",
+  "config_sha256": "7d6c2eee04633622338182757f9585ffe16f745a03d28e0ee8c50f4b2aaa663b",
+  "workload_id": null,
+  "run_kind": "counter_check",
+  "device_placement": null,
+  "protocol": {
+    "path": "docs/research-plan.md",
+    "commit": "294ebe23d2fcbbb759dcf6f033477d36158a7a13",
+    "stage": null,
+    "approval_reference": null,
+    "compute_budget": null,
+    "retry_policy": null
+  },
+  "environment": {
+    "hardware_id": null,
+    "cpu": null,
+    "gpu": "NVIDIA GeForce RTX 3070",
+    "memory": null,
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.13.7",
+    "pytorch": "2.15.0+cu134",
+    "scipy": "1.18.1",
+    "numpy": "2.5.3",
+    "pyamg": "5.4.1",
+    "nvidia_ml_py": "13.615.71",
+    "gpu_driver": "616.56",
+    "gpu_power_limit_w": 100.001,
+    "measurement_tool": "windows-energy-meter, nvml",
+    "measurement_tool_version": null,
+    "device": null,
+    "thread_count": null,
+    "threads": {
+      "OMP_NUM_THREADS": null,
+      "OPENBLAS_NUM_THREADS": null,
+      "MKL_NUM_THREADS": null,
+      "torch": null
+    }
+  },
+  "method": null,
+  "training_seed": null,
+  "query_seed": null,
+  "repetition": null,
+  "parameter_set_path": null,
+  "parameter_set_sha256": null,
+  "output_grid_path": null,
+  "output_grid_sha256": null,
+  "problem_sha256": null,
+  "classical_reuse": null,
+  "model_path": null,
+  "model_sha256": null,
+  "query_batch_size": null,
+  "warmup_policy": null,
+  "gpu_synchronization": null,
+  "accuracy": {
+    "target_relative_l2": null,
+    "acceptance_rule": null,
+    "reference_path": null,
+    "reference_error_allowance": null,
+    "errors_path": null,
+    "passes": null
+  },
+  "measurement": {
+    "boundary": [
+      "package-0",
+      "core",
+      "gpu-0"
+    ],
+    "counters": [
+      {
+        "name": "package-0",
+        "source_kind": "counter",
+        "resolution_j": 0.028289000000000897,
+        "update_interval_s": 0.00291970802919708,
+        "idle_power_w": 29.12865726927292,
+        "noise_floor_w": 0.07319752385424526,
+        "range_j": null,
+        "wrap_period_at_idle_s": null
+      },
+      {
+        "name": "core",
+        "source_kind": "counter",
+        "resolution_j": 0.0020400000000000418,
+        "update_interval_s": 0.00291970802919708,
+        "idle_power_w": 1.1539307223388549,
+        "noise_floor_w": 0.03974703905467814,
+        "range_j": null,
+        "wrap_period_at_idle_s": null
+      },
+      {
+        "name": "gpu-0",
+        "source_kind": "counter",
+        "resolution_j": 0.052999999999999936,
+        "update_interval_s": 0.1,
+        "idle_power_w": 14.113388430563225,
+        "noise_floor_w": 0.0774254336671596,
+        "range_j": null,
+        "wrap_period_at_idle_s": null
+      }
+    ],
+    "sampling_interval_s": 1.0,
+    "background_energy_policy": null,
+    "setup": {
+      "energy_j": null,
+      "elapsed_s": null,
+      "source_kind": null,
+      "notes": null
+    },
+    "training": {
+      "energy_j": null,
+      "elapsed_s": null,
+      "source_kind": null,
+      "notes": null
+    },
+    "query_block": {
+      "query_count": null,
+      "energy_j": null,
+      "elapsed_s": null,
+      "source_kind": null,
+      "notes": null
+    },
+    "query_blocks": [],
+    "run": {
+      "energy_j": {
+        "package-0": 1812.129584,
+        "core": 73.87977,
+        "gpu-0": 850.172
+      },
+      "elapsed_s": 62.12512109999079,
+      "source_kind": "counter",
+      "notes": null
+    },
+    "overlap_notes": null
+  },
+  "phases": {},
+  "training": {
+    "stop_reason": null,
+    "phase_times_s": {},
+    "history_path": null
+  },
+  "solver": {
+    "method": null,
+    "rtol": null,
+    "iteration_counts": []
+  },
+  "deployment_cost_policy": null,
+  "study_energy_entry_ids": [
+    "20261209T160936Z-check-counters-1",
+    "20261209T160936Z-check-counters-2",
+    "20261209T160936Z-check-counters-3"
+  ],
+  "raw_artifacts": [],
+  "failure_or_stop_reason": null,
+  "warnings": [],
+  "notes": null
+}
