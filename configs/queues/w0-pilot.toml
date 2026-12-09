@@ -85,3 +85,20 @@ seed = 1
 script = "train_pinn"
 config = "configs/w0-train-bc1000-points4000-width64.toml"
 seed = 2
+
+# The gate of both methods at both targets (docs/research-plan.md Sec. 8).
+[[step]]
+script = "gate"
+config = "configs/w0-gate-classical-1e-2.toml"
+
+[[step]]
+script = "gate"
+config = "configs/w0-gate-classical-1e-3.toml"
+
+[[step]]
+script = "gate"
+config = "configs/w0-gate-pinn-1e-2.toml"
+
+[[step]]
+script = "gate"
+config = "configs/w0-gate-pinn-1e-3.toml"
