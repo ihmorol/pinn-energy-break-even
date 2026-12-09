@@ -57,13 +57,14 @@ def records(root):
 
 
 def done_record(step, root):
-    """The first completed record of this step's config path, config hash and seed, or None."""
+    """The first completed record of this step's config path, config hash and seed, a clean one before a dirty one."""
     sha256 = hashlib.sha256((root / step["config"]).read_bytes()).hexdigest()
-    for record in records(root):
-        if (record["status"], record["config_path"], record["config_sha256"]) == ("completed", step["config"], sha256):
-            if step["seed"] is None or record["training_seed"] == step["seed"]:
-                return record
-    return None
+    matches = [
+        r for r in records(root)
+        if (r["status"], r["config_path"], r["config_sha256"]) == ("completed", step["config"], sha256)
+        and (step["seed"] is None or r["training_seed"] == step["seed"])
+    ]
+    return min(matches, key=lambda r: r["working_tree_dirty"], default=None)
 
 
 def uncommitted(root):
@@ -119,7 +120,8 @@ def main():
         label += f" seed {step['seed']}" if step["seed"] is not None else ""
         record = done_record(step, root)
         if record:
-            print(f"{label}: done in {record['run_id']} (commit {record['git_commit'][:7]})", flush=True)
+            dirty = ", working tree was dirty" if record["working_tree_dirty"] else ""
+            print(f"{label}: done in {record['run_id']} (commit {record['git_commit'][:7]}{dirty})", flush=True)
             continue
         if args.dry_run:
             print(f"{label}: to run")
