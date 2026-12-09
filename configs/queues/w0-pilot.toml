@@ -2,7 +2,7 @@
 # python scripts/run_queue.py --queue configs/queues/w0-pilot.toml --root .
 # The classical error-matching sweep, then the pilot checks of docs/training-pipeline.md Sec. 7 on training seed 0:
 # configs/w0-train.toml and the four configs that each change one of its settings, then two longer budgets added
-# after those five missed 1e-2. The recipe rule in docs/research-plan.md Sec. 8 then picks the recipe whose seeds 1
+# after those five missed 1e-2, then three weightings of the top and bottom terms. The recipe rule in docs/research-plan.md Sec. 8 then picks the recipe whose seeds 1
 # and 2 follow, and the gate and trial steps.
 
 [[step]]
@@ -42,4 +42,19 @@ seed = 0
 [[step]]
 script = "train_pinn"
 config = "configs/w0-train-adam30k-lbfgs10k.toml"
+seed = 0
+
+[[step]]
+script = "train_pinn"
+config = "configs/w0-train-bc100.toml"
+seed = 0
+
+[[step]]
+script = "train_pinn"
+config = "configs/w0-train-bc1000.toml"
+seed = 0
+
+[[step]]
+script = "train_pinn"
+config = "configs/w0-train-bc10000.toml"
 seed = 0
