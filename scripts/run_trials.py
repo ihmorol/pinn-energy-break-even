@@ -119,7 +119,8 @@ def main():
                     return None
                 x0 = rise.cpu().numpy()
             A = classical.system(parts, h)
-            x, iters = classical.solve(A, parts["b"], c["method"], setup, c["rtol"], c["maxiter"], x0)
+            # LU uses neither rtol nor maxiter, so an LU setting may leave both out.
+            x, iters = classical.solve(A, parts["b"], c["method"], setup, c.get("rtol"), c.get("maxiter"), x0)
             classical.on_grid(x, grid, G)
             return iters
 
@@ -182,7 +183,7 @@ def main():
         )
         if method != "pinn":
             record["solver"].update(
-                method=c["method"], rtol=c["rtol"], iteration_counts=[i for b in blocks for i in b["iterations"]]
+                method=c["method"], rtol=c.get("rtol"), iteration_counts=[i for b in blocks for i in b["iterations"]]
             )
         if method != "classical":
             record.update(model_path=cfg["model"]["path"], model_sha256=cfg["model"]["sha256"])
