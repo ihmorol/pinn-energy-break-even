@@ -8,7 +8,8 @@ kind = "gate"
 
 [measure]
 # The gate makes no energy claim; its energy is study electricity, so the CPU counters still meter it.
-powercap_root = "/sys/class/powercap"
+# The pilot machine runs Windows 11, so the CPU zones come from the Windows Energy Meter counters (issue #1).
+counter_source = "windows-energy-meter"
 zones = ["package-0", "core"]
 gpu = false
 poll_s = 1.0

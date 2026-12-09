@@ -1,0 +1,76 @@
+# Cost per training step of the W0 PINN (issue #33; docs/training-pipeline.md Sec. 7, check 1), run by
+# scripts/train_pinn.py --seed <n>. The step cost is the record's phases.adam window over adam_steps.
+# This file holds the float64 run on the GPU; w0-stepcost.toml holds the float64 run on the
+# CPU and names the other variants (issue #1). Only [pinn] dtype and device differ.
+# [pinn] and the point counts match configs/w0-train.toml, so a step costs what it costs in training.
+# [train] references_path is left out until make_reference.py has written the W0 references, so the script stops
+# on a missing key. [problem], [params] and [grid_out] are copied unchanged from configs/w0-problem.toml.
+
+[run]
+kind = "training"
+
+[measure]
+# The boundary of decision 4 in docs/implementation-plan.md Sec. 7: CPU package plus GPU board.
+# The pilot machine runs Windows 11, so the CPU zones come from the Windows Energy Meter counters (issue #1).
+counter_source = "windows-energy-meter"
+zones = ["package-0", "core"]
+gpu = true
+gpu_index = 0
+poll_s = 1.0
+
+[pinn]
+k_ref_w_per_mk = 0.1
+width = 32
+depth = 3
+activation = "Tanh"
+interface = "single"
+sides = "loss"
+dtype = "float64"
+device = "cuda"
+
+[train]
+threads = 8
+target_relative_l2 = 1.0e-2
+# A short run: enough Adam steps to span many counter updates, and a few L-BFGS iterations.
+adam_steps = 200
+lr = 1.0e-3
+lr_decay_rate = 0.9
+lr_decay_steps = 1000
+clip_norm = 10.0
+points = { interior = 2000, top = 200, bottom = 200 }
+lbfgs_points = { interior = 4000, top = 400, bottom = 400 }
+lbfgs_max_iter = 20
+lbfgs_max_eval = 25
+lbfgs_history = 50
+# Above the float32 epsilon as well, so the float32 run does not stop on rounding noise (docs/training-pipeline.md, C2).
+tolerance_grad = 1.0e-6
+tolerance_change = 1.0e-6
+weights = { pde = 1.0, top = 1.0, bottom = 1.0 }
+val_every = 100
+budget_s = 600.0
+
+[problem]
+workload = "W0"
+size_m = [1.0e-3, 1.0e-3, 0.55e-3]
+layer_z_m = [0.0, 0.55e-3]
+k_w_per_mk = [0.1]
+t_amb_k = 298.15
+# Not published: the W0 pilot (#2) fixes it. 1 K keeps theta equal to the rise in K.
+dt_ref_k = 1.0
+# Rows x0, x1, y0, y1, z0, z1 in m, then q in W/m³: 0.000625 W over 1 mm x 1 mm x 0.05 mm.
+sources = [[0.0, 1.0e-3, 0.0, 1.0e-3, 0.25e-3, 0.30e-3, 1.25e7]]
+
+[params]
+h_min = 333.33
+h_max = 1000.0
+# Not published: W0 pilot settings that #2 may change. n_heldout counts the four box corners,
+# so both sets draw a power of 2 of Sobol points.
+n_val = 8
+n_heldout = 20
+seed_val = 1
+seed_heldout = 2
+
+[grid_out]
+# W0 does not change in x or y, so those axes use the mid-plane. z every 0.01 mm puts
+# grid points on the heat-layer edges.
+n_xyz = [1, 1, 56]
