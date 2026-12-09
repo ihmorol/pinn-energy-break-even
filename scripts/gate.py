@@ -19,13 +19,15 @@ def main():
     parser.add_argument("--config", type=Path, required=True, help="TOML file with [gate] and the method setting")
     parser.add_argument("--root", type=Path, required=True, help="repository root; outputs and records go under it")
     args = parser.parse_args()
-    gate = tomllib.loads(args.config.read_text(encoding="utf-8"))["gate"]
+    first = tomllib.loads(args.config.read_text(encoding="utf-8"))
+    gate = first["gate"]
     measure.fix_threads(gate["threads"])
     import numpy as np
 
     from pinn_energy_break_even import classical, evaluate, problems
 
     if gate["method"] == "pinn":
+        measure.fix_device(first["pinn"]["device"])
         import torch
 
         measure.fix_threads(gate["threads"])

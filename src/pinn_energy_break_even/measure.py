@@ -46,6 +46,18 @@ def fix_threads(n):
         torch.set_num_threads(n)
 
 
+def fix_device(device):
+    """For a CPU placement, hide the GPUs from CUDA so torch never starts one. Call it before importing torch.
+
+    torch.optim.Adam.step checks the accelerator stream, which starts CUDA whenever a GPU is visible, even when every
+    tensor is on the CPU; the idle GPU then moves to a higher power state inside a CPU window. An empty value did not
+    hide the GPU on the Windows pilot machine, so the index is -1. NVML reads the GPU without CUDA, so the GPU stays
+    in the measurement boundary.
+    """
+    if device == "cpu":
+        os.environ["CUDA_VISIBLE_DEVICES"] = "-1"
+
+
 def _threads():
     torch = sys.modules.get("torch")
     threads = {name: int(os.environ[name]) if name in os.environ else None for name in THREAD_VARS}
