@@ -25,10 +25,14 @@ RANGE_UJ = 262143328850
 
 
 def make_root(folder):
-    """Copy the run template and the ledger into a temporary repository root."""
-    for name in ("run-template.json", "study-energy.csv"):
-        (folder / "experiments").mkdir(exist_ok=True)
-        shutil.copyfile(ROOT / "experiments" / name, folder / "experiments" / name)
+    """Copy the run template and the ledger header into a temporary repository root.
+
+    Only the header is copied: the repository ledger holds the rows of real runs, which the tests must not count.
+    """
+    (folder / "experiments").mkdir(exist_ok=True)
+    shutil.copyfile(ROOT / "experiments" / "run-template.json", folder / "experiments" / "run-template.json")
+    header = (ROOT / "experiments" / "study-energy.csv").read_text(encoding="utf-8").splitlines()[0]
+    (folder / "experiments" / "study-energy.csv").write_text(header + "\n", encoding="utf-8", newline="")
     return folder
 
 
@@ -191,6 +195,80 @@ class MeterTest(Case):
         self.assertEqual(power, {"package-0": 0.0, "core": 0.0})
 
 
+class EnergyMeterTest(Case):
+    """The Windows Energy Meter source, with the PDH reads replaced by a list of values in uJ."""
+
+    def fake_zones(self, values):
+        readings = {name: iter(v) for name, v in values.items()}
+        made = []
+
+        def zone(name, instance):
+            made.append((name, instance))
+            return {"read": lambda: next(readings[name]), "range_uj": None}
+
+        return zone, made
+
+    def windows_cfg(self, **kwargs):
+        cfg = self.cfg(**kwargs)
+        cfg["measure"]["counter_source"] = "windows-energy-meter"
+        return cfg
+
+    def test_zone_names_map_to_energy_meter_instances_and_energy_is_the_difference(self):
+        zone, made = self.fake_zones({"package-0": [100, 100, 3100], "core": [50, 50, 1050]})
+        with mock.patch.object(measure, "_energy_meter_zone", zone):
+            c = measure.counters(self.windows_cfg())
+            with measure.Meter(c) as m:
+                pass
+        self.assertEqual(made, [("package-0", "RAPL_Package0_PKG"), ("core", "RAPL_Package0_Core*_CORE")])
+        self.assertEqual(m.energy_j, {"package-0": 3000 / 1e6, "core": 1000 / 1e6})
+        self.assertEqual(m.source_kind, "counter")
+
+    def test_backwards_step_raises_instead_of_counting_a_wrap(self):
+        zone, _ = self.fake_zones({"package-0": [100, 5000, 4000]})
+        with mock.patch.object(measure, "_energy_meter_zone", zone):
+            c = measure.counters(self.windows_cfg(zones=["package-0"]))
+            with self.assertRaisesRegex(ValueError, "counter package-0 went back by 1000 uJ"):
+                with measure.Meter(c):
+                    pass
+
+    def test_unknown_zone_and_unknown_source_raise(self):
+        with self.assertRaisesRegex(ValueError, "zone dram has no Energy Meter counter"):
+            measure.counters(self.windows_cfg(zones=["dram"]))
+        cfg = self.cfg()
+        cfg["measure"]["counter_source"] = "wall-meter"
+        with self.assertRaisesRegex(ValueError, "unknown counter_source wall-meter"):
+            measure.counters(cfg)
+
+    def test_record_names_the_measurement_tool(self):
+        with measure.recorded_run(self.config, "powercap", self.root):
+            pass
+        config = write_config(self.root, self.powercap, extra='counter_source = "windows-energy-meter"\n')
+        zone, _ = self.fake_zones({"package-0": [0, 0, 10], "core": [0, 0, 5]})
+        with mock.patch.object(measure, "_energy_meter_zone", zone):
+            with measure.recorded_run(config, "windows", self.root):
+                pass
+        config = write_config(self.root, self.powercap, kind="verification", zones=())
+        with measure.recorded_run(config, "empty", self.root):
+            pass
+        tools = {r["run_id"].split("-", 1)[1]: r["environment"]["measurement_tool"] for r in records(self.root)}
+        self.assertEqual(tools, {"powercap": "powercap", "windows": "windows-energy-meter", "empty": None})
+
+    @unittest.skipUnless(sys.platform == "win32", "PDH is a Windows API")
+    def test_missing_energy_meter_instance_raises_and_names_the_zone(self):
+        with self.assertRaisesRegex(ValueError, "for zone package-0 not found"):
+            measure._energy_meter_zone("package-0", "NO_SUCH_INSTANCE_FOR_TEST")
+
+    @unittest.skipUnless(sys.platform == "win32", "PDH is a Windows API")
+    def test_real_package_counter_rises(self):
+        try:
+            zone = measure._energy_meter_zone("package-0", measure.ENERGY_METER["package-0"])
+        except ValueError:
+            self.skipTest("this machine has no Energy Meter RAPL counters")
+        first = measure._read_uj("package-0", zone)
+        time.sleep(0.2)
+        self.assertGreater(measure._read_uj("package-0", zone), first)
+
+
 class RunTest(Case):
     def test_start_run_refuses_existing_folder(self):
         now = datetime.datetime(2026, 12, 1, 12, 0, 0, tzinfo=datetime.timezone.utc)
@@ -255,6 +333,18 @@ class RunTest(Case):
         self.assertEqual(sorted((ROOT / "experiments").glob("records/*")), repo_records)
         self.assertTrue(run_dir.is_relative_to(self.root))
         self.assertEqual(len(records(self.root)), 1)
+
+    def test_temporary_root_gets_the_ledger_header_without_real_rows(self):
+        source = make_root(Path(self.enterContext(tempfile.TemporaryDirectory())))
+        source_ledger = source / "experiments" / "study-energy.csv"
+        with source_ledger.open("a", encoding="utf-8", newline="") as file:
+            file.write("real-1,real" + "," * 9 + "\n")
+        with mock.patch.object(sys.modules[__name__], "ROOT", source):
+            root = make_root(Path(self.enterContext(tempfile.TemporaryDirectory())))
+        self.assertEqual(len(ledger(source)), 1)
+        self.assertEqual(ledger(root), [])
+        header = source_ledger.read_bytes().split(b"\n")[0] + b"\n"
+        self.assertEqual((root / "experiments" / "study-energy.csv").read_bytes(), header)
 
     def test_ledger_rows_have_unique_ids_and_header_is_unchanged(self):
         header = (ROOT / "experiments" / "study-energy.csv").read_text(encoding="utf-8").splitlines()[0]
