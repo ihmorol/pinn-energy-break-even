@@ -1,5 +1,7 @@
 """Tests for scripts/run_queue.py, run as a subprocess on verification steps in a temporary Git repository root."""
 
+import hashlib
+import json
 import os
 import shutil
 import subprocess
@@ -110,6 +112,28 @@ class RunQueueTest(unittest.TestCase):
         self.assertEqual(records(self.root), [])
         self.queue.write_text('[[step]]\nscript = "train_pinn"\nconfig = "configs/w0-verify.toml"\n', encoding="utf-8")
         self.assertIn("train_pinn needs an integer seed", self.call().stderr)
+
+    def test_since_counts_only_records_made_on_or_after_that_commit(self):
+        # Records name commits of the code repository, so the test uses its HEAD (present even in a shallow clone).
+        head = git(ROOT, "rev-parse", "HEAD")
+        config = self.root / "configs" / "w0-verify.toml"
+        record = {
+            "run_id": "20260101T000000Z-verify-classical", "status": "completed",
+            "config_path": "configs/w0-verify.toml", "config_sha256": hashlib.sha256(config.read_bytes()).hexdigest(),
+            "training_seed": None,
+            "working_tree_dirty": False,
+        }
+        path = self.root / "experiments" / "records" / f"{record['run_id']}.json"
+        path.parent.mkdir()
+        step = STEP.format("configs/w0-verify.toml")
+        for commit, expected in (("0" * 40, ": to run"), (head, ": done in 20260101T000000Z-verify-classical")):
+            path.write_text(json.dumps({**record, "git_commit": commit}), encoding="utf-8")
+            self.queue.write_text(step + f'since = "{head}"\n', encoding="utf-8")
+            done = self.call("--dry-run")
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertIn(f"since {head[:7]}{expected}", done.stdout)
+        self.queue.write_text(step + 'since = "no-such-commit"\n', encoding="utf-8")
+        self.assertIn("since 'no-such-commit' is not a commit", self.call("--dry-run").stderr)
 
     def test_dry_run_lists_steps_and_runs_without_a_record(self):
         (self.root / "outputs" / "20260101T000000Z-train-pinn-seed-0").mkdir(parents=True)
