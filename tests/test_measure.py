@@ -25,10 +25,14 @@ RANGE_UJ = 262143328850
 
 
 def make_root(folder):
-    """Copy the run template and the ledger into a temporary repository root."""
-    for name in ("run-template.json", "study-energy.csv"):
-        (folder / "experiments").mkdir(exist_ok=True)
-        shutil.copyfile(ROOT / "experiments" / name, folder / "experiments" / name)
+    """Copy the run template and the ledger header into a temporary repository root.
+
+    Only the header is copied: the repository ledger holds the rows of real runs, which the tests must not count.
+    """
+    (folder / "experiments").mkdir(exist_ok=True)
+    shutil.copyfile(ROOT / "experiments" / "run-template.json", folder / "experiments" / "run-template.json")
+    header = (ROOT / "experiments" / "study-energy.csv").read_text(encoding="utf-8").splitlines()[0]
+    (folder / "experiments" / "study-energy.csv").write_text(header + "\n", encoding="utf-8", newline="")
     return folder
 
 
@@ -255,6 +259,18 @@ class RunTest(Case):
         self.assertEqual(sorted((ROOT / "experiments").glob("records/*")), repo_records)
         self.assertTrue(run_dir.is_relative_to(self.root))
         self.assertEqual(len(records(self.root)), 1)
+
+    def test_temporary_root_gets_the_ledger_header_without_real_rows(self):
+        source = make_root(Path(self.enterContext(tempfile.TemporaryDirectory())))
+        source_ledger = source / "experiments" / "study-energy.csv"
+        with source_ledger.open("a", encoding="utf-8", newline="") as file:
+            file.write("real-1,real" + "," * 9 + "\n")
+        with mock.patch.object(sys.modules[__name__], "ROOT", source):
+            root = make_root(Path(self.enterContext(tempfile.TemporaryDirectory())))
+        self.assertEqual(len(ledger(source)), 1)
+        self.assertEqual(ledger(root), [])
+        header = source_ledger.read_bytes().split(b"\n")[0] + b"\n"
+        self.assertEqual((root / "experiments" / "study-energy.csv").read_bytes(), header)
 
     def test_ledger_rows_have_unique_ids_and_header_is_unchanged(self):
         header = (ROOT / "experiments" / "study-energy.csv").read_text(encoding="utf-8").splitlines()[0]
