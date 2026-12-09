@@ -1,0 +1,5 @@
+# Gate V, part 1 (issue #21): the classical verification run, run by
+# python scripts/run_queue.py --queue configs/queues/w0-verify.toml --root .
+[[step]]
+script = "verify_classical"
+config = "configs/w0-verify.toml"

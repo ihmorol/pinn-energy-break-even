@@ -1,0 +1,146 @@
+"""Run the steps of a queue file in order, skip each step that already has a completed record, and commit every record.
+
+A step is one call of scripts/<script>.py with --config and, for train_pinn, --seed. It is done when the records under
+the root hold a completed record with the same config path and config SHA-256 (and seed); a code change alone does not
+make it run again. After each call the queue commits the new record and the ledger, so a later stop loses no finished
+run and the next step starts on a clean tree. A failed or stopped step keeps its record and ends the queue; calling the
+queue again skips the steps already done and tries that step again as a new attempt. Records that a stop left
+uncommitted are committed first. A step killed with no record (power cut, closed window) leaves outputs/<run-id>/
+without a record; the queue names those at the start.
+"""
+
+import argparse
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import tomllib
+from pathlib import Path
+
+from pinn_energy_break_even import measure
+
+SCRIPTS = Path(__file__).resolve().parent
+RUNNABLE = (
+    "check_counters", "verify_classical", "make_reference", "sweep_classical", "train_pinn", "gate",
+    "predict_break_even", "run_trials", "analyze",
+)
+
+
+def git(root, *args):
+    # Only the line ends are trimmed: a porcelain status line can start with a space.
+    return subprocess.run(["git", "-C", str(root), *args], check=True, capture_output=True, text=True).stdout.rstrip()
+
+
+def load_steps(path, root):
+    """The [[step]] tables of the queue file: script, config (POSIX, relative to root) and seed (int or None)."""
+    steps = tomllib.loads(path.read_text(encoding="utf-8")).get("step", [])
+    if not steps:
+        raise ValueError(f"{path}: no [[step]] tables")
+    out = []
+    for i, step in enumerate(steps, start=1):
+        if set(step) - {"script", "config", "seed"}:
+            raise ValueError(f"{path} step {i}: unknown keys {sorted(set(step) - {'script', 'config', 'seed'})}")
+        if step.get("script") not in RUNNABLE:
+            raise ValueError(f"{path} step {i}: script must be one of {', '.join(RUNNABLE)}")
+        if ("seed" in step) != (step["script"] == "train_pinn") or not isinstance(step.get("seed", 0), int):
+            raise ValueError(f"{path} step {i}: train_pinn needs an integer seed, and only train_pinn takes one")
+        config = (root / step.get("config", "")).resolve()
+        if not config.is_file():
+            raise ValueError(f"{path} step {i}: config {step.get('config')} not found under {root}")
+        out.append({"script": step["script"], "config": config.relative_to(root).as_posix(), "seed": step.get("seed")})
+    return out
+
+
+def records(root):
+    return [json.loads(p.read_text(encoding="utf-8")) for p in sorted((root / measure.RECORDS).glob("*.json"))]
+
+
+def done_record(step, root):
+    """The first completed record of this step's config path, config hash and seed, or None."""
+    sha256 = hashlib.sha256((root / step["config"]).read_bytes()).hexdigest()
+    for record in records(root):
+        if (record["status"], record["config_path"], record["config_sha256"]) == ("completed", step["config"], sha256):
+            if step["seed"] is None or record["training_seed"] == step["seed"]:
+                return record
+    return None
+
+
+def uncommitted(root):
+    """Paths with uncommitted changes, each file listed on its own."""
+    return [line[3:] for line in git(root, "status", "--porcelain", "--untracked-files=all").splitlines()]
+
+
+def commit_records(root, run_ids, note=""):
+    for run_id in run_ids:
+        status = json.loads((root / measure.RECORDS / f"{run_id}.json").read_text(encoding="utf-8"))["status"]
+        git(root, "add", "--", (measure.RECORDS / f"{run_id}.json").as_posix(), measure.LEDGER.as_posix())
+        git(root, "commit", "-q", "-m", f"chore: record {run_id} ({status}){note}")
+        print(f"  committed {run_id} ({status})", flush=True)
+
+
+def run_step(step, root):
+    """Run the step's script; returns (exit code, interrupted). Ctrl+C reaches the script too, which then writes its
+    stopped record, so the queue waits for it before it commits."""
+    command = [sys.executable, "-B", str(SCRIPTS / f"{step['script']}.py"), "--config", str(root / step["config"])]
+    command += ["--root", str(root)] + (["--seed", str(step["seed"])] if step["seed"] is not None else [])
+    paths = [str(SCRIPTS.parent / "src"), os.environ.get("PYTHONPATH", "")]
+    child = subprocess.Popen(command, env={**os.environ, "PYTHONPATH": os.pathsep.join(p for p in paths if p)})
+    try:
+        return child.wait(), False
+    except KeyboardInterrupt:
+        return child.wait(), True
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--queue", type=Path, required=True, help="TOML file with one [[step]] table per run")
+    parser.add_argument("--root", type=Path, required=True, help="repository root; records and outputs are under it")
+    parser.add_argument("--dry-run", action="store_true", help="list each step as done or to run, and run nothing")
+    args = parser.parse_args()
+    root = args.root.resolve()
+    steps = load_steps(args.queue, root)
+    have = {p.stem for p in (root / measure.RECORDS).glob("*.json")}
+    outputs = root / measure.OUTPUTS
+    for folder in sorted(outputs.iterdir() if outputs.is_dir() else []):
+        if folder.is_dir() and measure.RUN_ID.fullmatch(folder.name) and folder.name not in have:
+            print(f"no record for outputs/{folder.name}/: that run ended without writing one; note it in the PR")
+    if not args.dry_run:
+        if git(root, "rev-parse", "--abbrev-ref", "HEAD") in ("main", "HEAD"):
+            sys.exit("run the queue on a records branch, not on main or a detached HEAD")
+        changed = uncommitted(root)
+        left = [Path(p).stem for p in changed if Path(p).parent == measure.RECORDS and p.endswith(".json")]
+        allowed = {measure.LEDGER.as_posix(), *(f"{measure.RECORDS.as_posix()}/{r}.json" for r in left)}
+        if left and set(changed) <= allowed:
+            print("records left uncommitted by an earlier stop:")
+            commit_records(root, sorted(left), " (committed by the next queue run)")
+    for i, step in enumerate(steps, start=1):
+        label = f"step {i}/{len(steps)}: {step['script']} {step['config']}"
+        label += f" seed {step['seed']}" if step["seed"] is not None else ""
+        record = done_record(step, root)
+        if record:
+            print(f"{label}: done in {record['run_id']} (commit {record['git_commit'][:7]})", flush=True)
+            continue
+        if args.dry_run:
+            print(f"{label}: to run")
+            continue
+        if uncommitted(root):
+            changed = ", ".join(uncommitted(root))
+            sys.exit(f"{label}: uncommitted changes: {changed}; commit them first so the record is clean")
+        print(f"{label}: running", flush=True)
+        before = {p.stem for p in (root / measure.RECORDS).glob("*.json")}
+        code, interrupted = run_step(step, root)
+        new = sorted({p.stem for p in (root / measure.RECORDS).glob("*.json")} - before)
+        commit_records(root, new)
+        if interrupted or code != 0 or not new:
+            sys.exit(f"{label}: exit code {code}{', no record' if not new else ''}; the queue stops here, and the next "
+                     "call tries this step again")
+        if done_record(step, root) is None:
+            sys.exit(f"{label}: its record {new[-1]} does not match the step's config path, hash and seed")
+        if uncommitted(root):
+            sys.exit(f"{label}: the step changed files besides its record: {', '.join(uncommitted(root))}")
+    print("queue finished" if not args.dry_run else "dry run: nothing ran")
+
+
+if __name__ == "__main__":
+    main()
