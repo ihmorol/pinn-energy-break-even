@@ -1,7 +1,9 @@
 # One W0 PINN training attempt (issue #33), run by scripts/train_pinn.py --seed <n>.
 # [pinn] and [train] hold the candidate defaults of docs/training-pipeline.md Sec. 4; the W0 pilot (#2) replaces them.
-# [train] references_path is left out until make_reference.py has written the W0 references, so the script stops
-# on a missing key. [problem], [params] and [grid_out] are copied unchanged from configs/w0-problem.toml.
+# It is the base of the W0 pilot checks (issue #2; docs/training-pipeline.md Sec. 7, checks 2 to 4): each of
+# w0-train-adam-only, w0-train-width64, w0-train-points4000 and w0-train-lbfgs8000 changes one setting of it.
+# [train] references_path names the W0 references of run 20261209T161042Z-make-reference (issue #1).
+# [problem], [params] and [grid_out] are copied unchanged from configs/w0-problem.toml.
 
 [run]
 kind = "training"
@@ -30,6 +32,7 @@ device = "cpu"
 # The 8 cores of the approved machine (docs/implementation-plan.md Sec. 7, decision 1).
 threads = 8
 target_relative_l2 = 1.0e-2
+references_path = "outputs/20261209T161042Z-make-reference/references.npz"
 adam_steps = 2000
 lr = 1.0e-3
 lr_decay_rate = 0.9

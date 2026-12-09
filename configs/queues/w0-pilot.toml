@@ -1,0 +1,34 @@
+# Issue #2, the W0 pilot on the pilot machine, run by
+# python scripts/run_queue.py --queue configs/queues/w0-pilot.toml --root .
+# The classical error-matching sweep, then the pilot checks of docs/training-pipeline.md Sec. 7 on training seed 0:
+# configs/w0-train.toml and the four configs that each change one of its settings. The recipe rule in
+# docs/research-plan.md Sec. 8 then picks the recipe whose seeds 1 and 2 follow, and the gate and trial steps.
+
+[[step]]
+script = "sweep_classical"
+config = "configs/w0-sweep.toml"
+
+[[step]]
+script = "train_pinn"
+config = "configs/w0-train.toml"
+seed = 0
+
+[[step]]
+script = "train_pinn"
+config = "configs/w0-train-adam-only.toml"
+seed = 0
+
+[[step]]
+script = "train_pinn"
+config = "configs/w0-train-width64.toml"
+seed = 0
+
+[[step]]
+script = "train_pinn"
+config = "configs/w0-train-points4000.toml"
+seed = 0
+
+[[step]]
+script = "train_pinn"
+config = "configs/w0-train-lbfgs8000.toml"
+seed = 0

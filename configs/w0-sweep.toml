@@ -19,8 +19,8 @@ targets = [1.0e-2, 1.0e-3]
 rule = "worst"
 
 [sweep]
-# Relative to the repository root: set to the references.npz of the W0 reference run before running.
-references = "outputs/RUN-ID-OF-THE-W0-REFERENCE-RUN/references.npz"
+# The W0 references of run 20261209T161042Z-make-reference (issue #1), relative to the repository root.
+references = "outputs/20261209T161042Z-make-reference/references.npz"
 # Heat-layer edges on cell faces on every grid.
 n_cells = [[1, 1, 11], [1, 1, 22], [1, 1, 44]]
 methods = ["lu", "cg_amg", "cg_ilu"]

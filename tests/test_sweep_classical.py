@@ -12,7 +12,7 @@ from pinn_energy_break_even import problems
 from test_make_reference import ScriptChecks, artifacts, load_script, run, script_root
 from test_measure import records
 
-REFERENCES = ('"outputs/RUN-ID-OF-THE-W0-REFERENCE-RUN/references.npz"', '"refs/val-only.npz"')
+REFERENCES = ('"outputs/20261209T161042Z-make-reference/references.npz"', '"refs/val-only.npz"')
 # A target no setting reaches, so its choice is None.
 TARGETS = ("targets = [1.0e-2, 1.0e-3]", "targets = [1.0e-2, 1.0e-3, 1.0e-9]")
 
