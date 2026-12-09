@@ -1,0 +1,12 @@
+# Issue #1 on the pilot machine, run by
+# python scripts/run_queue.py --queue configs/queues/w0-pilot-counters.toml --root .
+# The counter check, then the W0 references that the step-cost runs need ([train] references_path), then the step
+# cost at float64 and float32 on the CPU and on the GPU. The step-cost steps are added once the references exist.
+
+[[step]]
+script = "check_counters"
+config = "configs/pilot-counters.toml"
+
+[[step]]
+script = "make_reference"
+config = "configs/w0-reference.toml"
