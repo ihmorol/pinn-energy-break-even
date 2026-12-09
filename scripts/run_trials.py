@@ -72,6 +72,7 @@ def main():
     from pinn_energy_break_even import classical, problems
 
     if method != "classical":
+        measure.fix_device(cfg["pinn"]["device"])
         import torch
 
         measure.fix_threads(threads)
