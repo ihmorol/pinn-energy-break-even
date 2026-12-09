@@ -30,7 +30,12 @@ rise_discard_s = 0.0
 active_counters = ["package-0"]
 # Gate V: every observed order of these verify_classical.py cases must be at least min_order.
 min_order = 1.9
-verify_cases = ["manufactured_one_layer", "manufactured_layered", "w0_edges_on_faces"]
+verify_cases = [
+    "manufactured_one_layer", "manufactured_layered", "w0_edges_on_faces",
+    "w0_edges_inside_cells_1", "w0_edges_inside_cells_2", "w0_edges_inside_cells_3", "w0_edges_inside_cells_4",
+    "w0_edges_inside_cells_5", "w0_edges_inside_cells_6", "w0_edges_inside_cells_7", "w0_edges_inside_cells_8",
+    "w0_edges_inside_cells_9", "w0_edges_inside_cells_10",
+]
 # Records relative to the repository root: the verification run and a passing gate run of this setting and target.
 verify_record = "experiments/records/W0-VERIFY-RUN-ID.json"
 gate_record = "experiments/records/W0-GATE-RUN-ID.json"

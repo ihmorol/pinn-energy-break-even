@@ -34,27 +34,34 @@ def main():
         G = problems.output_grid(cfg, w0)
         iterations = []
 
-        def error(problem, n, manufactured):
+        def error(problem, n, against):
+            """Relative L2 error against the manufactured solution or w0_exact at cell centres, or w0_exact on G."""
             grid = classical.make_grid(problem, n)
             parts = classical.assemble_parts(problem, grid)
-            if manufactured:
+            if against == "manufactured":
                 b, ref = classical.manufactured(problem, grid, h)
             else:
-                b, ref = parts["b"], problems.w0_exact(G[:, 2], h, problem)
+                z = G[:, 2] if against == "w0_on_G" else grid["centres"][2]
+                b, ref = parts["b"], problems.w0_exact(z, h, problem)
             setup = classical.prepare(parts, c["method"], c)
             x, iters = classical.solve(classical.system(parts, h), b, c["method"], setup, c["rtol"], c["maxiter"])
             iterations.append(iters)
-            return evaluate.rel_l2(x if manufactured else classical.on_grid(x, grid, G), ref)
+            return evaluate.rel_l2(classical.on_grid(x, grid, G) if against == "w0_on_G" else x, ref)
 
         cases = {
-            "manufactured_one_layer": (w0, v["n_cells_one_layer"], True),
-            "manufactured_layered": (layered, v["n_cells_layered"], True),
-            "w0_edges_on_faces": (w0, v["n_cells_w0"], False),
-            "w0_edges_inside_cells": (w0, v["n_cells_w0_edges_inside"], False),
+            "manufactured_one_layer": (w0, v["n_cells_one_layer"], "manufactured"),
+            "manufactured_layered": (layered, v["n_cells_layered"], "manufactured"),
+            "w0_edges_on_faces": (w0, v["n_cells_w0"], "w0_on_G"),
         }
+        # With a heat-layer edge inside a cell, the interpolation to G crosses the jump in the second derivative of
+        # the exact rise at a different place on each grid, so the error on G does not settle to one order. The
+        # error at cell centres does when a sequence keeps the edges at one fraction of a cell; the config gives
+        # one sequence per fraction.
+        for i, sequence in enumerate(v["n_cells_w0_edges_inside"], start=1):
+            cases[f"w0_edges_inside_cells_{i}"] = (w0, sequence, "w0_at_centres")
         results = {}
-        for name, (problem, sequence, manufactured) in cases.items():
-            errors = [error(problem, n, manufactured) for n in sequence]
+        for name, (problem, sequence, against) in cases.items():
+            errors = [error(problem, n, against) for n in sequence]
             results[name] = {"n_cells": sequence, "errors": errors, "orders": observed_orders(sequence, errors)}
         path = run_dir / "verification.json"
         path.write_text(json.dumps({"h_w_per_m2k": h, "cases": results}, indent=2) + "\n", encoding="utf-8")

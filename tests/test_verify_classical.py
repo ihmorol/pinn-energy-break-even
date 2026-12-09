@@ -33,16 +33,21 @@ class VerifyClassicalTest(unittest.TestCase):
         self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), artifact["sha256"])
         self.assertEqual(record["accuracy"]["errors_path"], artifact["path"])
         cases = json.loads(path.read_text(encoding="utf-8"))["cases"]
-        self.assertEqual(
-            set(cases),
-            {"manufactured_one_layer", "manufactured_layered", "w0_edges_on_faces", "w0_edges_inside_cells"},
-        )
+        inside = {f"w0_edges_inside_cells_{i}" for i in range(1, 11)}
+        self.assertEqual(set(cases), {"manufactured_one_layer", "manufactured_layered", "w0_edges_on_faces", *inside})
         for name, case in cases.items():
             self.assertGreaterEqual(len(case["n_cells"]), 3, name)
             self.assertEqual(len(case["errors"]), len(case["n_cells"]), name)
             self.assertEqual(len(case["orders"]), len(case["n_cells"]) - 1, name)
             self.assertTrue(all(math.isfinite(v) for v in case["errors"] + case["orders"]), name)
             self.assertIn(name, record["notes"])
+            # Gate V on the committed config: every observed order is at least 1.9.
+            self.assertTrue(all(o >= 1.9 for o in case["orders"]), (name, case["orders"]))
+        # Each misaligned sequence keeps both heat-layer edges (at 5n/11 and 6n/11 cells) at one fraction of a cell.
+        for name in inside:
+            fractions = {(round(5 * n / 11 % 1, 9), round(6 * n / 11 % 1, 9)) for _, _, n in cases[name]["n_cells"]}
+            self.assertEqual(len(fractions), 1, name)
+            self.assertNotIn(0.0, next(iter(fractions)), name)
         self.assertEqual([row["source_kind"] for row in ledger(root)], ["unavailable"])
 
 
