@@ -1,0 +1,81 @@
+# Metered query blocks (issue #2) of the classical setting at 1.0e-3, run by scripts/run_trials.py: LU on
+# 1 x 1 x 44 cells, the sweep's choice, which passed gate run 20261209T184625Z-gate-classical.
+# The W0 PINN missed both targets at the gate, so it has no query blocks (docs/research-plan.md Sec. 8).
+# [problem], [params] and [grid_out] are copied unchanged from configs/w0-problem.toml (tests/test_configs.py).
+
+[run]
+kind = "trial"
+
+[measure]
+# The pilot machine runs Windows 11, so the CPU zones come from the Windows Energy Meter counters (issue #1).
+counter_source = "windows-energy-meter"
+zones = ["package-0", "core"]
+# The whole boundary of decision 4 (CPU package plus GPU board), so the record holds the GPU's idle draw as well
+# (docs/methodology.md Sec. 6); the classical method uses the CPU only.
+gpu = true
+gpu_index = 0
+poll_s = 1.0
+# Length of the idle window read once per run.
+idle_s = 10.0
+
+[trials]
+# "classical", "pinn" or "warm" (PINN at the cell centres as the CG start, then the [classical] setting).
+method = "classical"
+target = 1.0e-3
+threads = 1
+seed = 0
+# K queries per block and R counted blocks. The sweep measured 0.56 ms per query for this setting (record
+# 20261209T172055Z-sweep-classical), so K = 4000 gives blocks of about 2 s: some 700 package counter updates
+# (2.9 ms), 20 GPU counter updates (0.1 s), and a block energy far above the package resolution (0.028 J) and
+# noise floor (0.073 W) of the counter check (record 20261209T160936Z-check-counters). K is a multiple of the 20
+# held-out rows, so every block covers every row equally.
+queries_per_block = 4000
+blocks = 10
+# Each block waits a random time drawn from this range in s.
+gap_s = [1.0, 5.0]
+# Uncounted queries before each block window, in s: 0 on CPU; on a GPU the pilot sets the NVML rise time.
+rise_discard_s = 0.0
+# Counters of the devices the method uses; the rest of the boundary is recorded too.
+active_counters = ["package-0"]
+# Gate V: every observed order of these verify_classical.py cases must be at least min_order.
+min_order = 1.9
+verify_cases = [
+    "manufactured_one_layer", "manufactured_layered", "w0_edges_on_faces",
+    "w0_edges_inside_cells_1", "w0_edges_inside_cells_2", "w0_edges_inside_cells_3", "w0_edges_inside_cells_4",
+    "w0_edges_inside_cells_5", "w0_edges_inside_cells_6", "w0_edges_inside_cells_7", "w0_edges_inside_cells_8",
+    "w0_edges_inside_cells_9", "w0_edges_inside_cells_10",
+]
+# Records relative to the repository root: the verification run and a passing gate run of this setting and target.
+verify_record = "experiments/records/20261209T155046Z-verify-classical.json"
+gate_record = "experiments/records/20261209T184625Z-gate-classical.json"
+
+[classical]
+# The setting that passed the gate at this target; it must equal the gate's [classical] table.
+n_cells = [1, 1, 44]
+method = "lu"
+
+[problem]
+workload = "W0"
+size_m = [1.0e-3, 1.0e-3, 0.55e-3]
+layer_z_m = [0.0, 0.55e-3]
+k_w_per_mk = [0.1]
+t_amb_k = 298.15
+# Not published: the W0 pilot (#2) fixes it. 1 K keeps theta equal to the rise in K.
+dt_ref_k = 1.0
+# Rows x0, x1, y0, y1, z0, z1 in m, then q in W/m³: 0.000625 W over 1 mm x 1 mm x 0.05 mm.
+sources = [[0.0, 1.0e-3, 0.0, 1.0e-3, 0.25e-3, 0.30e-3, 1.25e7]]
+
+[params]
+h_min = 333.33
+h_max = 1000.0
+# Not published: W0 pilot settings that #2 may change. n_heldout counts the four box corners,
+# so both sets draw a power of 2 of Sobol points.
+n_val = 8
+n_heldout = 20
+seed_val = 1
+seed_heldout = 2
+
+[grid_out]
+# W0 does not change in x or y, so those axes use the mid-plane. z every 0.01 mm puts
+# grid points on the heat-layer edges.
+n_xyz = [1, 1, 56]
