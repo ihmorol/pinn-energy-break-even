@@ -50,10 +50,11 @@ def main():
 
             def rise(h):
                 A = classical.system(parts, h)
-                x, _ = classical.solve(A, parts["b"], c["method"], setup, c["rtol"], c["maxiter"])
+                # LU uses neither rtol nor maxiter, so an LU setting may leave both out; the record then shows null.
+                x, _ = classical.solve(A, parts["b"], c["method"], setup, c.get("rtol"), c.get("maxiter"))
                 return classical.on_grid(x, grid, G)
 
-            record["solver"].update(method=c["method"], rtol=c["rtol"])
+            record["solver"].update(method=c["method"], rtol=c.get("rtol"))
         elif method == "pinn":
             data = (args.root / cfg["model"]["path"]).read_bytes()
             if hashlib.sha256(data).hexdigest() != cfg["model"]["sha256"]:
