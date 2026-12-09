@@ -1,12 +1,13 @@
 """Run the steps of a queue file in order, skip each step that already has a completed record, and commit every record.
 
 A step is one call of scripts/<script>.py with --config and, for train_pinn, --seed. It is done when the records under
-the root hold a completed record with the same config path and config SHA-256 (and seed); a code change alone does not
-make it run again. After each call the queue commits the new record and the ledger, so a later stop loses no finished
-run and the next step starts on a clean tree. A failed or stopped step keeps its record and ends the queue; calling the
-queue again skips the steps already done and tries that step again as a new attempt. Records that a stop left
-uncommitted are committed first. A step killed with no record (power cut, closed window) leaves outputs/<run-id>/
-without a record; the queue names those at the start.
+the root hold a completed record with the same config path and config SHA-256 (and seed). A code change alone does not
+make it run again; a step's since commit does, as only records made on that commit or a later one then count. After
+each call the queue commits the new record and the ledger, so a later stop loses no finished run and the next step
+starts on a clean tree. A failed or stopped step keeps its record and ends the queue; calling the queue again skips the
+steps already done and tries that step again as a new attempt. Records that a stop left uncommitted are committed
+first. A step killed with no record (power cut, closed window) leaves outputs/<run-id>/ without a record; the queue
+names those at the start.
 """
 
 import argparse
@@ -21,6 +22,8 @@ from pathlib import Path
 from pinn_energy_break_even import measure
 
 SCRIPTS = Path(__file__).resolve().parent
+# The repository whose commits the records name: measure.py reads Git where the package is.
+CODE = SCRIPTS.parent
 RUNNABLE = (
     "check_counters", "verify_classical", "make_reference", "sweep_classical", "train_pinn", "gate",
     "predict_break_even", "run_trials", "analyze",
@@ -33,14 +36,15 @@ def git(root, *args):
 
 
 def load_steps(path, root):
-    """The [[step]] tables of the queue file: script, config (POSIX, relative to root) and seed (int or None)."""
+    """The [[step]] tables of the queue file: script, config (POSIX, relative to root), seed and since (or None)."""
     steps = tomllib.loads(path.read_text(encoding="utf-8")).get("step", [])
     if not steps:
         raise ValueError(f"{path}: no [[step]] tables")
     out = []
     for i, step in enumerate(steps, start=1):
-        if set(step) - {"script", "config", "seed"}:
-            raise ValueError(f"{path} step {i}: unknown keys {sorted(set(step) - {'script', 'config', 'seed'})}")
+        keys = {"script", "config", "seed", "since"}
+        if set(step) - keys:
+            raise ValueError(f"{path} step {i}: unknown keys {sorted(set(step) - keys)}")
         if step.get("script") not in RUNNABLE:
             raise ValueError(f"{path} step {i}: script must be one of {', '.join(RUNNABLE)}")
         if ("seed" in step) != (step["script"] == "train_pinn") or not isinstance(step.get("seed", 0), int):
@@ -48,7 +52,15 @@ def load_steps(path, root):
         config = (root / step.get("config", "")).resolve()
         if not config.is_file():
             raise ValueError(f"{path} step {i}: config {step.get('config')} not found under {root}")
-        out.append({"script": step["script"], "config": config.relative_to(root).as_posix(), "seed": step.get("seed")})
+        since = step.get("since")
+        if since is not None:
+            found = subprocess.run(["git", "-C", str(CODE), "rev-parse", "--verify", "--quiet", f"{since}^{{commit}}"],
+                                   capture_output=True, text=True)
+            if found.returncode != 0:
+                raise ValueError(f"{path} step {i}: since {since!r} is not a commit of {CODE}")
+            since = found.stdout.strip()
+        out.append({"script": step["script"], "config": config.relative_to(root).as_posix(), "seed": step.get("seed"),
+                    "since": since})
     return out
 
 
@@ -56,13 +68,21 @@ def records(root):
     return [json.loads(p.read_text(encoding="utf-8")) for p in sorted((root / measure.RECORDS).glob("*.json"))]
 
 
+def on_or_after(commit, since):
+    """True when commit is since or a later commit that contains it; False for a commit this clone does not have."""
+    command = ["git", "-C", str(CODE), "merge-base", "--is-ancestor", since, commit]
+    return subprocess.run(command, capture_output=True).returncode == 0
+
+
 def done_record(step, root):
-    """The first completed record of this step's config path, config hash and seed, a clean one before a dirty one."""
+    """The first completed record of this step's config path, config hash, seed and since, a clean one before a dirty
+    one."""
     sha256 = hashlib.sha256((root / step["config"]).read_bytes()).hexdigest()
     matches = [
         r for r in records(root)
         if (r["status"], r["config_path"], r["config_sha256"]) == ("completed", step["config"], sha256)
         and (step["seed"] is None or r["training_seed"] == step["seed"])
+        and (step["since"] is None or on_or_after(r["git_commit"], step["since"]))
     ]
     return min(matches, key=lambda r: r["working_tree_dirty"], default=None)
 
@@ -118,6 +138,7 @@ def main():
     for i, step in enumerate(steps, start=1):
         label = f"step {i}/{len(steps)}: {step['script']} {step['config']}"
         label += f" seed {step['seed']}" if step["seed"] is not None else ""
+        label += f" since {step['since'][:7]}" if step["since"] is not None else ""
         record = done_record(step, root)
         if record:
             dirty = ", working tree was dirty" if record["working_tree_dirty"] else ""
