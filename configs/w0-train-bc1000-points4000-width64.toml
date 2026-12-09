@@ -1,7 +1,7 @@
 # W0 pilot check (issue #2), run by scripts/train_pinn.py --seed <n>: configs/w0-train-bc1000.toml (Robin terms
 # weighted 1000) combined with 4000 interior, 400 top and 400 bottom points per Adam step, and [pinn] width = 64,
-# added after weight 1000 reached a validation error of 0.020 (docs/research-plan.md Sec. 8). Everything else equals
-# configs/w0-train-bc1000.toml.
+# added after weight 1000 reached a validation error of 0.020 (docs/research-plan.md Sec. 8). Everything else
+# equals configs/w0-train-bc1000.toml.
 # [train] references_path names the W0 references of run 20261209T161042Z-make-reference (issue #1).
 # [problem], [params] and [grid_out] are copied unchanged from configs/w0-problem.toml.
 
