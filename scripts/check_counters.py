@@ -40,8 +40,9 @@ def main():
         for name, steps in found.items():
             power_w = [window[name] for window in idle]
             idle_w = statistics.fmean(power_w)
-            # NVML gives a 64-bit total in mJ, so only RAPL zones have a wrap range.
-            range_j = c["zones"][name]["range_uj"] / 1e6 if name in c["zones"] else None
+            # NVML and the Windows Energy Meter give 64-bit totals, so only powercap zones have a wrap range.
+            range_uj = c["zones"][name]["range_uj"] if name in c["zones"] else None
+            range_j = range_uj / 1e6 if range_uj is not None else None
             record["measurement"]["counters"].append({
                 "name": name,
                 "source_kind": "counter",
