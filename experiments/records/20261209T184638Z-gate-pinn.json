@@ -1,0 +1,139 @@
+{
+  "schema_version": 2,
+  "is_template": false,
+  "run_id": "20261209T184638Z-gate-pinn",
+  "status": "completed",
+  "task_url": null,
+  "purpose": null,
+  "operator": null,
+  "started_at_utc": "2026-12-09T18:46:38Z",
+  "ended_at_utc": "2026-12-09T18:46:38Z",
+  "git_commit": "fd2b9a28c672851236c2ebca94aabb8d2673d2a4",
+  "working_tree_dirty": false,
+  "uncommitted_changes_path": null,
+  "config_path": "configs/w0-gate-pinn-1e-3.toml",
+  "config_sha256": "c3e974ba2607aeb53ce86177427d52bce040f9dd02b55922f2d3a6bd8cc5127a",
+  "workload_id": "W0",
+  "run_kind": "gate",
+  "device_placement": "cpu",
+  "protocol": {
+    "path": "docs/research-plan.md",
+    "commit": "7687f0c9539837cd44e81ed439e65d656f027602",
+    "stage": null,
+    "approval_reference": null,
+    "compute_budget": null,
+    "retry_policy": null
+  },
+  "environment": {
+    "hardware_id": null,
+    "cpu": null,
+    "gpu": null,
+    "memory": null,
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.13.7",
+    "pytorch": "2.15.0+cu134",
+    "scipy": "1.18.1",
+    "numpy": "2.5.3",
+    "pyamg": "5.4.1",
+    "nvidia_ml_py": "13.615.71",
+    "gpu_driver": null,
+    "gpu_power_limit_w": null,
+    "measurement_tool": "windows-energy-meter",
+    "measurement_tool_version": null,
+    "device": "cpu",
+    "thread_count": 1,
+    "threads": {
+      "OMP_NUM_THREADS": 1,
+      "OPENBLAS_NUM_THREADS": 1,
+      "MKL_NUM_THREADS": 1,
+      "torch": 1
+    }
+  },
+  "method": "pinn",
+  "training_seed": null,
+  "query_seed": null,
+  "repetition": null,
+  "parameter_set_path": null,
+  "parameter_set_sha256": "b78084e058fe45ac6967ff7a6a0c0ee2595b83cc327773aad4fe5cd463055720",
+  "output_grid_path": null,
+  "output_grid_sha256": "69f3bf4578516c776ead5272c7fba4ed0da05669188eba9125c69cad475f0c4d",
+  "problem_sha256": "11db641d36a64b3c21a4666faf2db21a455f9731120a3a3259c9e6989caa460a",
+  "classical_reuse": null,
+  "model_path": "outputs/20261209T182427Z-train-pinn-seed-0/model.pt",
+  "model_sha256": "9829950f1a96967994af89f9483fddeb3934b9aff8235bc0a31c37f15b9fa5d1",
+  "query_batch_size": null,
+  "warmup_policy": null,
+  "gpu_synchronization": null,
+  "accuracy": {
+    "target_relative_l2": 0.001,
+    "acceptance_rule": "worst",
+    "reference_path": "outputs/20261209T161042Z-make-reference/references.npz",
+    "reference_error_allowance": null,
+    "errors_path": "outputs/20261209T184638Z-gate-pinn/gate.json",
+    "passes": false
+  },
+  "measurement": {
+    "boundary": [
+      "package-0",
+      "core"
+    ],
+    "counters": [],
+    "sampling_interval_s": 1.0,
+    "background_energy_policy": null,
+    "setup": {
+      "energy_j": null,
+      "elapsed_s": null,
+      "source_kind": null,
+      "notes": null
+    },
+    "training": {
+      "energy_j": null,
+      "elapsed_s": null,
+      "source_kind": null,
+      "notes": null
+    },
+    "query_block": {
+      "query_count": null,
+      "energy_j": null,
+      "elapsed_s": null,
+      "source_kind": null,
+      "notes": null
+    },
+    "query_blocks": [],
+    "run": {
+      "energy_j": {
+        "package-0": 1.78644,
+        "core": 0.20946
+      },
+      "elapsed_s": 0.053822899993974715,
+      "source_kind": "counter",
+      "notes": null
+    },
+    "overlap_notes": null
+  },
+  "phases": {},
+  "training": {
+    "stop_reason": null,
+    "phase_times_s": {},
+    "history_path": null
+  },
+  "solver": {
+    "method": null,
+    "rtol": null,
+    "iteration_counts": []
+  },
+  "deployment_cost_policy": null,
+  "study_energy_entry_ids": [
+    "20261209T184638Z-gate-pinn-1",
+    "20261209T184638Z-gate-pinn-2"
+  ],
+  "raw_artifacts": [
+    {
+      "path": "outputs/20261209T184638Z-gate-pinn/gate.json",
+      "sha256": "62a726d68ef1ba44d2ac2cc0fd6202d6dff9dd789ce994fd2baa5becbaf99532"
+    }
+  ],
+  "failure_or_stop_reason": null,
+  "warnings": [],
+  "notes": "missed_target: worst error 4.824e-02, mean 1.333e-02 over 20 held-out parameters"
+}
