@@ -1,6 +1,6 @@
 # Experiment records
 
-There are no measured energy results yet. The records so far are classical verification runs, which make no energy claim. The files here define how to record them. The [research plan](../docs/research-plan.md) holds the scope and the protocol decisions still to freeze.
+There are no break-even results yet. The records so far are the classical verification runs, the pilot machine's counter check, the W0 references and the W0 step-cost runs (#1). The files here define how to record them. The [research plan](../docs/research-plan.md) holds the scope and the protocol decisions still to freeze.
 
 ## Before a run
 

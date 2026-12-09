@@ -77,7 +77,7 @@ Relative L2 error on a shared output grid: 1e-2 and 1e-3 are primary; 1e-4 is a 
 
 ### Hardware and measurement
 
-One controlled machine with a CPU and a GPU. Energy comes from hardware counters (Intel RAPL for CPU and DRAM, NVIDIA NVML for the GPU) over one declared measurement boundary. Both methods are measured on CPU and on GPU where that is feasible. A wall-power meter, if available, checks the counters. A second machine is a Stage 2 option and needs approval.
+One controlled machine with a CPU and a GPU. Energy comes from hardware counters over one declared measurement boundary: RAPL-style CPU counters (through Linux powercap, or the Energy Meter performance counters on Windows) and NVIDIA NVML for the GPU. The pilot machine runs Windows 11 with an AMD CPU. Its Energy Meter lists counters for the CPU package and its eight cores and none for DRAM; the package, core and GPU counters were checked in the [counter check](../experiments/records/20261209T160936Z-check-counters.json). Both methods are measured on CPU and on GPU where that is feasible. A wall-power meter, if available, checks the counters. A second machine is a Stage 2 option and needs approval.
 
 ### Out of scope
 
@@ -105,13 +105,13 @@ W1b, W2, and W3 if kept, with the same protocol; the full device-placement compa
 
 ## 7. Approvals and records
 
-- The repository owner approved the wider goal on 2026-11-30, and the chip thermal use case for W0, W1, and W1b on 2026-12-01. The supervisor still needs to approve the machine, protocol, and compute budget before any training or energy trial.
+- The repository owner approved the wider goal on 2026-11-30, and the chip thermal use case for W0, W1, and W1b on 2026-12-01. On 2026-12-09 a project member relayed gate A approval of the pilot machine, the W0 protocol and the W0 compute budget in the working session; the names of the approvers were not stated, and the owner should add them here. W1 still needs its own approval of protocol and budget (#3).
 - Cloud jobs, paid compute, external uploads, and large runs need explicit approval.
 - The submitted proposal in `docs/proposal/` stays unchanged as the record of what was first submitted. It describes the original single-problem study. This plan is the current reference.
 
 ## 8. Decisions to freeze during the pilot
 
-- [ ] Machine, counter access (RAPL, NVML), common measurement boundary, and whether a wall meter is available.
+- [ ] Machine, counter access (RAPL, NVML), common measurement boundary, and whether a wall meter is available. Decided 2026-12-09 (relayed by a project member): the pilot machine is the Windows 11 PC of the [counter check](../experiments/records/20261209T160936Z-check-counters.json), read through the Windows Energy Meter and NVML; the boundary is the CPU package plus the GPU board (implementation plan decision 4); the W0 budget has no cap in hours or joules, and runs continue until the W0 work is done. Still open: whether a wall meter is available, and the per-phase budget for W1.
 - [x] Use case and governing equations for W0, W1, and W1b (owner, 2026-12-01; see [model-equations.md](model-equations.md)).
 - [ ] Fixed heat-source layout for W1, component shape (check against the DeepOHeat-v1 data files), source subsets for W1b, scaling constant ΔT_ref, and reference-solution grids.
 - [ ] Single network across the chip layers, or one network per layer joined by interface terms (try both in the pilot and charge both).
