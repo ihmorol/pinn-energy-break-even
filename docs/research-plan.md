@@ -134,6 +134,28 @@ W1b, W2, and W3 if kept, with the same protocol; the full device-placement compa
 
 Record any later change and its reason. Do not change the comparison silently to favor either method.
 
+### W0 pilot result (#2)
+
+Run on 2026-12-09 on the pilot machine under the W0 rules above. Every attempt has a record and a ledger row: the [classical sweep](../experiments/records/20261209T172055Z-sweep-classical.json), 15 trainings (13 recipes on seed 0, then seeds 1 and 2 of the picked recipe), four gate runs and two classical trial runs. None failed or diverged; every training stopped on its budget.
+
+What the pilot settled:
+
+- The whole chain runs on Windows with the Energy Meter and NVML counters, and each run is committed with its record as it ends.
+- The classical method passes both targets on the 20 held-out sets: LU on 22 cells at 1e-2 (worst error 1.56e-3, [gate](../experiments/records/20261209T184622Z-gate-classical.json)) and LU on 44 cells at 1e-3 (worst error 3.68e-4, [gate](../experiments/records/20261209T184625Z-gate-classical.json)).
+- Its query blocks (10 blocks of 4000 queries) cost 0.384 ms and 11.7 mJ of CPU package energy per query at 1e-2 ([trial](../experiments/records/20261209T185210Z-trial-classical.json)), and 0.390 ms and 11.8 mJ at 1e-3 ([trial](../experiments/records/20261209T185313Z-trial-classical.json)). Most of that is the package's idle draw: 30.4 W during the blocks against 26.7 to 26.9 W idle. The idle GPU board adds 4.9 and 5.2 mJ per query to the whole boundary. Between blocks, the per-query time and package energy vary by 2% to 3%.
+- The W0 PINN misses both targets. The recipe with the lowest validation error was Robin weight 1000, 4000 points per Adam step and width 64 (validation error 0.0135, 0.0233 and 0.0192 for seeds 0 to 2). Its seed 0 has a worst held-out error of 4.82e-2 and a mean of 1.33e-2 ([gate at 1e-2](../experiments/records/20261209T184632Z-gate-pinn.json), [gate at 1e-3](../experiments/records/20261209T184638Z-gate-pinn.json)). By the retry rule this is the W0 result, so the PINN has no query blocks.
+- The cause is the strong-form loss. The exact θ'' jumps by s = 125 at the heat-layer edges. A smooth network leaves a large residual there, and at weight 1 that residual swamps the Robin terms. Longer Adam and L-BFGS phases lowered the loss but raised the validation error. Weighting the Robin terms by 1000 cut the validation error from 0.129 to 0.020 at the same budget.
+- In every CPU training after #58, the GPU board stayed at its idle draw (12.7 to 13.5 W).
+- Training ran in float64 on the CPU; the step-cost runs of #1 found the CPU faster than the GPU at this size. Float32 was not tried for accuracy.
+
+What it did not settle (for #3 and the W1 pilot, #24):
+
+- A PINN recipe that passes 1e-2 on W0. Candidates: one network on each side of the heat-layer edges joined by interface terms (the per-layer option of Sec. 8), exact Robin conditions through an output transform, adaptive loss weights, and Levenberg–Marquardt. A project member asked for Levenberg–Marquardt; it was not built, because lowering this loss did not lower the error.
+- Validation coverage. The 8 validation sets span h_top 362 to 949 and h_bottom 416 to 959 W/(m² K), so they miss the box corners. The PINN's two worst held-out errors are at corners: (h_top, h_bottom) = (333, 333) gives 4.82e-2 and (1000, 333) gives 3.80e-2. Selection by validation error could not see that region, so W1's validation set should include the corners.
+- Sweep windows. Each sweep window holds 8 queries, about 4 to 5 ms for the LU settings, which is less than two package counter updates. Its energy ranking of the LU grids is therefore within counter noise, and W1's sweep needs longer windows. The classical setup windows (3 to 4 ms) are also shorter than the GPU counter's update period (0.1 s), so their GPU energy reads 0 J.
+- The sides check, which needs x and y inputs (W1). The GPU sampling check of the shortest stable query block, which needs a PINN that passed the gate. The warm start.
+- The gate, stop, retry and recipe rules for W1 (#3).
+
 ## 9. Deliverables
 
 - Validated classical solvers and the parametric PINN code, with tests.
