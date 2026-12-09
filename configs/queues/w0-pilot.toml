@@ -102,3 +102,12 @@ config = "configs/w0-gate-pinn-1e-2.toml"
 [[step]]
 script = "gate"
 config = "configs/w0-gate-pinn-1e-3.toml"
+
+# Query blocks of the methods that passed the gate: the classical setting at both targets.
+[[step]]
+script = "run_trials"
+config = "configs/w0-trials-classical-1e-2.toml"
+
+[[step]]
+script = "run_trials"
+config = "configs/w0-trials-classical-1e-3.toml"
