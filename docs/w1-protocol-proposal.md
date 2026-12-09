@@ -125,7 +125,7 @@ The published reference solutions use a grid-point scheme with half the source o
 
 - **Three layers or two.** The config lists the published three layers. With `interface = "per_layer"`, `pinn.py` builds one network per config layer, so three networks, with a split at z = 0.15 mm where k does not change. A two-layer config (z = 0, 0.10, 0.55 mm with k = 20, 1) has the same physics and gives two networks. This goes with the interface decision below.
 - **Overlap.** Every published test map has overlapping components, so any published layout brings overlap into W1. A layout without overlap would be our own, not published.
-- **`configs/w1-analyze.toml`.** `tests/test_configs.py` requires every `configs/w1-*.toml` to copy `[problem]`, `[params]`, and `[grid_out]` from `configs/w1-problem.toml`. `w1-analyze.toml` does not have them yet, and its header says it holds only decided values. So adding `w1-problem.toml` makes `test_every_config_copies_its_problem_tables` fail until the owner approves these values and the tables are copied there.
+- **`configs/w1-analyze.toml`.** `tests/test_configs.py` requires every `configs/w1-*.toml` to copy `[problem]`, `[params]`, and `[grid_out]` from `configs/w1-problem.toml`. `w1-analyze.toml` does not have them yet, and its header says it holds only decided values. So this proposal copies the three tables into `w1-analyze.toml` too, with a comment that they are proposed, not approved. `scripts/analyze.py` does not read them (it compares the problem hashes in the records), so this changes no behaviour. If the owner changes a value, it changes in both files.
 
 ## 5. Other decisions in #3, not decided here
 
