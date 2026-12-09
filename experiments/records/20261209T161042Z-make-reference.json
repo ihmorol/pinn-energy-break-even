@@ -1,0 +1,246 @@
+{
+  "schema_version": 2,
+  "is_template": false,
+  "run_id": "20261209T161042Z-make-reference",
+  "status": "completed",
+  "task_url": null,
+  "purpose": null,
+  "operator": null,
+  "started_at_utc": "2026-12-09T16:10:42Z",
+  "ended_at_utc": "2026-12-09T16:10:43Z",
+  "git_commit": "fc5bdff3207d0772ecbf20e3d5607d6c3ae1af4b",
+  "working_tree_dirty": false,
+  "uncommitted_changes_path": null,
+  "config_path": "configs/w0-reference.toml",
+  "config_sha256": "5efd96e87b9b2158d620e8223efe4173ed80cfdb7335a483fce88d2bfe033173",
+  "workload_id": "W0",
+  "run_kind": "reference",
+  "device_placement": null,
+  "protocol": {
+    "path": "docs/research-plan.md",
+    "commit": "294ebe23d2fcbbb759dcf6f033477d36158a7a13",
+    "stage": null,
+    "approval_reference": null,
+    "compute_budget": null,
+    "retry_policy": null
+  },
+  "environment": {
+    "hardware_id": null,
+    "cpu": null,
+    "gpu": null,
+    "memory": null,
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.13.7",
+    "pytorch": "2.15.0+cu134",
+    "scipy": "1.18.1",
+    "numpy": "2.5.3",
+    "pyamg": "5.4.1",
+    "nvidia_ml_py": "13.615.71",
+    "gpu_driver": null,
+    "gpu_power_limit_w": null,
+    "measurement_tool": "windows-energy-meter",
+    "measurement_tool_version": null,
+    "device": null,
+    "thread_count": 1,
+    "threads": {
+      "OMP_NUM_THREADS": 1,
+      "OPENBLAS_NUM_THREADS": 1,
+      "MKL_NUM_THREADS": 1,
+      "torch": null
+    }
+  },
+  "method": "refined",
+  "training_seed": null,
+  "query_seed": null,
+  "repetition": null,
+  "parameter_set_path": null,
+  "parameter_set_sha256": "b78084e058fe45ac6967ff7a6a0c0ee2595b83cc327773aad4fe5cd463055720",
+  "output_grid_path": null,
+  "output_grid_sha256": "69f3bf4578516c776ead5272c7fba4ed0da05669188eba9125c69cad475f0c4d",
+  "problem_sha256": "11db641d36a64b3c21a4666faf2db21a455f9731120a3a3259c9e6989caa460a",
+  "classical_reuse": null,
+  "model_path": null,
+  "model_sha256": null,
+  "query_batch_size": null,
+  "warmup_policy": null,
+  "gpu_synchronization": null,
+  "accuracy": {
+    "target_relative_l2": 0.001,
+    "acceptance_rule": null,
+    "reference_path": "outputs/20261209T161042Z-make-reference/references.npz",
+    "reference_error_allowance": 3.7212319532912705e-05,
+    "errors_path": "outputs/20261209T161042Z-make-reference/refinement.json",
+    "passes": null
+  },
+  "measurement": {
+    "boundary": [
+      "package-0",
+      "core"
+    ],
+    "counters": [],
+    "sampling_interval_s": 1.0,
+    "background_energy_policy": null,
+    "setup": {
+      "energy_j": null,
+      "elapsed_s": null,
+      "source_kind": null,
+      "notes": null
+    },
+    "training": {
+      "energy_j": null,
+      "elapsed_s": null,
+      "source_kind": null,
+      "notes": null
+    },
+    "query_block": {
+      "query_count": null,
+      "energy_j": null,
+      "elapsed_s": null,
+      "source_kind": null,
+      "notes": null
+    },
+    "query_blocks": [],
+    "run": {
+      "energy_j": {
+        "package-0": 18.343575,
+        "core": 1.693875
+      },
+      "elapsed_s": 0.5858698000083677,
+      "source_kind": "counter",
+      "notes": null
+    },
+    "overlap_notes": null
+  },
+  "phases": {
+    "val_references": {
+      "energy_j": {
+        "package-0": 8.142165,
+        "core": 0.72291
+      },
+      "elapsed_s": 0.26117680000606924,
+      "source_kind": "counter"
+    },
+    "heldout_references": {
+      "energy_j": {
+        "package-0": 8.05797,
+        "core": 0.800475
+      },
+      "elapsed_s": 0.2564818999962881,
+      "source_kind": "counter"
+    }
+  },
+  "training": {
+    "stop_reason": null,
+    "phase_times_s": {},
+    "history_path": null
+  },
+  "solver": {
+    "method": "cg_amg",
+    "rtol": 1e-10,
+    "iteration_counts": [
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      10,
+      10,
+      10,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      8,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      10,
+      10,
+      10,
+      10,
+      9,
+      10,
+      9,
+      10,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      10,
+      10,
+      10,
+      9,
+      9,
+      10,
+      10,
+      10,
+      10,
+      9,
+      10,
+      9,
+      10,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      10,
+      10,
+      9,
+      9,
+      9,
+      10
+    ]
+  },
+  "deployment_cost_policy": null,
+  "study_energy_entry_ids": [
+    "20261209T161042Z-make-reference-1",
+    "20261209T161042Z-make-reference-2"
+  ],
+  "raw_artifacts": [
+    {
+      "path": "outputs/20261209T161042Z-make-reference/refinement.json",
+      "sha256": "f7ac710ce296dad35296d60825b7b99b7fded099c6d07fb41db38f545145881a"
+    },
+    {
+      "path": "outputs/20261209T161042Z-make-reference/references.npz",
+      "sha256": "6a5be62d1280f684a67ebf6107d44182b59f97d1886f68d2421054290b5cd4e6"
+    }
+  ],
+  "failure_or_stop_reason": null,
+  "warnings": [],
+  "notes": "reference error estimate 3.721e-05: the largest refinement estimate plus the change 1.221e-13 on G from a finest-grid solve at rtol / 10"
+}
