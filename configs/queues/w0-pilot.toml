@@ -74,3 +74,14 @@ seed = 0
 script = "train_pinn"
 config = "configs/w0-train-bc1000-points4000-width64.toml"
 seed = 0
+
+# The recipe rule's pick for both targets (docs/research-plan.md Sec. 8): seed 0 ran above.
+[[step]]
+script = "train_pinn"
+config = "configs/w0-train-bc1000-points4000-width64.toml"
+seed = 1
+
+[[step]]
+script = "train_pinn"
+config = "configs/w0-train-bc1000-points4000-width64.toml"
+seed = 2
