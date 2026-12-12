@@ -2,7 +2,7 @@
 
 [![Heat flow inside the W1 chip: a 15 s preview of the 134 s video. Click to open the full video.](docs/figures/chip-heat-animation/chip-heat-preview.gif)](docs/figures/chip-heat-animation/chip-heat.mp4)
 
-**Video: [heat inside the study's chip](docs/figures/chip-heat-animation/chip-heat.mp4)** (134 s). It shows the W1 chip heating up, a cut through its hottest point, the full range of top and bottom cooling, the W0 pilot chip next to W1, and what the PINN is trained on. Every temperature comes from the project's finite-difference solver. The PINN chapter is a short demo run, not a study result. The [video guide](docs/figures/chip-heat-animation/video-guide.md) explains every scene.
+**Video: [heat inside the study's chip](docs/figures/chip-heat-animation/chip-heat.mp4)** (134 s). It shows the W1 chip heating up, a cut through its hottest point, the full range of top and bottom cooling, the W0 pilot chip next to W1, and what the PINN is trained on. Every temperature comes from the project's finite-difference solver. The PINN chapter is a short demo run, not a study result. The [video guide](docs/figures/chip-heat-animation/video-guide.md) explains every scene. The [interactive 3D view](https://claude.ai/artifact/Nsg73Sj3cfWA6HXeekf8WT) has a play bar and chapter markers, and you can drag to turn the chip. It is private to the owner until they share it.
 
 Green Computing research project, aimed at a journal paper. The goal was widened on 2026-11-30. No solver, PINN, or energy run exists yet.
 

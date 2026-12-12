@@ -23,6 +23,10 @@ Read the [video guide](video-guide.md) for a scene-by-scene explanation and answ
 
 ## How to view the page
 
+A hosted copy runs at [claude.ai/artifact/Nsg73Sj3cfWA6HXeekf8WT](https://claude.ai/artifact/Nsg73Sj3cfWA6HXeekf8WT). It is private to the owner until they share it. The host serves no `.bin` files, so that copy keeps each data file as gzip then base64 text (`data/<name>.gz.txt`), and its `scene.js` unpacks them in the browser. Nothing else differs.
+
+To run it locally:
+
 The page loads ES modules and binary data, so the browser needs a local server. No network is used. Make `data/` first (see below), because it is not stored in Git.
 
 ```bash
