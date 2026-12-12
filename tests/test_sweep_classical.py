@@ -71,6 +71,9 @@ class SweepClassicalTest(ScriptChecks, unittest.TestCase):
             self.assertEqual(set(c["phases_s"]), {"assembly", "setup", "system", "solve", "interpolation"})
             self.assertEqual(len(c["iterations"]), self.cfg["params"]["n_val"])
             self.assertEqual(c["method"] == "lu", set(c["iterations"]) == {0})
+            # Without [sweep] min_window_s each window holds one pass over the validation set.
+            self.assertEqual(c["rounds"], 1)
+        self.assertEqual(self.record["accuracy"]["acceptance_rule"], "worst")
 
     def test_picks_the_cheapest_passing_setting(self):
         candidates, chosen = self.sweep["candidates"], self.sweep["chosen"]
@@ -93,6 +96,8 @@ class SweepClassicalTest(ScriptChecks, unittest.TestCase):
         changes = [
             ('methods = ["lu", "cg_amg", "cg_ilu"]', 'methods = ["lu", "cg_amg"]'),
             ("maxiter = 1000", "maxiter = 1"),
+            # A failing setting still stops at its first capped solve when windows have a minimum length.
+            ('energy_counter = "package-0"', 'energy_counter = "package-0"\nmin_window_s = 0.05'),
         ]
         root, config, cfg = sweep_root(self.enterContext(tempfile.TemporaryDirectory()), changes)
         done = run(self.script, "--config", config, "--root", root)
@@ -105,8 +110,10 @@ class SweepClassicalTest(ScriptChecks, unittest.TestCase):
         for c in candidates:
             if c["method"] == "lu":
                 self.assertIsNone(c["failure"])
+                self.assertGreater(c["rounds"], 1)
                 continue
             self.assertIn("at its cap", c["failure"])
+            self.assertEqual((c["rounds"], c["iterations"]), (1, [1]))
             self.assertIsNone(c["errors"])
             self.assertEqual(c["passes"], dict.fromkeys(targets, False))
             self.assertEqual(c["iterations"][-1], 1)
@@ -127,6 +134,37 @@ class SweepClassicalTest(ScriptChecks, unittest.TestCase):
         self.assertEqual(choose(candidates, "0.1", cost), 3)
         self.assertEqual(choose(candidates + [cand(True, 1.0, 3.0)], "0.1", cost), 3)
         self.assertIsNone(choose(candidates[:1], "0.1", cost))
+
+    def test_min_window_repeats_passes_and_the_lower_quantile_judges(self):
+        min_window_s = 0.2
+        changes = [
+            ('methods = ["lu", "cg_amg", "cg_ilu"]', 'methods = ["lu"]'),
+            ('rule = "worst"', 'rule = "quantile"\nquantile = 0.95\nquantile_method = "lower"'),
+            ('energy_counter = "package-0"', f'energy_counter = "package-0"\nmin_window_s = {min_window_s}'),
+        ]
+        root, config, cfg = sweep_root(self.enterContext(tempfile.TemporaryDirectory()), changes)
+        done = run(self.script, "--config", config, "--root", root)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        [record] = records(root)
+        self.assertEqual(record["accuracy"]["acceptance_rule"], "quantile 0.95, lower")
+        sweep = json.loads(artifacts(self, root, record)["sweep.json"].read_text(encoding="utf-8"))
+        n_val = cfg["params"]["n_val"]
+        one_pass = {tuple(c["n_cells"]): c for c in self.sweep["candidates"] if c["method"] == "lu"}
+        self.assertEqual([tuple(c["n_cells"]) for c in sweep["candidates"]], list(one_pass))
+        for c in sweep["candidates"]:
+            with self.subTest(n_cells=c["n_cells"]):
+                # A W0 pass takes a few ms, so a 0.2 s window holds many passes.
+                self.assertGreater(c["rounds"], 1)
+                self.assertEqual(c["iterations"], [0] * n_val)
+                # The per-query cost divides the whole window by every query of every pass.
+                window_s = c["per_query"]["elapsed_s"] * c["rounds"] * n_val
+                self.assertGreaterEqual(window_s, min_window_s * (1 - 1e-9))
+                self.assertLess(window_s, 2 * min_window_s)
+                # The errors come from the first pass, so they match the one-pass sweep.
+                np.testing.assert_allclose(c["errors"], one_pass[tuple(c["n_cells"])]["errors"], rtol=1e-12)
+                # With 8 validation errors the lower 0.95 quantile is the second largest.
+                second = sorted(c["errors"])[-2]
+                self.assertEqual(c["passes"], {repr(t): second <= t for t in cfg["gate"]["targets"]})
 
 
 if __name__ == "__main__":

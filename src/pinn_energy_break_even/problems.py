@@ -99,6 +99,15 @@ def parameter_sets(cfg):
     h_box, par = load_problem(cfg)["h_box"], cfg["params"]
     corners = np.array(list(itertools.product(*h_box)))
     val = qmc.scale(qmc.Sobol(2, rng=par["seed_val"]).random(par["n_val"]), *h_box.T)
+    frac = par.get("val_near_corner_frac")
+    if frac is not None:
+        if not 0 < frac < 0.5:
+            raise ValueError(f"[params] val_near_corner_frac = {frac}, expected 0 < frac < 0.5")
+        # Four points frac of the range in from each corner, after the Sobol rows, so the validation set sees the
+        # corner region while the held-out corners stay unseen.
+        lo, hi = h_box[:, 0], h_box[:, 1]
+        inner = np.stack([lo + frac * (hi - lo), hi - frac * (hi - lo)], axis=1)
+        val = np.vstack([val, np.array(list(itertools.product(*inner)))])
     sobol = qmc.Sobol(2, rng=par["seed_heldout"]).random(par["n_heldout"] - len(corners))
     heldout = np.vstack([corners, qmc.scale(sobol, *h_box.T)])
     if np.any(np.all(val[:, None, :] == heldout[None, :, :], axis=2)):
