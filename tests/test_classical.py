@@ -7,6 +7,7 @@ from pathlib import Path
 from unittest import mock
 
 import numpy as np
+from scipy.interpolate import RegularGridInterpolator
 from scipy.sparse.linalg import cg, spilu
 
 from pinn_energy_break_even import classical, evaluate, problems
@@ -203,21 +204,51 @@ class SolverTest(unittest.TestCase):
             classical.solve(self.a, self.b, "gmres", None, RTOL, MAXITER)
 
 
+def layered_field(problem, points, slope_xy, flux):
+    """2 + slope_xy . (x, y) + f(z) at points (M, 3) in m, with f linear in each layer and k f' = flux in every layer.
+
+    Such a rise carries the same flux through every interface, as a solution does, so it has a kink wherever k jumps.
+    """
+    z_layers, k = problem["layer_z_m"], problem["k_w_per_mk"]
+    base = np.concatenate([[0.0], np.cumsum(flux / k * np.diff(z_layers))])
+    layer = np.clip(np.searchsorted(z_layers, points[:, 2], side="right") - 1, 0, len(k) - 1)
+    return 2.0 + points[:, :2] @ slope_xy + base[layer] + flux / k[layer] * (points[:, 2] - z_layers[layer])
+
+
 class OnGridTest(unittest.TestCase):
-    def check_linear(self, problem, n, n_xyz, slope):
+    def check_layered(self, problem, n, n_xyz, slope_xy, flux=2000.0):
         grid = classical.make_grid(problem, n)
         G = problems.output_grid({"grid_out": {"n_xyz": n_xyz}}, problem)
         centres = np.stack(np.meshgrid(*grid["centres"], indexing="ij"), axis=-1).reshape(-1, 3)
-        field = 2.0 + centres @ slope
-        # Linear interpolation is exact for a linear field up to rounding of the coordinates.
-        np.testing.assert_allclose(classical.on_grid(field, grid, G), 2.0 + G @ slope, rtol=1e-12)
+        field = layered_field(problem, centres, slope_xy, flux)
+        # Exact up to rounding: linear between nodes, and the face value of the half cells in series is the exact
+        # value on each interface.
+        np.testing.assert_allclose(classical.on_grid(field, grid, G), layered_field(problem, G, slope_xy, flux),
+                                   rtol=1e-12)
+        return grid, G, field
 
-    def test_linear_field_is_exact_on_all_points_and_faces(self):
-        self.check_linear(W1, (3, 4, 11), [5, 6, 9], np.array([300.0, -700.0, 2000.0]))
+    def test_layered_field_is_exact_on_all_points_faces_and_interfaces(self):
+        # Interfaces at 4 and 6 of 22 z cells, and G with points on both (every 0.05 mm in z).
+        grid, G, field = self.check_layered(W1, (3, 4, 22), [5, 6, 12], np.array([300.0, -700.0]))
+        np.testing.assert_array_equal(grid["interfaces"], [4, 6])
+        np.testing.assert_array_equal(grid["k_z"], np.repeat(W1["k_w_per_mk"], [4, 2, 16]))
+        # The case needs the interface nodes: linear interpolation between the cell centres alone misses the kink.
+        centres_only = RegularGridInterpolator(grid["centres"], field.reshape(3, 4, 22), bounds_error=False,
+                                               fill_value=None)(G)
+        self.assertGreater(np.max(np.abs(centres_only - layered_field(W1, G, np.array([300.0, -700.0]), 2000.0))), 1e-3)
 
     def test_axis_with_one_cell_is_constant(self):
-        self.check_linear(W1, (1, 4, 11), [3, 5, 7], np.array([0.0, -700.0, 2000.0]))
-        self.check_linear(W0, (1, 1, 11), W0_CFG["grid_out"]["n_xyz"], np.array([0.0, 0.0, 2000.0]))
+        self.check_layered(W1, (1, 4, 11), [3, 5, 7], np.array([0.0, -700.0]))
+        self.check_layered(W0, (1, 1, 11), W0_CFG["grid_out"]["n_xyz"], np.array([0.0, 0.0]))
+
+    def test_one_layer_has_no_interface_nodes(self):
+        # W0 has one layer, so on_grid is the plain linear interpolation from the cell centres, as before #22.
+        grid = classical.make_grid(W0, (1, 1, 44))
+        self.assertEqual(len(grid["interfaces"]), 0)
+        G = problems.output_grid(W0_CFG, W0)
+        x = np.sin(np.linspace(0.0, 3.0, 44))
+        plain = RegularGridInterpolator([grid["centres"][2]], x, bounds_error=False, fill_value=None)(G[:, 2:])
+        np.testing.assert_array_equal(classical.on_grid(x, grid, G), plain)
 
     def test_point_outside_the_chip_raises(self):
         grid = classical.make_grid(W0, (1, 1, 11))
