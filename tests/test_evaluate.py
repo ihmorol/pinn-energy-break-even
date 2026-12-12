@@ -69,6 +69,37 @@ class PassesTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unknown rule"):
             evaluate.passes(self.errors, 1e-3, "mean")
 
+    def test_lower_quantile_lets_exactly_one_set_miss(self):
+        # The linear 0.95 quantile of 20 errors is 0.009 + 0.05 * (0.05 - 0.009) = 0.01105, above the target;
+        # the lower one is the second-largest error, 0.009.
+        errors = np.array([0.005] * 18 + [0.009, 0.05])
+        self.assertFalse(evaluate.passes(errors, 1e-2, "quantile", 0.95))
+        self.assertFalse(evaluate.passes(errors, 1e-2, "quantile", 0.95, "linear"))
+        self.assertTrue(evaluate.passes(errors, 1e-2, "quantile", 0.95, "lower"))
+        # A second miss fails the lower rule as well.
+        errors[0] = 0.02
+        self.assertFalse(evaluate.passes(errors, 1e-2, "quantile", 0.95, "lower"))
+        # Over 12 validation errors the lower 0.95 quantile is also the second largest.
+        twelve = np.array([0.001] * 10 + [0.008, 0.5])
+        self.assertTrue(evaluate.passes(twelve, 1e-2, "quantile", 0.95, "lower"))
+        self.assertFalse(evaluate.passes(twelve, 7e-3, "quantile", 0.95, "lower"))
+
+    def test_the_worst_rule_ignores_the_quantile_method(self):
+        self.assertFalse(evaluate.passes(self.errors, 4.9e-2, "worst", 0.95, "lower"))
+
+    def test_unknown_quantile_method_raises(self):
+        with self.assertRaisesRegex(ValueError, "unknown quantile method"):
+            evaluate.passes(self.errors, 1e-3, "quantile", 0.95, "nearest")
+
+
+class RuleLabelTest(unittest.TestCase):
+    def test_labels(self):
+        self.assertEqual(evaluate.rule_label("worst"), "worst")
+        self.assertEqual(evaluate.rule_label("worst", 0.95, "lower"), "worst")
+        # The linear quantile keeps the wording of the records made before the method option.
+        self.assertEqual(evaluate.rule_label("quantile", 0.9), "quantile 0.9")
+        self.assertEqual(evaluate.rule_label("quantile", 0.95, "lower"), "quantile 0.95, lower")
+
 
 if __name__ == "__main__":
     unittest.main()

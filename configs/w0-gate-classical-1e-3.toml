@@ -1,0 +1,57 @@
+# Accuracy gate (issue #2) of the classical setting that sweep run 20261209T172055Z-sweep-classical chose at
+# 1.0e-3 (candidate 14, by energy and by runtime), run by scripts/gate.py. LU uses no rtol or maxiter, so the
+# table leaves them out.
+# [problem], [params] and [grid_out] are copied unchanged from configs/w0-problem.toml (tests/test_configs.py).
+
+[run]
+kind = "gate"
+
+[measure]
+# The gate makes no energy claim; its energy is study electricity, so the CPU counters still meter it.
+# The pilot machine runs Windows 11, so the CPU zones come from the Windows Energy Meter counters (issue #1).
+counter_source = "windows-energy-meter"
+zones = ["package-0", "core"]
+gpu = false
+poll_s = 1.0
+
+[gate]
+# "classical" judges [classical]; "pinn" judges the model in [model] with the [pinn] table it was trained with.
+method = "classical"
+target = 1.0e-3
+# Worst case, decided for W0 before any W0 run (docs/research-plan.md Sec. 8).
+rule = "worst"
+# Used only by rule = "quantile".
+quantile = 0.95
+threads = 1
+# The W0 references of run 20261209T161042Z-make-reference (issue #1), relative to the repository root.
+references = "outputs/20261209T161042Z-make-reference/references.npz"
+
+[classical]
+n_cells = [1, 1, 44]
+method = "lu"
+
+[problem]
+workload = "W0"
+size_m = [1.0e-3, 1.0e-3, 0.55e-3]
+layer_z_m = [0.0, 0.55e-3]
+k_w_per_mk = [0.1]
+t_amb_k = 298.15
+# Not published: the W0 pilot (#2) fixes it. 1 K keeps theta equal to the rise in K.
+dt_ref_k = 1.0
+# Rows x0, x1, y0, y1, z0, z1 in m, then q in W/m³: 0.000625 W over 1 mm x 1 mm x 0.05 mm.
+sources = [[0.0, 1.0e-3, 0.0, 1.0e-3, 0.25e-3, 0.30e-3, 1.25e7]]
+
+[params]
+h_min = 333.33
+h_max = 1000.0
+# Not published: W0 pilot settings that #2 may change. n_heldout counts the four box corners,
+# so both sets draw a power of 2 of Sobol points.
+n_val = 8
+n_heldout = 20
+seed_val = 1
+seed_heldout = 2
+
+[grid_out]
+# W0 does not change in x or y, so those axes use the mid-plane. z every 0.01 mm puts
+# grid points on the heat-layer edges.
+n_xyz = [1, 1, 56]

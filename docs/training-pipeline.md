@@ -197,3 +197,5 @@ All reads were by an AI agent; a team member should check the claims used in the
 - Device and precision for PINN training and queries, after the C3 and C24 pilot checks.
 - Maximum retry attempts in the deployment policy.
 - Whether FiLM conditioning (C14) is allowed as a fallback if the plain parametric MLP fails the gate.
+
+For W1, a project member put forward answers on 2026-12-12, not yet approved ([research plan, Sec. 8](research-plan.md#w1-choices-relayed-for-3-2026-12-12)): a 95th-percentile gate read as "at most one held-out set may miss"; validation reference solves counted in setup cost; a fixed-budget stop rule; seeds 0, 1 and 2 with no retries; training on the device with the lower energy per step, in float64; and FiLM as the second fallback, after Levenberg–Marquardt, if the best plain seed-0 recipe misses the target on the validation set.

@@ -1,0 +1,113 @@
+# Issue #2, the W0 pilot on the pilot machine, run by
+# python scripts/run_queue.py --queue configs/queues/w0-pilot.toml --root .
+# The classical error-matching sweep, then the pilot checks of docs/training-pipeline.md Sec. 7 on training seed 0:
+# configs/w0-train.toml and the four configs that each change one of its settings, then two longer budgets added after
+# those five missed 1e-2, then three weightings of the top and bottom terms, then weight 1000 combined with the larger
+# Adam batch, the wider network and both. The recipe rule in docs/research-plan.md Sec. 8 then picks the recipe whose
+# seeds 1 and 2 follow, and the gate and trial steps.
+
+[[step]]
+script = "sweep_classical"
+config = "configs/w0-sweep.toml"
+
+[[step]]
+script = "train_pinn"
+config = "configs/w0-train.toml"
+seed = 0
+
+[[step]]
+script = "train_pinn"
+config = "configs/w0-train-adam-only.toml"
+seed = 0
+
+[[step]]
+script = "train_pinn"
+config = "configs/w0-train-width64.toml"
+seed = 0
+
+[[step]]
+script = "train_pinn"
+config = "configs/w0-train-points4000.toml"
+seed = 0
+
+[[step]]
+script = "train_pinn"
+config = "configs/w0-train-lbfgs8000.toml"
+seed = 0
+
+[[step]]
+script = "train_pinn"
+config = "configs/w0-train-adam10k-lbfgs10k.toml"
+seed = 0
+
+[[step]]
+script = "train_pinn"
+config = "configs/w0-train-adam30k-lbfgs10k.toml"
+seed = 0
+
+[[step]]
+script = "train_pinn"
+config = "configs/w0-train-bc100.toml"
+seed = 0
+
+[[step]]
+script = "train_pinn"
+config = "configs/w0-train-bc1000.toml"
+seed = 0
+
+[[step]]
+script = "train_pinn"
+config = "configs/w0-train-bc10000.toml"
+seed = 0
+
+[[step]]
+script = "train_pinn"
+config = "configs/w0-train-bc1000-points4000.toml"
+seed = 0
+
+[[step]]
+script = "train_pinn"
+config = "configs/w0-train-bc1000-width64.toml"
+seed = 0
+
+[[step]]
+script = "train_pinn"
+config = "configs/w0-train-bc1000-points4000-width64.toml"
+seed = 0
+
+# The recipe rule's pick for both targets (docs/research-plan.md Sec. 8): seed 0 ran above.
+[[step]]
+script = "train_pinn"
+config = "configs/w0-train-bc1000-points4000-width64.toml"
+seed = 1
+
+[[step]]
+script = "train_pinn"
+config = "configs/w0-train-bc1000-points4000-width64.toml"
+seed = 2
+
+# The gate of both methods at both targets (docs/research-plan.md Sec. 8).
+[[step]]
+script = "gate"
+config = "configs/w0-gate-classical-1e-2.toml"
+
+[[step]]
+script = "gate"
+config = "configs/w0-gate-classical-1e-3.toml"
+
+[[step]]
+script = "gate"
+config = "configs/w0-gate-pinn-1e-2.toml"
+
+[[step]]
+script = "gate"
+config = "configs/w0-gate-pinn-1e-3.toml"
+
+# Query blocks of the methods that passed the gate: the classical setting at both targets.
+[[step]]
+script = "run_trials"
+config = "configs/w0-trials-classical-1e-2.toml"
+
+[[step]]
+script = "run_trials"
+config = "configs/w0-trials-classical-1e-3.toml"
