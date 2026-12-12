@@ -274,7 +274,7 @@ Verification gate V: the classical solver must show an observed order of at leas
 | 17 | Analysis and course report | 15, 16 | none | `scripts/analyze.py` | [#29](https://github.com/ihmorol/pinn-energy-break-even/issues/29) |
 | 18 | Stage 2 design | 17 checked | owner | this file | [#30](https://github.com/ihmorol/pinn-energy-break-even/issues/30) |
 
-Task 13 before task 14 keeps the predictor blind, which is open decision 3 below. The research plan's Stage 1 table now runs the predictor in week 7, after training.
+Task 13 before task 14 keeps the predictor blind (decision 3, approved for W1 on 2026-12-12). The research plan's Stage 1 table runs the predictor in week 6, after the seed-0 tuning and before full training.
 
 ## 6. Rules for contributors and agents
 
@@ -297,4 +297,4 @@ Skills to load for each task are listed in its issue. For every task: [research-
 8. Use `spilu` as the stand-in for incomplete Cholesky, or approve a package for true incomplete Cholesky.
 9. Keep or drop W3, and a source for density and heat capacity before W2.
 
-On 2026-12-12 a project member put forward W1 choices for decisions 3 to 8, not yet approved ([research plan, Sec. 8](research-plan.md#w1-choices-relayed-for-3-2026-12-12)): the predictor before full training (3); the Windows 11 pilot machine with the Windows Energy Meter instead of native Linux, and the wall meter still open (4); a 95th-percentile gate read as "at most one held-out set may miss", the W0 stop and retry rules, and validation solves counted in setup cost (5); the warm start only if time allows (6); the published three layers with the #53 values (7); and `spilu` with its limit stated (8). Decision 9 is a Stage 2 item and stays open.
+On 2026-12-12 the owner approved the W1 answers to decisions 3 to 8, with changes ([research plan, Sec. 8](research-plan.md#w1-protocol-approved-2026-12-12-3)): the predictor before full training (3); the Windows 11 pilot machine with the Windows Energy Meter and NVML instead of native Linux, and the wall meter still open (4); the worst-case gate as in W0 (not the proposed "at most one held-out set may miss"), the W0 stop and retry rules, and validation solves counted in setup cost (5); the warm start only if time allows (6); the published three layers with the #53 values (7); and `spilu` with its limit stated (8). The supervisor has not approved yet; the owner started the W1 runs before that, as an owner decision. Decision 1's W1 budget cap follows the estimate runs. Decision 9 is a Stage 2 item and stays open.

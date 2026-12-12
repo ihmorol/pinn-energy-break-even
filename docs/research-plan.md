@@ -4,7 +4,7 @@
 
 **Course:** Green Computing. The longer goal is a journal paper.
 
-**Status (2026-12-01):** The goal was widened on 2026-11-30 by the repository owner, after a documented novelty review. On 2026-12-01 the owner approved one real use case for the workloads: steady thermal simulation of 3D chips, taken from the DeepOHeat papers (Section 5). The goal, contributions, questions, and protocol did not change. No solver, PINN, or energy run exists yet. Nothing in this plan is a measured result.
+**Status (2026-12-12):** The goal was widened on 2026-11-30 by the repository owner, after a documented novelty review. On 2026-12-01 the owner approved one real use case for the workloads: steady thermal simulation of 3D chips, taken from the DeepOHeat papers (Section 5). The W0 pilot ran on 2026-12-09: the classical solver passed both targets and the PINN missed both (Sec. 8). On 2026-12-12 the owner approved the W1 protocol with changes and started the W1 runs; the supervisor has not approved it yet (Sec. 7 and 8). Only the W0 pilot records in Sec. 8 are measured results.
 
 This file holds the goal, scope, stages, and open decisions. The [methodology](methodology.md) holds the detailed protocol. The [gap analysis](literature/gap-analysis.md) holds the evidence for why this work is needed.
 
@@ -93,8 +93,8 @@ The vision is wide, but delivery is in two stages so that Stage 1 is a complete 
 |---|---|---|
 | 1-2 | Pilot on W0. Check energy counters and their noise. Confirm machine and compute budget. Freeze the W1 protocol. | Pilot record, frozen protocol |
 | 3-5 | Build the error-matched classical baseline for W1 (direct and CG with AMG). Build and train the parametric PINN with full logging. | Validated solvers, training ledger |
-| 6 | Accuracy gate on held-out parameters at 1e-2 and 1e-3 | Gate results, failures recorded |
-| 7 | Pilot predictor run for W1, done before the full trials | Predicted break-even with its interval |
+| 6 | Pilot predictor run for W1, after the seed-0 tuning and before full training (implementation plan task 13 before 14), so its check is blind | Predicted break-even with its interval |
+| 7 | Full training of three seeds and the accuracy gate on held-out parameters at 1e-2 and 1e-3 | Gate results, failures recorded |
 | 8-9 | Energy and runtime trials for W1, CPU and GPU placement, three or more seeds | Measured break-even with uncertainty |
 | 10 | Warm-start check on W1, if time allows | First warm-start result or a recorded reason it was skipped |
 | 11-12 | Analysis and course report | Report with measured results and their limits |
@@ -105,19 +105,19 @@ W1b, W2, and W3 if kept, with the same protocol; the full device-placement compa
 
 ## 7. Approvals and records
 
-- The repository owner approved the wider goal on 2026-11-30, and the chip thermal use case for W0, W1, and W1b on 2026-12-01. On 2026-12-09 a project member relayed gate A approval of the pilot machine, the W0 protocol and the W0 compute budget in the working session; the names of the approvers were not stated, and the owner should add them here. W1 still needs its own approval of protocol and budget (#3); the choices a project member put forward for it on 2026-12-12 are in Sec. 8, "W1 choices relayed for #3".
+- The repository owner approved the wider goal on 2026-11-30, and the chip thermal use case for W0, W1, and W1b on 2026-12-01. On 2026-12-09 a project member relayed gate A approval of the pilot machine, the W0 protocol and the W0 compute budget in the working session; the names of the approvers were not stated, and the owner should add them here. On 2026-12-12 the owner approved the W1 protocol with changes, approved the W1 values of #53, and started the W1 runs before the supervisor's approval, as an owner decision. The W1 budget cap waits for the estimate runs. Details are in Sec. 8, "W1 protocol, approved 2026-12-12".
 - Cloud jobs, paid compute, external uploads, and large runs need explicit approval.
 - The submitted proposal in `docs/proposal/` stays unchanged as the record of what was first submitted. It describes the original single-problem study. This plan is the current reference.
 
 ## 8. Decisions to freeze during the pilot
 
-- [ ] Machine, counter access (RAPL, NVML), common measurement boundary, and whether a wall meter is available. Decided 2026-12-09 (relayed by a project member): the pilot machine is the Windows 11 PC of the [counter check](../experiments/records/20261209T160936Z-check-counters.json), read through the Windows Energy Meter and NVML; the boundary is the CPU package plus the GPU board (implementation plan decision 4); the W0 budget has no cap in hours or joules, and runs continue until the W0 work is done. Still open: whether a wall meter is available, and the per-phase budget for W1.
+- [ ] Machine, counter access (RAPL, NVML), common measurement boundary, and whether a wall meter is available. Decided 2026-12-09 (relayed by a project member): the pilot machine is the Windows 11 PC of the [counter check](../experiments/records/20261209T160936Z-check-counters.json), read through the Windows Energy Meter and NVML; the boundary is the CPU package plus the GPU board (implementation plan decision 4); the W0 budget has no cap in hours or joules, and runs continue until the W0 work is done. For W1 (2026-12-12): the same machine and boundary; the budget cap is proposed from the estimate runs and needs the owner's approval before tuning. Still open: whether a wall meter is available, and that W1 cap.
 - [x] Use case and governing equations for W0, W1, and W1b (owner, 2026-12-01; see [model-equations.md](model-equations.md)).
-- [ ] Fixed heat-source layout for W1, component shape (check against the DeepOHeat-v1 data files), source subsets for W1b, scaling constant ΔT_ref, and reference-solution grids.
-- [ ] Single network across the chip layers, or one network per layer joined by interface terms (try both in the pilot and charge both).
+- [ ] Fixed heat-source layout for W1, component shape (check against the DeepOHeat-v1 data files), source subsets for W1b, scaling constant ΔT_ref, and reference-solution grids. W1 values approved 2026-12-12 (#53, [w1-protocol-proposal.md](w1-protocol-proposal.md), `configs/w1-problem.toml`); the W1 reference grids come from the refinement check (#22). Open: the W1b source subsets (Stage 2).
+- [x] Single network across the chip layers, or one network per layer joined by interface terms (try both in the pilot and charge both). For W1, approved 2026-12-12: one network per layer is the start, and one network across the layers is tried once on seed 0 ("W1 protocol, approved 2026-12-12" below).
 - [ ] Keep or drop W3 before Stage 2; find a source for density and heat capacity before W2.
-- [ ] Training, validation, and held-out parameter sets; output grid; accuracy acceptance rule. For W0, decided 2026-12-09 (relayed by a project member): a target passes only if every one of the 20 held-out parameter sets meets it (worst case), for both methods; the classical sweep picks its grid by the same rule on the validation set.
-- [ ] Classical solver candidates and the error-matching sweep (grid sizes and tolerances).
+- [ ] Training, validation, and held-out parameter sets; output grid; accuracy acceptance rule. For W0, decided 2026-12-09 (relayed by a project member): a target passes only if every one of the 20 held-out parameter sets meets it (worst case), for both methods; the classical sweep picks its grid by the same rule on the validation set. For W1, approved 2026-12-12: the same worst-case rule, with four near-corner validation points ("W1 protocol, approved 2026-12-12" below).
+- [x] Classical solver candidates and the error-matching sweep (grid sizes and tolerances). For W1: a sparse direct solver, CG with AMG, and CG with `spilu`; the sweep config of #23 sets the grids and tolerances, with windows of at least 1 s ("W1 protocol, approved 2026-12-12" below).
 - [ ] PINN architecture range, tuning budget, training budget, number of seeds (three or more), stopping and retry rules. For W0, decided 2026-12-09 (relayed by a project member), before any W0 training run:
   - Stop rule: a fixed budget, as `configs/w0-train.toml` sets it (Adam steps, then an L-BFGS iteration cap, with a time cap); the best L-BFGS state by validation error is kept.
   - Seeds and retries: seeds 0, 1 and 2 of one recipe per target, and no further attempts. The gate judges the seed with the lowest validation error; if it fails, that failure is the W0 result for that target.
@@ -127,9 +127,9 @@ W1b, W2, and W3 if kept, with the same protocol; the full device-placement compa
   - Both longer budgets did worse (best validation errors 0.152 and 0.132): past about 3500 Adam steps the validation error rose while the loss fell, so lowering this loss moved the network away from the solution. On 2026-12-10 the project member chose three weightings of the top and bottom Robin terms instead (100, 1000 and 10000 against 1 for the PDE), on the base budget and under the same recipe rule.
   - Weight 1000 gave the lowest validation error, 0.020, against 0.129 at weight 1 (weight 100: 0.043; weight 10000: 0.021). Before any gate run, the project member chose three more checks on the validation set: weight 1000 combined with 4000 points per Adam step, with width 64, and with both. The recipe rule then runs over all thirteen seed-0 checks.
   - None of the thirteen seed-0 checks met 1e-2 on the validation set. The lowest validation error was 0.0135, from weight 1000 with 4000 points per Adam step and width 64 (`configs/w0-train-bc1000-points4000-width64.toml`), so by the rule that recipe trains seeds 1 and 2 and goes to the gate at both targets.
-  - W1's rules are set in #3; the choices relayed on 2026-12-12 are under "W1 choices relayed for #3" below.
-- [ ] Query workload, batching, warm-up, repetitions, timing synchronization, idle-power treatment, and uncertainty method.
-- [ ] Pilot predictor recipe and the agreement criterion, written down before the full trials.
+  - W1's rules were approved on 2026-12-12, under "W1 protocol, approved 2026-12-12" below.
+- [x] Query workload, batching, warm-up, repetitions, timing synchronization, idle-power treatment, and uncertainty method. As in the W0 trials (methodology Sec. 6 and 7), with W1 trial blocks of at least 5 s on both placements ("W1 protocol, approved 2026-12-12" below).
+- [x] Pilot predictor recipe and the agreement criterion, written down before the full trials. Approved 2026-12-12: `power_law_floor`, `predictor_fraction = 0.1`, f = 2 ("W1 protocol, approved 2026-12-12" below).
 - [ ] Run-record and ledger formats.
 
 Record any later change and its reason. Do not change the comparison silently to favor either method.
@@ -156,57 +156,57 @@ What it did not settle (for #3 and the W1 pilot, #24):
 - The sides check, which needs x and y inputs (W1). The GPU sampling check of the shortest stable query block, which needs a PINN that passed the gate. The warm start.
 - The gate, stop, retry and recipe rules for W1 (#3).
 
-### W1 choices relayed for #3 (2026-12-12)
+### W1 protocol, approved 2026-12-12 (#3)
 
-On 2026-12-12 a project member answered the open #3 questions in the working session, after the W0 result above. **These are choices put forward for approval, not frozen values.** W1 still needs the owner's and supervisor's approval of its protocol and budget (Sec. 7, gate A), and the W1 values of #53. Until then, the rules elsewhere in the docs stay as they are. The edits that follow approval are listed at the end.
+On 2026-12-12 a project member put forward W1 choices in the working session (#66, with the code options of #67). The same day the owner (@ihmorol) reviewed them with an AI agent (Claude Code) and approved them with the changes marked **Changed** below. The owner also approved the W1 values of #53 (layout, ΔT_ref, output grid G). The supervisor has not approved the W1 protocol yet. The owner chose to start the W1 runs before that approval, and this is recorded here as an owner decision (gate A, implementation plan Sec. 5). The W0 rules above stay as they are.
 
 Accuracy and rules:
 
-- Gate rule: the 95th percentile over the held-out sets, read as "at most one set may miss": the second-largest error must meet the target (`numpy.quantile(errors, 0.95, method="lower")`, which is the second-largest of 20 and of 12). It binds both methods, and the classical sweep uses the same rule on the validation set. The worst-case error is reported beside it. Reason (chosen by the assistant at the member's request, as the option that keeps W0 and W1 comparable): a single extreme parameter set should not decide the whole gate. The rule binds both methods equally, and the sweep under it may also give the classical solver a cheaper grid. This changes the W0 rule (worst case). In practice it mainly helps the PINN, since the classical solver passed W0 with a wide margin, so the worst-case result stays in every table.
-- The code's default quantile is NumPy's linear one, which can still fail on one extreme set (second-largest 0.009 and largest 0.05 interpolate to 0.01105 > 1e-2). So the "lower" method needs a config option first.
-- Seeds, stop and retries: as for W0. Each attempt has a fixed budget, seeds 0, 1 and 2 of one recipe are trained, the gate judges the seed with the lowest validation error, and there are no retries. The recipe rule was not asked; the W0 rule is the default proposal.
-- Validation sets: the 8 Sobol sets plus 4 points 5% of the range in from each corner of the box, so h_top and h_bot in {366.66, 966.67} W/(m² K). Selection then sees the corner region, while the held-out set keeps the exact corners unseen. Reason: W0's two worst held-out errors were at corners that the validation sets never reached.
-- Validation reference solves count in S_P for the headline break-even, and N* is also reported without them. Reason: the PINN cannot choose a recipe without them.
+- **Gate rule (Changed): the worst case, as in W0.** A target passes only if every one of the 20 held-out sets meets it, for both methods. The classical sweep picks its grid by the same rule on the validation set. The second-largest error and the mean are reported beside the worst case in every table. The member's proposal was "at most one set may miss" (the 95th percentile with NumPy's `"lower"` method). Reasons for keeping the worst case:
+  - The proposed rule mainly helps the PINN, since the classical solver passed W0 with a wide margin, and it was put forward after the W0 PINN failed. Sec. 8 says not to change the comparison to favor either method.
+  - The sets that miss first are the low-cooling corners (W0: (333, 333) and (1000, 333) W/(m² K)). Those give the hottest chips, the case a thermal designer must get right.
+  - W0 used the worst case, so keeping it keeps W0 and W1 comparable.
+  - Twenty sets support only a rough claim about how often the method misses. With no miss in 20, the one-sided 95% upper bound on the miss rate is 13.9%; with one miss it is 21.6% (Clopper-Pearson, our arithmetic).
+  - It would not have changed W0: the PINN's second-largest held-out error was 3.80e-2, above 1e-2.
+  - The `"lower"` option of #67 stays in the code and stays off. The analysis can use it for the "at most one miss" column.
+- Seeds, stop and retries: as for W0. Each attempt has a fixed budget, seeds 0, 1 and 2 of one recipe are trained, the gate judges the seed with the lowest validation error, and there are no retries.
+- Recipe rule: as for W0. Per target, the recipe with the lowest training energy over the boundary among those that meet the target on the validation set; if none meets it, the one with the lowest validation error, and the gate decides. The held-out set is not used to choose.
+- Validation sets: the 8 Sobol sets plus 4 points 5% of the range in from each corner of the box, so h_top and h_bot in {366.66, 966.67} W/(m² K) (`val_near_corner_frac = 0.05` in `configs/w1-problem.toml`). Selection then sees the corner region, while the held-out set keeps the exact corners unseen. Reason: W0's two worst held-out errors were at corners that the validation sets never reached.
+- Validation reference solves count in S_P for the headline break-even, and N* is also reported without them. Reason: the PINN cannot choose a recipe without them (training pipeline, C18).
 
 PINN training (#24, #26):
 
-- The seed-0 search varies the Robin weight (1, 100, 1000 and 10000 on the top and bottom terms), one network across the layers versus one per layer, width, points and the Adam and L-BFGS phases, and both side-face options (loss and input transform). Every attempt counts in S_P.
-- Layers: the published three (z = 0 to 0.10, 0.10 to 0.15 and 0.15 to 0.55 mm). With one network per layer, the interfaces then fall on both z-edges of the power layer, the kind of source edge where W0's single network failed. The components' x-y edges still lie inside the power layer. This goes with the #53 values.
-- Fallbacks, declared before any W1 data: if the best plain seed-0 recipe misses the target on the validation set, first try Levenberg–Marquardt on that recipe. If it still misses, try FiLM conditioning. Each step stops as soon as a recipe meets the target, and the recipe rule then runs over every attempt. Neither method is built yet. The member asked for Levenberg–Marquardt only in this case ("if the error is large and not matching the classical solvers").
+- **Changed: a recipe check on W0 comes first.** The W0 miss came from one smooth network across the heat-layer faces, where the exact θ'' jumps by s = 125. The check splits the W0 network at those faces (`[pinn] split_z_m`): `configs/w0-train-split-bc1000-width64.toml` and `configs/w0-train-split-bc1000-width32.toml`, seed 0 each, then the gate at both targets on the one with the lower validation error. Each W0 training took about 2 minutes. These runs are charged to the W1 tuning ledger, are reported apart, and do not replace the W0 result. Reason: W0 has an exact answer and costs minutes, so it is the cheap place to test the fix before W1 runs that may take hours. Its result guides the W1 search but does not stop it.
+- Layers: the published three (z = 0 to 0.10, 0.10 to 0.15 and 0.15 to 0.55 mm) with one network per layer, so the splits fall on both z-faces of the heat sources, the kind of edge where W0's single network failed. The components' x-y edges still lie inside the power layer. One network across the layers is tried once on seed 0 and charged, as the interface item of Sec. 8 asks.
+- **Changed: the seed-0 search starts from the W0 lessons.** The starting recipe is one network per layer, Robin and interface weights 1000 against 1 for the PDE, width 64, depth 3, and Adam then L-BFGS in float64. Then one change at a time: weights 100 and 10000; one network across the layers; width 32; more points per step; a longer L-BFGS phase; and the input transform for the sides. Weight 1 is left out, because in W0 it gave a validation error of 0.129 against 0.020 for weight 1000. Every attempt counts in S_P.
+- **Changed: fallbacks, declared before any W1 data, in this order.** Each is used only if the best plain seed-0 recipe misses the target on the validation set, and each stops as soon as a recipe meets it. The recipe rule then runs over every attempt.
+  1. Exact Robin conditions through an output transform ([Sukumar and Srivastava 2022](../references/sukumar-2022-exact-bc.md): on 2D heat conduction, exact boundary conditions gave about ten times lower error than a standard PINN with boundary loss terms, even though that PINN reached a lower training loss). This removes the boundary weights that the W0 search had to tune, and methodology Sec. 5 already names exact boundary conditions as part of a strong PINN. Cost: each query also needs θ and ∂θ/∂z of the network on the top and bottom faces, so e_P rises a little.
+  2. The loss in log form in the quasi-Newton phase ([Urbán et al. 2025](../references/urban-2025-optimization.md): about a hundred times lower loss than training on the loss itself with BFGS; a one-line change).
+  3. Levenberg–Marquardt, as the member asked. Limit (our arithmetic): it keeps a P × P matrix, about 5.5 GB in float64 for three width-64 networks (P = 26,307 parameters) and about 0.4 GB at width 32, so it fits only width 32 or less on the pilot machine. No source note covers it yet.
+  4. FiLM conditioning ([training pipeline](training-pipeline.md), C14; preprint evidence only).
+
+  None of these is built yet. A fallback that is reached needs its own code PR, with tests, before its runs.
 - Device and precision: a W1 step-cost check on the CPU and the GPU. Training uses the one with the lower energy per step over the boundary, and stays in float64.
-- Budgets: estimate first. The W1 step-cost and timing checks give a proposed cap (seed-0 attempts and hours per attempt, then hours and kJ per W1 phase) for approval before tuning starts. These checks are themselves metered runs, so they need the W1 approval or a separate go-ahead.
+- **Changed: budget.** The owner chose "estimate first, then approve". Before the W1 seed-0 search, the run agent runs only the W0 recipe check above, the W1 references and the classical sweep, and the W1 step-cost and timing checks. From these it proposes a cap (seed-0 attempts, hours per attempt, then hours and kJ per W1 phase) and waits for the owner's approval before tuning starts. Every run goes into the study ledger.
 
 Predictor, trials and analysis:
 
-- The C3 predictor runs before full training (implementation plan task 13 before 14), so its check is blind. The agreement factor is f = 2. Not yet chosen: `predictor_model`, `predictor_fraction` and `drift_max`.
-- Platform: the Windows 11 pilot machine with the Windows Energy Meter and NVML, as in #1 and W0. Reason: the counters were checked there, and W0 and W1 stay comparable. Implementation plan decision 4 still says native Linux.
-- Window lengths are set by duration: each sweep window repeats solves until it lasts at least 1 s, and trial blocks last at least 1.5 s on the CPU and 5 s on the GPU, with K set from a short timing run. Reason: W0's sweep windows (4 to 5 ms) were too short to rank settings by energy.
+- The C3 predictor runs before full training (implementation plan task 13 before 14), so its check is blind. **Changed: its settings are now chosen.** `predictor_model = "power_law_floor"`, the only model built (methodology Sec. 8). `predictor_fraction = 0.1`, the upper end of the 5% to 10% in methodology Sec. 8, for a longer pilot curve. Agreement factor f = 2. `drift_max = 0.01` per block: in the two W0 classical trials the per-query cost varied by 2% to 3% between blocks and the fitted slopes were at most 0.004 per block, so 0.01 (about three times the slope's standard error from that spread, our arithmetic) flags a trend of about 9% over ten blocks.
+- Platform: the Windows 11 pilot machine with the Windows Energy Meter and NVML, as in #1 and W0. Reason: the counters were checked there, and W0 and W1 stay comparable. Whether a wall meter is available is still open.
+- Window lengths are set by duration. Each sweep window repeats solves until it lasts at least 1 s (`[sweep] min_window_s = 1.0`). **Changed:** trial blocks last at least 5 s on both placements, not 1.5 s on the CPU, with K set from a short timing run. Reason: the whole-boundary energy includes the GPU board counter, which updates every 0.1 s ([counter check](../experiments/records/20261209T160936Z-check-counters.json)), and in the W0 classical trials (blocks of about 1.5 s) its per-query value varied by about 3% between blocks.
 - Warm start: only if time allows, as Sec. 6 already plans; if it is skipped, the paper marks C4 and H8 as not tested.
 - Incomplete Cholesky: SciPy `spilu` stays the stand-in, and its limit is stated (its preconditioner is not symmetric, so CG theory does not strictly cover it). The member first chose a true incomplete-Cholesky package. On 2026-12-12 none installs cleanly on the pilot machine (Python 3.13 on Windows): on PyPI, `ilupp` 1.0.2 (2021-04-01) has Windows wheels only up to Python 3.7, and `petsc4py` 3.26.2 and `pyamgcl` 1.0.0.post4 have no Windows wheels.
 - Outcome classes: "PINN cheaper at first, classical cheaper later" becomes a sixth class, instead of a field under `no_crossing`.
-- Empty boundary: confirmed as #31 and the code have it. Verification and analysis runs may record an empty boundary as `unavailable`, and every other run kind fails on a missing counter.
+- Empty boundary: as #31 and the code have it. Verification and analysis runs may record an empty boundary as `unavailable`, and every other run kind fails on a missing counter.
 
-Still open after these choices: approval of the #53 values (layout, ΔT_ref, output grid), the budget numbers from the estimate, the predictor settings above, whether a wall meter is available, the approvers' names for the W0 approval (Sec. 7), and the Stage 2 items (W1b source subsets, W3, the W2 material source).
+Still open: the supervisor's approval, the W1 budget cap after the estimate, whether a wall meter is available, the approvers' names for the W0 approval (Sec. 7), and the Stage 2 items (W1b source subsets, W3, the W2 material source).
 
-Code built now, as options that are off by default so W0 is unchanged (#65):
+Code and configs:
 
-- a `"lower"` quantile method for the gate and the sweep;
-- the near-corner validation points in `parameter_sets`;
-- a minimum length for each sweep window.
-
-Trial blocks need no code: K is already a config value, set from a short timing run.
-
-On approval, these follow:
-
-- Code:
-  - the sixth outcome class in `crossover.py` and `analyze.py`;
-  - the W1 configs that switch the options on;
-  - Levenberg–Marquardt and FiLM, only if a fallback is reached.
-- Docs:
-  - Sec. 6 moves the predictor before full training;
-  - methodology Sec. 1 gets the sixth class and Sec. 3 the gate rule;
-  - training-pipeline Sec. 5 item 5;
-  - implementation plan decisions 3 to 8 and the task 13 note.
+- Built: the `"lower"` quantile method, the near-corner validation points and the minimum sweep window (#67, off by default, so W0 is unchanged), and `[pinn] split_z_m` with the two W0 recipe-check configs (#68).
+- Set by the run agent in the W1 configs it writes: `[gate] rule = "worst"`, `[sweep] min_window_s = 1.0`, and trial blocks of at least 5 s. `configs/w1-problem.toml` holds `val_near_corner_frac`, and `configs/w1-analyze.toml` holds the boundary counters and the predictor and drift settings.
+- Before the analysis (task 17): the sixth outcome class in `crossover.py` and `analyze.py`, and the second-largest error column.
+- A fallback's code only if it is reached.
 
 ## 9. Deliverables
 

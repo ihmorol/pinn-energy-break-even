@@ -1,8 +1,8 @@
 # W1 protocol proposal: layout, component shape, power, ΔT_ref, and output grid
 
-**Proposal, not approved. The owner must approve before any W1 run.**
+**Approved by the owner on 2026-12-12 (#3, #53). The supervisor has not approved yet.** The approval and the other W1 decisions are in the [research plan, Sec. 8](research-plan.md#w1-protocol-approved-2026-12-12-3). One addition came with the approval: the validation set gets four near-corner points (`val_near_corner_frac = 0.05`).
 
-This file covers the data part of [issue #3](https://github.com/ihmorol/pinn-energy-break-even/issues/3): the values that had to be checked against the DeepOHeat-v1 data files. The proposed values are also in [configs/w1-problem.toml](../configs/w1-problem.toml), marked there as a proposal. Nothing here is a run result. It was written by an AI agent (Claude Code) on 2026-12-09 and needs a member's review.
+This file covers the data part of [issue #3](https://github.com/ihmorol/pinn-energy-break-even/issues/3): the values that had to be checked against the DeepOHeat-v1 data files. The values are also in [configs/w1-problem.toml](../configs/w1-problem.toml), marked there as approved. Nothing here is a run result. It was written by an AI agent (Claude Code) on 2026-12-09 and needs a member's review.
 
 Each value has one of three classes:
 
@@ -129,7 +129,7 @@ The published reference solutions use a grid-point scheme with half the source o
 
 ## 5. Other decisions in #3, not decided here
 
-These remain for the owner. This proposal does not choose them.
+This proposal did not choose these. The owner decided them on 2026-12-12, except the Stage 2 items; see the [research plan, Sec. 8](research-plan.md#w1-protocol-approved-2026-12-12-3).
 
 - Gate rule: the accuracy acceptance rule and quantile ([training-pipeline.md, Sec. 10](training-pipeline.md#10-decisions-needed-from-the-team)), and whether validation solves count in setup cost.
 - Stop and retry rules, and the maximum number of retries.

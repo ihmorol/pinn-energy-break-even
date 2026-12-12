@@ -151,11 +151,13 @@ Energy, runtime, and the break-even count are not network outputs. They are meas
 
 ## 6. Boundary and interface handling
 
-- **Cooled faces:** the Robin condition θ ± p ∂θ/∂z = 0 depends on a parameter, so it is enforced through loss terms (soft). DeepOHeat does the same.
+- **Cooled faces:** the Robin condition θ ± p ∂θ/∂z = 0 depends on a parameter. It is enforced through loss terms (soft), as DeepOHeat does. An exact form through an output transform is also possible ([Sukumar and Srivastava 2022](../references/sukumar-2022-exact-bc.md)); it is the first W1 fallback ([research plan, Sec. 8](research-plan.md#w1-protocol-approved-2026-12-12-3)).
 - **Insulated sides:** loss terms on ∂θ/∂x and ∂θ/∂y, or an input transform that makes the network even about each side. The choice is frozen in the pilot.
 - **Layer interface at z = 0.10:** two candidates, both tried in the pilot and both charged:
   - **A. One network across all layers.** Simple. A smooth network cannot form the kink in θ at the interface, so the error may stop improving.
   - **B. One network per layer,** joined by loss terms for continuity of θ and of κ ∂θ/∂z. More parameters, but the kink is allowed.
+
+  For W1 (approved 2026-12-12), B is the start and A is tried once on seed 0. With the published three layers, B also splits at z = 0.15 mm, the top face of the heat sources, where k does not change. The W0 pilot shows why that helps: one network across a source face leaves a large residual where θ'' jumps. `[pinn] split_z_m` adds such splits where k is the same on both sides; the W0 recipe check uses it at z = 0.25 and 0.30 mm.
 
 DeepOHeat-v1's released code uses a single network with a harmonic-average conductivity on the interface grid plane and no separate flux term (our reading of `heat_volumetric.py`).
 

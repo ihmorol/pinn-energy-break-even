@@ -1,7 +1,6 @@
 # Break-even analysis for W1 (implementation plan Sec. 2.6 and 2.7), run by scripts/analyze.py.
-# Holds only decided values. Left out until they are frozen, so the script stops on a missing key:
-# drift_max, predictor_fraction, predictor_model and agreement_factor (protocol, #3), and counters,
-# the energy boundary (implementation plan Sec. 7, decision 4). records stays empty until W1 trials exist.
+# Holds only decided values: the W1 protocol approved on 2026-12-12 (#3, docs/research-plan.md Sec. 8).
+# predictor_fraction belongs to the predictor config. records stays empty until W1 trials exist.
 
 [run]
 kind = "analysis"
@@ -20,9 +19,15 @@ records = []
 n_resamples = 9999
 confidence = 0.95
 seed = 1
+# The boundary of decision 4 (implementation plan Sec. 7): CPU package plus GPU board; core sits inside package-0.
+counters = ["package-0", "gpu-0"]
+# About three times the slope's standard error from the 2% to 3% block spread of the W0 classical trials.
+drift_max = 0.01
+predictor_model = "power_law_floor"
+agreement_factor = 2.0
 
 # [problem], [params] and [grid_out] are copied unchanged from configs/w1-problem.toml (tests/test_configs.py).
-# They are the values PROPOSED in #3, not approved; they change here if the owner changes them there.
+# They are the values approved in #3 on 2026-12-12; if one changes there, it changes here.
 
 [problem]
 workload = "W1"
@@ -53,11 +58,14 @@ sources = [
 # DeepOHeat (DAC 2023) HTC range for both faces (model-equations Sec. 4.2).
 h_min = 333.33
 h_max = 1000.0
-# Our choice: the W0 set sizes with new seeds, so the W1 sets differ from the W0 sets. Set sizes are open in #3.
+# Our choice: the W0 set sizes with new seeds, so the W1 sets differ from the W0 sets (approved in #3).
 n_val = 8
 n_heldout = 20
 seed_val = 3
 seed_heldout = 4
+# Four more validation rows 5% of the range in from each corner (#3, approved 2026-12-12), so selection sees
+# the corner region while the held-out set keeps the exact corners unseen.
+val_near_corner_frac = 0.05
 
 [grid_out]
 # The DeepOHeat-v1 test grid: 0.01 mm on every axis, with grid points on z = 0.10 and 0.15 mm.
