@@ -89,16 +89,19 @@ def layered_1d(sp, p):
 
 class ResidualTest(unittest.TestCase):
     def test_manufactured_theta_has_zero_residuals_for_both_interface_candidates(self):
-        cases = [("W0", W0, "single", {"pde", "top", "bottom"})] + [
-            ("W1-like", W1, "single", {"pde", "top", "bottom", "side"}),
-            ("W1-like", W1, "per_layer", {"pde", "top", "bottom", "side", "interface"}),
+        split = {"interface": "per_layer", "split_z_m": [0.25e-3, 0.30e-3]}
+        cases = [("W0", W0, {"interface": "single"}, {"pde", "top", "bottom"})] + [
+            ("W0", W0, split, {"pde", "top", "bottom", "interface"}),
+            ("W1-like", W1, {"interface": "single"}, {"pde", "top", "bottom", "side"}),
+            ("W1-like", W1, {"interface": "per_layer"}, {"pde", "top", "bottom", "side", "interface"}),
         ]
-        for name, cfg, interface, keys in cases:
-            _, sp, _ = setup(cfg, interface=interface)
+        for name, cfg, changes, keys in cases:
+            interface = changes["interface"]
+            _, sp, _ = setup(cfg, **changes)
             if name == "W1-like":
                 # Spread both sources over the whole x-y area, so θ has a closed form; the input stays 5D.
                 sp["src_lo"][:, :2], sp["src_hi"][:, :2] = sp["bounds"][:2, 0], sp["bounds"][:2, 1]
-            pts = pinn.sample(sp, cfg["train"]["points"], uniform(sp, 0))
+            pts = pinn.sample(sp, cfg["train"]["points"] | {"interface": 8}, uniform(sp, 0))
             for p in sp["bounds"][-2:].T:
                 for X in pts.values():
                     X[:, -2:] = p
@@ -108,6 +111,16 @@ class ResidualTest(unittest.TestCase):
                     with self.subTest(workload=name, interface=interface, p=p.tolist(), residual=key):
                         # θ is at most a few hundred, so float64 rounding leaves residuals near 1e-13.
                         self.assertLess(value.abs().max().item(), 1e-10)
+
+
+    def test_split_z_adds_layers_with_the_conductivity_of_the_layer_around_them(self):
+        _, sp, cfg_pinn = setup(W1, split_z_m=[0.05e-3, 0.3e-3])
+        self.assertEqual(sp["layer_z_mm"].tolist(), [0.0, 0.05, 0.1, 0.15, 0.3, 0.55])
+        self.assertEqual(sp["kappa"].tolist(), [20.0, 20.0, 1.0, 3.0, 3.0])
+        self.assertEqual(len(pinn.Model(cfg_pinn, sp, seed=0).nets), 5)
+        for changes in ({"split_z_m": [0.0]}, {"split_z_m": [0.55e-3]}, {"interface": "single", "split_z_m": [0.3e-3]}):
+            with self.subTest(**changes), self.assertRaisesRegex(ValueError, "split_z_m"):
+                setup(W1, **changes)
 
 
 class DerivativeTest(unittest.TestCase):

@@ -13,10 +13,19 @@ MM_PER_M = 1e3
 
 
 def scaled(problem, cfg_pinn):
-    """The problem in network units (model-equations Sec. 3): lengths and p in mm, κ (L,), s (S,), as config tensors."""
+    """The problem in network units (model-equations Sec. 3): lengths and p in mm, κ (L,), s (S,), as config tensors.
+
+    Optional [pinn] split_z_m (heights in m) adds per_layer network splits where k does not change, such as the
+    faces of a heat layer; from here on each part between splits counts as a layer with its own network.
+    """
     for key, options in (("interface", ("single", "per_layer")), ("sides", ("loss", "transform"))):
         if cfg_pinn[key] not in options:
             raise ValueError(f"[pinn] {key} = {cfg_pinn[key]!r}, expected one of {options}")
+    layer_z, split = problem["layer_z_m"], np.asarray(cfg_pinn.get("split_z_m", []), dtype=float)
+    if split.size and (cfg_pinn["interface"] != "per_layer" or np.any((split <= layer_z[0]) | (split >= layer_z[-1]))):
+        raise ValueError(f"[pinn] split_z_m = {split.tolist()} needs interface = 'per_layer' and heights inside")
+    z = np.union1d(layer_z, split)
+    k = problem["k_w_per_mk"][np.searchsorted(layer_z[1:-1], (z[:-1] + z[1:]) / 2, side="right")]
     k_ref, src, size_m = cfg_pinn["k_ref_w_per_mk"], problem["sources"], problem["size_m"]
     # With insulated sides, sources over the whole x-y area leave θ free of x and y (W0), so z is the only coordinate.
     flat = np.all(src[:, [0, 2]] == 0) and np.all(src[:, [1, 3]] == size_m[:2])
@@ -31,8 +40,8 @@ def scaled(problem, cfg_pinn):
         "sides": cfg_pinn["sides"],
         "zc": len(cols) - 1,
         "bounds": tensor(np.vstack([coords, p_box])),
-        "layer_z_mm": tensor(problem["layer_z_m"] * MM_PER_M),
-        "kappa": tensor(problem["k_w_per_mk"] / k_ref),
+        "layer_z_mm": tensor(z * MM_PER_M),
+        "kappa": tensor(k / k_ref),
         "src_lo": tensor(src[:, 0:6:2][:, cols] * MM_PER_M),
         "src_hi": tensor(src[:, 1:6:2][:, cols] * MM_PER_M),
         "s": tensor(src[:, 6] / MM_PER_M**2 / (k_ref * problem["dt_ref_k"])),
