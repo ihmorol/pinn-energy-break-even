@@ -1,0 +1,18 @@
+# The W1 estimate runs that the owner approved on 2026-12-12 (issue #3, docs/research-plan.md Sec. 8, "W1 protocol,
+# approved 2026-12-12"), run on the pilot machine by
+# python scripts/run_queue.py --queue configs/queues/w1-estimate.toml --root .
+# Step 1 of the hand-off on #3, the W0 recipe check (#24): the W0 network split at the heat-layer faces, at width 64
+# and width 32, training seed 0 each. Its cost goes to the W1 tuning ledger, and it does not replace the W0 result.
+# The gate of the one with the lower validation error, the W1 references (#22), the W1 classical sweep (#23) and the
+# W1 step-cost and timing checks follow as their configs are added. The queue stops after them: the W1 cap waits for
+# the owner's approval.
+
+[[step]]
+script = "train_pinn"
+config = "configs/w0-train-split-bc1000-width64.toml"
+seed = 0
+
+[[step]]
+script = "train_pinn"
+config = "configs/w0-train-split-bc1000-width32.toml"
+seed = 0
