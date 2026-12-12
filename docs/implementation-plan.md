@@ -296,3 +296,5 @@ Skills to load for each task are listed in its issue. For every task: [research-
 7. W1 layout, component shape (needs the DeepOHeat-v1 data files: a download that needs approval), ΔT_ref, and the output grid G.
 8. Use `spilu` as the stand-in for incomplete Cholesky, or approve a package for true incomplete Cholesky.
 9. Keep or drop W3, and a source for density and heat capacity before W2.
+
+On 2026-12-12 a project member put forward W1 choices for decisions 3 to 8, not yet approved ([research plan, Sec. 8](research-plan.md#w1-choices-relayed-for-3-2026-12-12)): the predictor before full training (3); the Windows 11 pilot machine with the Windows Energy Meter instead of native Linux, and the wall meter still open (4); a 95th-percentile gate read as "at most one held-out set may miss", the W0 stop and retry rules, and validation solves counted in setup cost (5); the warm start only if time allows (6); the published three layers with the #53 values (7); and `spilu` with its limit stated (8). Decision 9 is a Stage 2 item and stays open.
