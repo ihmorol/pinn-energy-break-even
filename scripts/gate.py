@@ -74,7 +74,8 @@ def main():
             raise ValueError(f"[gate] method = {method!r}, expected 'classical' or 'pinn'")
         errors = evaluate.errors(rise, heldout, ref_rise)
         target = g["target"]
-        passes = evaluate.passes(errors, target, g["rule"], g["quantile"])
+        method_q = g.get("quantile_method", "linear")
+        passes = evaluate.passes(errors, target, g["rule"], g["quantile"], method_q)
         label = "passed" if passes else "missed_some_parameters" if errors.mean() <= target else "missed_target"
         result = {
             "method": method,
@@ -82,6 +83,7 @@ def main():
             "target": target,
             "rule": g["rule"],
             "quantile": g["quantile"],
+            "quantile_method": method_q,
             "heldout_h": heldout.tolist(),
             "errors": errors.tolist(),
             "passes": passes,
@@ -98,7 +100,7 @@ def main():
         record["environment"]["thread_count"] = g["threads"]
         record["accuracy"].update(
             target_relative_l2=target,
-            acceptance_rule=g["rule"] if g["rule"] == "worst" else f"quantile {g['quantile']}",
+            acceptance_rule=evaluate.rule_label(g["rule"], g["quantile"], method_q),
             reference_path=g["references"],
             errors_path=relative,
             passes=passes,

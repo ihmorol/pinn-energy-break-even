@@ -21,12 +21,29 @@ def errors(predict, params, refs):
     return np.array([rel_l2(predict(p), ref) for p, ref in zip(params, refs, strict=True)])
 
 
-def passes(errors, target, rule, quantile=None):
-    """True when the worst error, or the given quantile of the errors, is at or below the target."""
+QUANTILE_METHODS = ("linear", "lower")
+
+
+def passes(errors, target, rule, quantile=None, method="linear"):
+    """True when the worst error, or the given quantile of the errors, is at or below the target.
+
+    method is the numpy quantile method: "linear" (numpy's default) or "lower", the sorted error at
+    floor(quantile * (n - 1)). With quantile 0.95, "lower" is the second-largest of 12 or 20 errors, so at most one
+    of them may miss the target.
+    """
     if rule == "worst":
         summary = np.max(errors)
     elif rule == "quantile":
-        summary = np.quantile(errors, quantile)
+        if method not in QUANTILE_METHODS:
+            raise ValueError(f"unknown quantile method {method!r}, expected one of {QUANTILE_METHODS}")
+        summary = np.quantile(errors, quantile, method=method)
     else:
         raise ValueError(f"unknown rule {rule!r}, expected 'worst' or 'quantile'")
     return bool(summary <= target)
+
+
+def rule_label(rule, quantile=None, method="linear"):
+    """The acceptance rule as a run record states it: "worst", "quantile 0.9" or "quantile 0.95, lower"."""
+    if rule == "worst":
+        return "worst"
+    return f"quantile {quantile}" if method == "linear" else f"quantile {quantile}, {method}"
