@@ -1,0 +1,1195 @@
+{
+ "name": "7-defense-questions",
+ "title": "Break-even study: defense questions",
+ "caption": "Deep questions on every part of the method, each with a short answer and an evidence line, to prepare for a review of the work.",
+ "page": "a4-landscape",
+ "writing": {
+  "forbid_dashes": true,
+  "banned_words": [
+   "delve",
+   "moreover",
+   "furthermore",
+   "underscore",
+   "leverage",
+   "utilize",
+   "however",
+   "therefore",
+   "thus",
+   "suppose",
+   "denote",
+   "rarely",
+   "deliverable",
+   "exceed",
+   "payback",
+   "beat",
+   "sealed"
+  ],
+  "forbid_words": [
+   "supervisor",
+   "committee",
+   "pays back",
+   "pay back",
+   "paid back",
+   "leaves out",
+   "left out",
+   "charge",
+   "charged",
+   "charging",
+   "stalled",
+   "stalls",
+   "blind"
+  ]
+ },
+ "pages": [
+  {
+   "heading": "Part A · The question, the gap and the claim",
+   "columns": [
+    [
+     {
+      "type": "qa",
+      "number": 1,
+      "question": "State the research question in one sentence.",
+      "tone": "purple",
+      "items": [
+       "After how many new queries does a physics-trained PINN, with its full training cost, use less energy than an error-matched classical solver on the same machine? And, separately, less time?",
+       "Second question: can a short pilot predict that count before the full runs?"
+      ],
+      "evidence": "docs/research-plan.md, Sec. 1 and questions Q1 to Q7."
+     },
+     {
+      "type": "qa",
+      "number": 2,
+      "question": "The break-even formula is simple algebra. What is new?",
+      "tone": "purple",
+      "items": [
+       "Not the formula. Cost lines *S* + *N e* are already used by McGreivy and Hakim 2024 (Eq. 1) and other recent work. We cite them and claim no new formula or decision rule.",
+       "New is the measurement: both methods metered in joules from hardware counters over one boundary, a physics-trained model, matched accuracy, and tuning, failed runs and seeds all counted."
+      ],
+      "evidence": "docs/literature/gap-analysis.md, Sec. 2 (what already exists) and Sec. 3 (gaps G1 to G5)."
+     },
+     {
+      "type": "qa",
+      "number": 3,
+      "question": "Which gaps does the study answer?",
+      "tone": "purple",
+      "items": [
+       {
+        "table": {
+         "head": [
+          "Gap",
+          "What is missing in earlier work"
+         ],
+         "rows": [
+          [
+           "G1",
+           "energy metered for both methods at matched accuracy"
+          ],
+          [
+           "G2",
+           "physics-trained break-even with a full cost ledger"
+          ],
+          [
+           "G3",
+           "a map over problems, targets, parameter count"
+          ],
+          [
+           "G4",
+           "a pilot predictor checked against measurement"
+          ],
+          [
+           "G5",
+           "a physics-trained warm start, in energy"
+          ]
+         ]
+        }
+       },
+       "Stage 1 (W0, W1) gives G1, G2 and first answers to G4 and G5. G3 needs Stage 2."
+      ],
+      "evidence": "docs/methodology.md, Sec. 12; gap-analysis.md, Sec. 1."
+     }
+    ],
+    [
+     {
+      "type": "qa",
+      "number": 4,
+      "question": "What are the contributions?",
+      "tone": "purple",
+      "items": [
+       {
+        "table": {
+         "head": [
+          "ID",
+          "Contribution"
+         ],
+         "rows": [
+          [
+           "C1",
+           "a measured break-even under a full cost ledger"
+          ],
+          [
+           "C2",
+           "a break-even map across workloads, targets, devices"
+          ],
+          [
+           "C3",
+           "a pilot predictor, checked against measurement"
+          ],
+          [
+           "C4",
+           "a physics-trained warm start, in energy"
+          ],
+          [
+           "C5",
+           "open release of the harness and records"
+          ]
+         ]
+        }
+       },
+       "C5 is an output, not a novelty claim."
+      ],
+      "evidence": "research-plan.md, Sec. 3."
+     },
+     {
+      "type": "qa",
+      "number": 5,
+      "question": "How do you know nobody has done it?",
+      "tone": "purple",
+      "items": [
+       "Two documented searches. 59 papers in the evidence table, 56 read in full.",
+       "Closest work: a thesis that estimates PINN energy from chip power ratings, not meters; one study that meters only the neural side; break-even studies that use runtime or solve counts.",
+       "Limit: Scopus and Web of Science were not searched, so \"not found\" means not found in these two searches."
+      ],
+      "evidence": "gap-analysis.md, header, Sec. 1 and Sec. 6; docs/reviews/."
+     },
+     {
+      "type": "qa",
+      "number": 6,
+      "question": "What are your hypotheses?",
+      "tone": "purple",
+      "items": [
+       "Eight, fixed before any run, each with a rule for support and for rejection. For example: H1 energy and runtime give different *N*\\*; H2 counting tuning and failures changes *N*\\*; H4 a tighter target raises *N*\\*; H7 the pilot predicts *N*\\* within a factor *f*.",
+       "Overlapping 95 % intervals count against a hypothesis."
+      ],
+      "evidence": "paper/lncs/tables/hypotheses.tex (H1 to H8)."
+     },
+     {
+      "type": "qa",
+      "number": 7,
+      "question": "Do you expect the PINN to win?",
+      "tone": "purple",
+      "items": [
+       "We assume no winner. Every research question allows a negative answer, and \"no break-even in a useful range\" is a valid result.",
+       "The risk goes both ways: W1 may be easy for the PINN, or multigrid may be so strong that no crossing appears."
+      ],
+      "evidence": "research-plan.md, Sec. 4 and Sec. 10; methodology.md, Sec. 11."
+     }
+    ],
+    [
+     {
+      "type": "qa",
+      "number": 8,
+      "question": "Why is energy needed if you already measure runtime?",
+      "tone": "purple",
+      "items": [
+       "Energy = average power × time. If both methods drew the same power in every phase, the power would cancel in *N*\\*, and the energy and runtime break-even would be equal.",
+       "So they differ only through power differences: GPU against CPU, training against queries. That is what H1 and Q2 test.",
+       "Energy is also what a design team pays for, and the course is Green Computing."
+      ],
+      "evidence": "*N*\\* = (*S*_{P} − *S*_{C})/(*e*_{C} − *e*_{P}) with every cost = power × time; research-plan.md, Q2."
+     },
+     {
+      "type": "qa",
+      "number": 9,
+      "question": "Who uses the result?",
+      "tone": "purple",
+      "items": [
+       "Chip designers doing thermal-aware floorplanning. One layout search runs 1 000 steps, and each step needs a temperature field.",
+       "DeepOHeat reports about 2 h of training against about 2 min per commercial solver run: about 60 runs to cover the training in time (our arithmetic). Nobody measured it in energy against a tuned solver."
+      ],
+      "evidence": "DeepOHeat, DAC 2023, Sec. V-B; the 1 000-step search is from DeepOHeat-v1 (preprint); research-plan.md, Sec. 2."
+     },
+     {
+      "type": "qa",
+      "number": 10,
+      "question": "The proposal was a different study. Why did it change?",
+      "tone": "purple",
+      "items": [
+       "A novelty review on 2026-11-30 showed the break-even formula and decision rules already exist. So the owner widened the goal to the open part: the energy measurement.",
+       "The chip use case was approved on 2026-12-01. docs/proposal/ stays unchanged as the submission record."
+      ],
+      "evidence": "AGENTS.md; research-plan.md, status and Sec. 7; docs/reviews/2026-11-30-novelty-review/."
+     }
+    ]
+   ],
+   "foot": "Numbers in circles are question numbers. Nothing here is a measured result: no W0 or W1 run, training or energy trial exists yet (6 December 2026)."
+  },
+  {
+   "heading": "Part B · The physics and the equations",
+   "columns": [
+    [
+     {
+      "type": "qa",
+      "number": 11,
+      "question": "Write the governing equation and name each term.",
+      "tone": "peach",
+      "items": [
+       "∇·(*k*∇*T*) + *q*_{V} = 0. *k*: conductivity, W/(m K). *T*: temperature, K. *q*_{V}: heat made per volume, W/m^{3}.",
+       "It is an energy balance at each point: net heat conducted in plus heat made inside is zero, because nothing changes in time (steady state)."
+      ],
+      "evidence": "docs/model-equations.md, Sec. 2; DeepOHeat, DAC 2023."
+     },
+     {
+      "type": "qa",
+      "number": 12,
+      "question": "What type of PDE is it, and why does that matter?",
+      "tone": "peach",
+      "items": [
+       "Elliptic. Every point depends on all boundaries, so there is no time marching: one linear system per query.",
+       "After discretization the matrix is symmetric positive definite. CG with multigrid is very efficient on such systems, so the classical baseline is strong."
+      ],
+      "evidence": "classical.system; Hestenes and Stiefel 1952; Vaněk et al. 1996."
+     },
+     {
+      "type": "qa",
+      "number": 13,
+      "question": "Derive *p* = *k*/*h* from the cooling condition.",
+      "tone": "peach",
+      "items": [
+       "Start from −*k* ∂*T*/∂*n* = *h*(*T* − *T*_{amb}). Put *θ* for the rise *T* − *T*_{amb} and divide by *h*.",
+       "This gives *θ* + (*k*/*h*) ∂*θ*/∂*n* = 0, so *p* = *k*/*h* is a length. W0: 0.1/1000 m = 0.1 mm; 0.1/333.33 m = 0.3 mm.",
+       "Top face, outward normal +*z*: *θ* + *p*_{top} ∂*θ*/∂*z* = 0. Bottom, outward normal −*z*: *θ* − *p*_{bot} ∂*θ*/∂*z* = 0."
+      ],
+      "evidence": "problems.p_from_h; model-equations.md, Sec. 3."
+     },
+     {
+      "type": "qa",
+      "number": 14,
+      "question": "What do a large and a small *h* mean?",
+      "tone": "peach",
+      "items": [
+       "Large *h* (strong cooling): *p* is small, so *θ* ≈ 0 at the face. The face stays near air temperature.",
+       "Small *h*: *p* is large, so the slope at the face must be small. The face behaves more like an insulated one.",
+       "W0: both *h* = 1000 gives a 1.13 K peak; both 333.33 gives 1.76 K."
+      ],
+      "evidence": "problems.w0_exact at the four held-out corners, checked 2026-12-06."
+     }
+    ],
+    [
+     {
+      "type": "qa",
+      "number": 15,
+      "question": "Why is W0 1D, and where does 125 come from?",
+      "tone": "peach",
+      "items": [
+       "Heat is made over the whole *x*-*y* area and the sides are insulated, so nothing changes in *x* or *y*.",
+       "*s* = *q*_{V}·10^{−6}/(*k*_{ref}Δ*T*_{ref}) = 1.25 × 10^{7} × 10^{−6}/(0.1 × 1) = 125. The 10^{−6} turns m^{−2} into mm^{−2}, because lengths are in mm.",
+       "So *θ*″ + 125 *χ*(*z*) = 0, with *χ* = 1 inside the heat layer."
+      ],
+      "evidence": "model-equations.md, Sec. 4.1; pinn.scaled."
+     },
+     {
+      "type": "qa",
+      "number": 16,
+      "question": "How do you know the W0 exact solution is right?",
+      "tone": "peach",
+      "items": [
+       "Three checks: *θ*″ = −125.000 inside the heat layer; both face conditions hold to 10^{−12}; heat out of both faces is 625 W/m^{2}, the heat put in (0.000625 W over 1 mm^{2}).",
+       "It is piecewise quadratic: no curvature outside the heat layer, constant curvature inside."
+      ],
+      "evidence": "problems.w0_exact; check at (*h*_{top}, *h*_{bot}) = (500, 700), 2026-12-06."
+     },
+     {
+      "type": "qa",
+      "number": 17,
+      "question": "Why is the layer interface hard for a PINN?",
+      "tone": "peach",
+      "items": [
+       "Temperature and heat flux *k* ∂*T*/∂*z* are both continuous. With *k* = 20 below and 1 above, the slope above is 20 times the slope below.",
+       "So *θ* has a kink. A smooth tanh network cannot form a kink exactly, so its error may stop improving near the interface.",
+       "Both designs are tried in the pilot and both are counted: one network for all layers, or one per layer joined by interface loss terms."
+      ],
+      "evidence": "model-equations.md, Sec. 6; pinn.residuals (interface terms)."
+     }
+    ],
+    [
+     {
+      "type": "qa",
+      "number": 18,
+      "question": "Why train on the rise *θ* and not on *T*?",
+      "tone": "peach",
+      "items": [
+       "The rise is 0.31 to 1.76 K on top of 298.15 K.",
+       "A model that predicts no heating at all has an error of 2.6 to 4.6 × 10^{−3} on *T*, so it would pass 10^{−2}. On *θ* its error is 1, so it fails.",
+       "The face conditions also lose their constant term in *θ*."
+      ],
+      "evidence": "Computed from problems.w0_exact over the corner pairs, 2026-12-06."
+     },
+     {
+      "type": "qa",
+      "number": 19,
+      "question": "W1 values come from a preprint. Is that acceptable?",
+      "tone": "peach",
+      "items": [
+       "The chip values come from DeepOHeat-v1, a preprint. Under our citation rule it is not cited, so W1 is described as our own test chip.",
+       "W0 comes from the peer-reviewed DeepOHeat paper (DAC 2023).",
+       "The source area of 0.04 mm^{2} must still be checked against the released data files."
+      ],
+      "evidence": "paper/lncs/uncited-preprints.md; model-equations.md, Sec. 4.2."
+     },
+     {
+      "type": "qa",
+      "number": 20,
+      "question": "What changes from one workload to the next?",
+      "tone": "peach",
+      "items": [
+       {
+        "table": {
+         "head": [
+          "ID",
+          "Problem",
+          "Inputs",
+          "Stage"
+         ],
+         "rows": [
+          [
+           "W0",
+           "1D, exact answer",
+           "2",
+           "1, pilot"
+          ],
+          [
+           "W1",
+           "3D, three layers",
+           "2",
+           "1, main"
+          ],
+          [
+           "W1b",
+           "moving sources",
+           "2*m*",
+           "2"
+          ],
+          [
+           "W2",
+           "W1 in time",
+           "2",
+           "2"
+          ],
+          [
+           "W3",
+           "Burgers' equation",
+           "1",
+           "2, optional"
+          ]
+         ]
+        }
+       },
+       "W0 is not a break-even result: its classical answer is a formula."
+      ],
+      "evidence": "research-plan.md, Sec. 5."
+     }
+    ]
+   ],
+   "foot": "Numbers in circles are question numbers. Nothing here is a measured result: no W0 or W1 run, training or energy trial exists yet (6 December 2026)."
+  },
+  {
+   "heading": "Part C · The classical baseline",
+   "columns": [
+    [
+     {
+      "type": "qa",
+      "number": 21,
+      "question": "Describe your discretization.",
+      "tone": "cyan",
+      "items": [
+       "Cell-centred finite differences with a 7-point stencil in 3D: one unknown and one heat balance per cell.",
+       "Link between cells: *g* = area/(*r*_{*i*} + *r*_{*j*}), *r* = half width/*k*. Cooled face: diagonal += area/(*r*_{half} + 1/*h*). Source: exact power per cell.",
+       "This stencil is the same as a cell-centred finite volume scheme. It is second order on smooth solutions."
+      ],
+      "evidence": "classical.assemble_parts, classical.system; Patankar 1980."
+     },
+     {
+      "type": "qa",
+      "number": 22,
+      "question": "Why is the matrix symmetric positive definite?",
+      "tone": "cyan",
+      "items": [
+       "Each link adds +*g* to two diagonal entries and −*g* to two off-diagonal ones, so the matrix is symmetric.",
+       "Without the face terms it would be singular, because any constant temperature fits. The face terms add a positive amount to the diagonal, so with *h* > 0 the matrix is positive definite and the answer is unique."
+      ],
+      "evidence": "classical.py, lines 24 to 57."
+     },
+     {
+      "type": "qa",
+      "number": 23,
+      "question": "Why the harmonic average at the interface?",
+      "tone": "cyan",
+      "items": [
+       "*g* = area/(*r*_{*i*} + *r*_{*j*}): two half cells in series act like two resistances in series.",
+       "Equal cells with *k* = 20 and 1: the face value is 2·20·1/21 ≈ 1.9. The plain mean would give 10.5, about 5.5 times too much heat flow.",
+       "It keeps the heat flux continuous across the jump."
+      ],
+      "evidence": "Patankar 1980; classical.py, line 35."
+     },
+     {
+      "type": "qa",
+      "number": 24,
+      "question": "What is observed order, and why at least 1.9?",
+      "tone": "cyan",
+      "items": [
+       "*o* = ln(*e*_{coarse}/*e*_{fine})/ln 2, from grids that halve the cell size each time.",
+       "W0, LU, one pair: 4.95, 1.24, 0.309, 0.077 × 10^{−3} for 11, 22, 44, 88 cells. Each ratio is 4.0, so *o* = 2.0, the design order.",
+       "1.9 leaves room for rounding. A lower order points to a bug or a missing term."
+      ],
+      "evidence": "scripts/verify_classical.py; tests/test_classical.py; check of 2026-12-06."
+     }
+    ],
+    [
+     {
+      "type": "qa",
+      "number": 25,
+      "question": "What is a manufactured solution, and why use one?",
+      "tone": "cyan",
+      "items": [
+       "Pick an exact answer first, put it into the equation to get the source that makes it, then check that the code returns it.",
+       "Ours: *θ* = cos(π*x*/*L*_{x}) cos(π*y*/*L*_{y}) *Z*(*z*), with *Z* set per layer so that *θ* and the heat flux stay continuous and both face conditions hold. It tests the 3D stencil, the layer jump and the faces, which W0 cannot."
+      ],
+      "evidence": "classical.manufactured; Roache 2002."
+     },
+     {
+      "type": "qa",
+      "number": 26,
+      "question": "How is the reference error estimated? What is 1.25?",
+      "tone": "cyan",
+      "items": [
+       "Three grids, ratio 2. *o* = ln(*d*_{32}/*d*_{21})/ln 2, capped at 2. Error of the finest grid ≈ 1.25 *d*_{21}/((2^{*o*} − 1)‖*f*_{1}‖).",
+       "1.25 is Roache's safety factor for the grid convergence index with three or more grids.",
+       "W0, 44, 88 and 176 cells: estimate 2.8 × 10^{−5}, true 1.9 × 10^{−5}, so the estimate is on the safe side."
+      ],
+      "evidence": "scripts/make_reference.py, refinement_estimate; Richardson 1911; Roache 1994."
+     },
+     {
+      "type": "qa",
+      "number": 27,
+      "question": "Why must reference error be 10 times smaller?",
+      "tone": "cyan",
+      "items": [
+       "The measured error can be off by about the reference error itself (triangle inequality).",
+       "With reference error ≤ *ε*\\*/10, a method is judged within about 10 % of the target.",
+       "make_reference.py records this allowance. The 10 times rule is checked against it before the gate; the script does not stop on it yet."
+      ],
+      "evidence": "methodology.md, Sec. 3; make_reference.py (allowance)."
+     },
+     {
+      "type": "qa",
+      "number": 28,
+      "question": "Why compare LU, CG + AMG and CG + ILU?",
+      "tone": "cyan",
+      "items": [
+       "No solver is fastest everywhere. LU is often fastest on small systems, but its fill-in grows fast in 3D. AMG-preconditioned CG scales best on large elliptic problems. ILU is a cheaper preconditioner.",
+       "McGreivy and Hakim found a direct LU faster than multigrid CG on small 2D Poisson grids, so a direct solver must be in the set."
+      ],
+      "evidence": "configs/w0-sweep.toml; gap-analysis.md, Sec. 5."
+     }
+    ],
+    [
+     {
+      "type": "qa",
+      "number": 29,
+      "question": "Why error-match instead of using one fine grid?",
+      "tone": "cyan",
+      "items": [
+       "W0, one pair: 11 cells already pass 10^{−2}. Using 176 cells would solve 16 times more unknowns for accuracy nobody asked for.",
+       "That makes the classical side slow on purpose and gives a false break-even. Equal accuracy is rule 1 of McGreivy and Hakim 2024."
+      ],
+      "evidence": "Check of 2026-12-06; McGreivy and Hakim 2024."
+     },
+     {
+      "type": "qa",
+      "number": 30,
+      "question": "Why may AMG be reused across queries, but not LU?",
+      "tone": "cyan",
+      "items": [
+       "A new cooling pair changes the face rows, so the matrix changes. LU factors belong to one matrix, so reuse would give a wrong answer.",
+       "An AMG built once at the box centre is only a preconditioner. CG still solves each query's own matrix to rtol, so accuracy is unchanged; only the iteration count can change. The sweep tries both.",
+       "In W1b only the source changes, so even LU factors are valid reuse."
+      ],
+      "evidence": "classical.prepare (amg_reuse = fixed or per_query); methodology.md, Sec. 4."
+     },
+     {
+      "type": "qa",
+      "number": 31,
+      "question": "Is a solver run from Python a weak baseline?",
+      "tone": "cyan",
+      "items": [
+       "It is a real risk, listed as threat 1. SciPy's LU calls compiled SuperLU and matrix products are compiled, but the CG loop and PyAMG's driver code are Python.",
+       "McGreivy and Hakim count a slow implementation of a good method as a weak baseline. A check against a compiled solver (hypre or PETSc) is not in the plan yet."
+      ],
+      "evidence": "paper/lncs/notes/anticipated-questions.md, Q3; 6-defense-answers.md, Q10."
+     },
+     {
+      "type": "qa",
+      "number": 32,
+      "question": "Why no GPU classical solver?",
+      "tone": "cyan",
+      "items": [
+       "No well-tuned GPU solver is in the plan, and an untuned one would be a weak baseline.",
+       "The classical solver runs on CPU; the PINN runs on CPU and on GPU. Both pairings are reported, so the CPU against CPU result is always there."
+      ],
+      "evidence": "methodology.md, Sec. 6; scripts/analyze.py (placement pairs)."
+     }
+    ]
+   ],
+   "foot": "Numbers in circles are question numbers. Nothing here is a measured result: no W0 or W1 run, training or energy trial exists yet (6 December 2026)."
+  },
+  {
+   "heading": "Part D · The PINN and its training",
+   "columns": [
+    [
+     {
+      "type": "qa",
+      "number": 33,
+      "question": "What does the network take in and give out?",
+      "tone": "green",
+      "items": [
+       "W0: (*z*, *p*_{top}, *p*_{bot}) in mm. W1: (*x*, *y*, *z*, *p*_{top}, *p*_{bot}). Out: *θ* at that point for that cooling pair.",
+       "One network for all cooling pairs (a parametric PINN). A query fills in the new *p* values and evaluates all points of G in one forward pass."
+      ],
+      "evidence": "pinn.Model, pinn.query_input, pinn.predict."
+     },
+     {
+      "type": "qa",
+      "number": 34,
+      "question": "How is the loss built? Is any solution data used?",
+      "tone": "green",
+      "items": [
+       "Residuals at sample points: *r*_{pde} = *κ*Δ*θ* + *s* inside; *r*_{top} = *θ* + *p*_{top} ∂*θ*/∂*z*; *r*_{bot} = *θ* − *p*_{bot} ∂*θ*/∂*z*. W1 adds side and interface terms.",
+       "*L* = Σ *w*_{*k*} mean(*r*_{*k*}^{2}), with *w* = 1 in W0.",
+       "No solver solution enters *L*. References are only used to check."
+      ],
+      "evidence": "pinn.residuals; pinn.train (loss_of)."
+     },
+     {
+      "type": "qa",
+      "number": 35,
+      "question": "What is automatic differentiation?",
+      "tone": "green",
+      "items": [
+       "It applies the chain rule through the network's own operations, so derivatives are exact up to rounding. It is not a finite-difference estimate.",
+       "For the Laplacian we take the gradient of *θ* with create_graph = True, then differentiate each component again."
+      ],
+      "evidence": "pinn.residuals (torch.autograd.grad, twice)."
+     },
+     {
+      "type": "qa",
+      "number": 36,
+      "question": "Why tanh and not ReLU?",
+      "tone": "green",
+      "items": [
+       "The loss needs second derivatives. ReLU is piecewise linear, so its second derivative is zero almost everywhere and the Laplacian term would vanish.",
+       "tanh is smooth, so every derivative exists."
+      ],
+      "evidence": "docs/training-pipeline.md, Sec. 4; Wang, Teng and Perdikaris 2021."
+     }
+    ],
+    [
+     {
+      "type": "qa",
+      "number": 37,
+      "question": "Why map the inputs to [−1, 1]?",
+      "tone": "green",
+      "items": [
+       "The inputs have very different ranges: *z* up to 0.55 mm, *p*_{bot} 20 to 60 mm in W1. tanh saturates on large inputs, so scaling keeps it active.",
+       "The map is inside the model, so automatic differentiation still works in physical mm. The chain rule handles the scale."
+      ],
+      "evidence": "pinn.Model.forward."
+     },
+     {
+      "type": "qa",
+      "number": 38,
+      "question": "Why do Adam and L-BFGS use different points?",
+      "tone": "green",
+      "items": [
+       "New points each step cover the domain over time and stop the network from fitting a few points. Adam tolerates the noisy loss this gives.",
+       "L-BFGS builds curvature from differences of gradients and uses a line search, so the loss must be the same function at every iteration. So it gets one fixed scrambled Sobol set."
+      ],
+      "evidence": "pinn.train; Liu and Nocedal 1989."
+     },
+     {
+      "type": "qa",
+      "number": 39,
+      "question": "What is the strong Wolfe line search?",
+      "tone": "green",
+      "items": [
+       "A rule for the step length: the loss must fall enough, and the slope must shrink enough.",
+       "The second part keeps the curvature pair positive, so the L-BFGS update stays well defined."
+      ],
+      "evidence": "Wolfe 1969; PyTorch LBFGS, line_search_fn = strong_wolfe."
+     },
+     {
+      "type": "qa",
+      "number": 40,
+      "question": "Why float64, and is it affordable?",
+      "tone": "green",
+      "items": [
+       "In float32, PyTorch L-BFGS can stop early on rounding noise (Xu et al. 2025). Our gradient tolerance of 10^{−9} is below the float32 epsilon of about 1.2 × 10^{−7}.",
+       "Low-cost GPUs such as the RTX 3070 run float64 much slower than float32. The planned step-cost check (float64 against float32, CPU and GPU) decides before training, and the choice is recorded."
+      ],
+      "evidence": "configs/w0-train.toml; configs/w0-stepcost.toml; gap-analysis.md, Sec. 5."
+     }
+    ],
+    [
+     {
+      "type": "qa",
+      "number": 41,
+      "question": "How is the final model picked? Is that leakage?",
+      "tone": "green",
+      "items": [
+       "Every 100 steps the worst error on the 8 validation pairs is computed. The L-BFGS state with the lowest one is kept.",
+       "The 20 held-out pairs are never passed to the training function. The sets are disjoint, and the code stops if a pair is in both. So the gate is a fair check."
+      ],
+      "evidence": "pinn.train; problems.parameter_sets; tests/test_problems.py."
+     },
+     {
+      "type": "qa",
+      "number": 42,
+      "question": "Why at least 3 seeds?",
+      "tone": "green",
+      "items": [
+       "The result depends on the random start and the random points, so one seed can be lucky or unlucky.",
+       "Three is the project minimum. The bootstrap interval shows the spread, and more seeds are trained if it is wide."
+      ],
+      "evidence": "AGENTS.md; methodology.md, Sec. 5."
+     },
+     {
+      "type": "qa",
+      "number": 43,
+      "question": "Why a parametric PINN and not FNO or DeepONet?",
+      "tone": "green",
+      "items": [
+       "FNO is usually trained on solver data, so it would not be physics-trained. That is out of scope.",
+       "A physics-informed DeepONet is allowed for W1b, where the input is a power map. For 2 cooling inputs, a parametric PINN is the simplest physics-trained design."
+      ],
+      "evidence": "research-plan.md, Sec. 5 (methods and out of scope)."
+     },
+     {
+      "type": "qa",
+      "number": 44,
+      "question": "How do you make sure the PINN is not weak?",
+      "tone": "green",
+      "items": [
+       "It uses the stronger training methods from the literature: Adam then L-BFGS, float64, input scaling, a declared tuning search and at least 3 seeds. Their cost is counted.",
+       "A weak PINN is the same mistake as a weak baseline, in the other direction."
+      ],
+      "evidence": "methodology.md, Sec. 5 and Sec. 11; docs/training-pipeline.md."
+     }
+    ]
+   ],
+   "foot": "Numbers in circles are question numbers. Nothing here is a measured result: no W0 or W1 run, training or energy trial exists yet (6 December 2026)."
+  },
+  {
+   "heading": "Part E · Accuracy gate and energy measurement",
+   "columns": [
+    [
+     {
+      "type": "qa",
+      "number": 45,
+      "question": "Define the error and the gate rule.",
+      "tone": "cyan",
+      "items": [
+       "*ε*_{rel} = ‖*θ* − *θ*_{ref}‖_{2}/‖*θ*_{ref}‖_{2} on G, for each held-out pair.",
+       "Pass if the worst *ε*_{rel} over the 20 pairs is at or below the target *ε*\\*. The 95 % quantile is the other candidate. The rule is fixed before the gate runs and is the same for both methods."
+      ],
+      "evidence": "evaluate.rel_l2, evaluate.passes; configs/w0-gate.toml (rule = worst)."
+     },
+     {
+      "type": "qa",
+      "number": 46,
+      "question": "Why the four corners in the held-out set?",
+      "tone": "cyan",
+      "items": [
+       "PINN errors tend to grow toward the edges of the parameter range (Krishnapriyan et al. 2021). The corners are the extreme cases: both faces strong, both weak, and the two uneven ones.",
+       "With the worst-case rule, a failing corner decides the result."
+      ],
+      "evidence": "problems.parameter_sets."
+     },
+     {
+      "type": "qa",
+      "number": 47,
+      "question": "What happens if the PINN fails the gate?",
+      "tone": "cyan",
+      "items": [
+       "That target gets no energy trial. Its errors and its full cost are reported. A failed target is a result, not missing work.",
+       "The code makes sure of it: run_trials.py refuses to start without a completed, passing gate record for the same setting and model hash."
+      ],
+      "evidence": "scripts/run_trials.py, check_gates."
+     },
+     {
+      "type": "qa",
+      "number": 48,
+      "question": "What are RAPL and NVML, and how do you get joules?",
+      "tone": "gray",
+      "items": [
+       "RAPL: CPU energy counters, read through Linux powercap. NVML: NVIDIA's library, giving total GPU energy in mJ since the driver loaded.",
+       "Energy = reading at the end minus reading at the start. Never one power reading times a time."
+      ],
+      "evidence": "measure.Meter."
+     }
+    ],
+    [
+     {
+      "type": "qa",
+      "number": 49,
+      "question": "What is a counter wrap, and how is it handled?",
+      "tone": "gray",
+      "items": [
+       "The RAPL counter has a fixed maximum. After it, it starts again from 0.",
+       "A background thread reads it every 1 s, far more often than the wrap period, and adds (range − last + new) when the value falls.",
+       "The counter check measures the wrap period on our machine first."
+      ],
+      "evidence": "measure.Meter.read; configs/pilot-counters.toml."
+     },
+     {
+      "type": "qa",
+      "number": 50,
+      "question": "What is inside the measurement boundary?",
+      "tone": "gray",
+      "items": [
+       "Inside: CPU package (RAPL) and GPU board (NVML). Not inside: DRAM (no counter on this AMD CPU), disk, fans, motherboard and power supply losses.",
+       "So results are boundary energy, not wall electricity. A wall-meter check is planned if a meter is available."
+      ],
+      "evidence": "docs/implementation-plan.md, Sec. 7, decision 4."
+     },
+     {
+      "type": "qa",
+      "number": 51,
+      "question": "AMD RAPL comes from a model. Is \"measured\" honest?",
+      "tone": "gray",
+      "items": [
+       "The value is the processor's own hardware counter, not a TDP or utilization estimate. But on AMD the package energy comes from an internal power model.",
+       "So every result is labelled with its boundary and counter type, and the limit is stated."
+      ],
+      "evidence": "implementation-plan.md, Sec. 7, decision 4; anticipated-questions.md, Q6."
+     },
+     {
+      "type": "qa",
+      "number": 52,
+      "question": "Why not subtract idle power?",
+      "tone": "gray",
+      "items": [
+       "Subtracting changes which method looks cheaper, and it depends on the boundary. A GPU that sits idle during a CPU solve still draws power.",
+       "So two values are reported: active devices only, and the whole boundary. Idle power is stored in every trial, so a reader can subtract it."
+      ],
+      "evidence": "run_trials.py (idle_power_w, background_energy_policy)."
+     }
+    ],
+    [
+     {
+      "type": "qa",
+      "number": 53,
+      "question": "Why blocks, a warm-up and random gaps?",
+      "tone": "gray",
+      "items": [
+       "One query can be too short for the counter to resolve. A block of *K* = 100 queries puts the energy well above counter noise.",
+       "The warm-up block lets caches, clocks and lazy setup settle and is not counted. A seeded random order and random 1 to 5 s gaps stop blocks from lining up with sensor sampling.",
+       "GPU blocks last at least 5 s, because the GPU sensor samples only part of the runtime (Yang et al. 2024)."
+      ],
+      "evidence": "run_trials.py; configs/w0-trials.toml."
+     },
+     {
+      "type": "qa",
+      "number": 54,
+      "question": "Why one query per forward pass?",
+      "tone": "gray",
+      "items": [
+       "The code answers one cooling pair per forward pass on all of G, the same rule as one solve per pair.",
+       "Batching would lower *e*_{P} on the GPU. Any batching rule must be fixed for both methods before the trials; it is still open."
+      ],
+      "evidence": "run_trials.py (query_batch_size = 1); methodology.md, Sec. 7."
+     },
+     {
+      "type": "qa",
+      "number": 55,
+      "question": "Why synchronize the GPU?",
+      "tone": "gray",
+      "items": [
+       "GPU calls return before the work ends. Without a sync, the timer and counters could stop early.",
+       "measure.Meter calls torch.cuda.synchronize when each window opens and closes."
+      ],
+      "evidence": "measure._sync_gpu."
+     },
+     {
+      "type": "qa",
+      "number": 56,
+      "question": "Can other programs disturb the measurement?",
+      "tone": "gray",
+      "items": [
+       "Yes. RAPL counts everything on the package (Henderson et al. 2020), so no other jobs run during a trial, and the thread count is fixed."
+      ],
+      "evidence": "measure.fix_threads; methodology.md, Sec. 6."
+     }
+    ]
+   ],
+   "foot": "Numbers in circles are question numbers. Nothing here is a measured result: no W0 or W1 run, training or energy trial exists yet (6 December 2026)."
+  },
+  {
+   "heading": "Part F · Cost model, statistics, predictor and warm start",
+   "columns": [
+    [
+     {
+      "type": "qa",
+      "number": 57,
+      "question": "Derive *N*\\*.",
+      "tone": "orange",
+      "items": [
+       "Cost lines *S*_{P} + *N e*_{P} and *S*_{C} + *N e*_{C}. Set them equal and collect *N*:",
+       "*N*(*e*_{C} − *e*_{P}) = *S*_{P} − *S*_{C},  so  *N*\\* = (*S*_{P} − *S*_{C})/(*e*_{C} − *e*_{P}).",
+       "Valid only if *e*_{C} > *e*_{P}. Made-up example: *S*_{P} = 100, *e*_{P} = 0.01, *S*_{C} = 1, *e*_{C} = 0.5 give *N*\\* = 99/0.49 ≈ 202."
+      ],
+      "evidence": "crossover.n_star; crossover.n_star(100, 0.01, 1, 0.5) = 202.04."
+     },
+     {
+      "type": "qa",
+      "number": 58,
+      "question": "What if *e*_{C} ≤ *e*_{P}, or *N*\\* is negative?",
+      "tone": "orange",
+      "items": [
+       "*e*_{C} ≤ *e*_{P}: the PINN never catches up, so there is no crossing. If the PINN is also cheaper at setup, analyze.py reports the reverse crossing: PINN cheaper first, classical cheaper after.",
+       "*N*\\* ≤ 0 means *S*_{P} ≤ *S*_{C} with *e*_{P} < *e*_{C}: the PINN is cheaper from the start."
+      ],
+      "evidence": "crossover.outcome; scripts/analyze.py (reverse_crossing)."
+     },
+     {
+      "type": "qa",
+      "number": 59,
+      "question": "Where does *S*_{P} = *T*_{tune} + *T*_{att}/*p*_{pass} come from?",
+      "tone": "orange",
+      "items": [
+       "A user retries until an attempt passes. If each attempt passes with probability *p*_{pass}, the number of attempts follows a geometric distribution with mean 1/*p*_{pass}.",
+       "So the expected cost is tuning plus mean attempt cost × 1/*p*_{pass}. With *p*_{pass} = 0.5: 2 attempts on average.",
+       "It assumes attempts are independent with the same pass chance. The measured ledger total is reported too."
+      ],
+      "evidence": "crossover.expected_setup; methodology.md, Sec. 1."
+     }
+    ],
+    [
+     {
+      "type": "qa",
+      "number": 60,
+      "question": "What exactly does the bootstrap resample?",
+      "tone": "orange",
+      "items": [
+       "Four independent samples: *S*_{P} per training attempt, *e*_{P} and *e*_{C} per query block, *S*_{C} per classical trial. Each is resampled with replacement, the means and *N*\\* recomputed, 9 999 times.",
+       "The 95 % interval is the 2.5 and 97.5 percentiles (percentile bootstrap, Efron 1979). A resample with no crossing counts as an infinite *N*\\*."
+      ],
+      "evidence": "crossover.interval; configs/w1-analyze.toml."
+     },
+     {
+      "type": "qa",
+      "number": 61,
+      "question": "Define the five outcome classes.",
+      "tone": "orange",
+      "items": [
+       {
+        "table": {
+         "head": [
+          "Class",
+          "Rule (95 % interval)"
+         ],
+         "rows": [
+          [
+           "no crossing",
+           "no crossing at the point, and in ≥ 97.5 % of resamples"
+          ],
+          [
+           "cannot tell apart",
+           "over 2.5 % of resamples disagree with the point"
+          ],
+          [
+           "cheaper from start",
+           "upper end ≤ 0"
+          ],
+          [
+           "crossing measured",
+           "upper end ≤ queries measured (1 000)"
+          ],
+          [
+           "crossing extrapolated",
+           "upper end above that"
+          ]
+         ]
+        }
+       },
+       "1 000 = *R* × *K* = 10 × 100, the pilot values."
+      ],
+      "evidence": "crossover.outcome; analyze.py (n_measured_max)."
+     },
+     {
+      "type": "qa",
+      "number": 62,
+      "question": "What is the drift check, and why is it needed?",
+      "tone": "orange",
+      "items": [
+       "The cost line assumes every query costs about the same. Drift = slope of per-query cost against block number, divided by the mean cost.",
+       "If any trial's drift is above drift_max (still to be frozen), no single *N*\\* is quoted, and the drift is reported.",
+       "It catches heating and clock changes, caching and background load."
+      ],
+      "evidence": "crossover.drift; analyze.py (linear_model_ok)."
+     },
+     {
+      "type": "qa",
+      "number": 63,
+      "question": "How does the pilot predictor work?",
+      "tone": "purple",
+      "items": [
+       "Short training runs give error against cost. Fit *ε* = *a c*^{−*b*} + *c*_{0} on the log of the error, then solve for the cost at the target: *c* = (*a*/(*ε*\\* − *c*_{0}))^{1/*b*}. That is *T*_{att}.",
+       "Then *S*_{P} = *T*_{tune} + *T*_{att}/*p*_{pass}; *e*_{P} from metered forward passes; *S*_{C}, *e*_{C} from the sweep; predicted *N*\\* from the formula.",
+       "Target at or below *c*_{0}, or *b* ≤ 0: unreachable. A failed fit is recorded, not hidden."
+      ],
+      "evidence": "crossover.predict_n_star."
+     }
+    ],
+    [
+     {
+      "type": "qa",
+      "number": 64,
+      "question": "Is the prediction really made before the result is known?",
+      "tone": "purple",
+      "items": [
+       "The implementation plan runs it before full training, with the recipe and the agreement factor (candidate 2) frozen first.",
+       "But the research plan's week plan puts it after training (week 7). This is open decision 3 and must be settled before training starts."
+      ],
+      "evidence": "implementation-plan.md, Sec. 7, decision 3; research-plan.md, Sec. 6."
+     },
+     {
+      "type": "qa",
+      "number": 65,
+      "question": "How does the warm start save work?",
+      "tone": "blue",
+      "items": [
+       "*x*_{0} = PINN rise at the cell centres. CG then runs to the same rtol as the error-matched setting, so accuracy comes from the solver.",
+       "SciPy's CG stops when ‖*b* − *Ax*‖ < rtol ‖*b*‖, a bar that does not depend on *x*_{0}. So a closer start needs fewer iterations. If the bar were relative to the starting residual, a good start would save nothing.",
+       "LU ignores a starting guess, so the warm start applies only to the CG settings."
+      ],
+      "evidence": "classical.solve; run_trials.py (method = warm)."
+     },
+     {
+      "type": "qa",
+      "number": 66,
+      "question": "When does the warm start cover its cost?",
+      "tone": "blue",
+      "items": [
+       "*S*_{W}: training of the warm-start PINN plus its setup. *e*_{W}: forward pass + warm-started solve.",
+       "Against the plain error-matched solver: *N*\\*_{W} = (*S*_{W} − *S*_{C})/(*e*_{C} − *e*_{W}), if *e*_{W} < *e*_{C}.",
+       "The PINN need not pass the gate itself, so a shorter training may be enough. Whether it is enough is tested, not assumed (H8).",
+       "analyze.py does not compute this yet: it reads PINN and classical records only."
+      ],
+      "evidence": "methodology.md, Sec. 9; hypotheses.tex, H8; scripts/analyze.py."
+     }
+    ]
+   ],
+   "foot": "Numbers in circles are question numbers. Nothing here is a measured result: no W0 or W1 run, training or energy trial exists yet (6 December 2026)."
+  },
+  {
+   "heading": "Part G · Limits, status and next steps",
+   "columns": [
+    [
+     {
+      "type": "qa",
+      "number": 67,
+      "question": "What is done, and what is measured so far?",
+      "tone": "red",
+      "items": [
+       "Done: 6 modules, 9 run scripts, the configs and 214 automated tests, including a synthetic end-to-end run of the whole script chain.",
+       "Not done: no W0 or W1 run, training or energy trial. Only quick solver checks outside the run folders. Nothing on these sheets is a measured result."
+      ],
+      "evidence": "src/pinn_energy_break_even/; scripts/; tests/test_end_to_end.py."
+     },
+     {
+      "type": "qa",
+      "number": 68,
+      "question": "What are the biggest threats to validity?",
+      "tone": "red",
+      "items": [
+       "Classical side: solver speed from Python; no GPU classical solver.",
+       "Measurement: AMD RAPL is model-based, no DRAM counter, no wall meter yet; one machine only.",
+       "PINN side: float64 cost on the RTX 3070; W1 may be easy for the PINN; three seeds may give wide intervals.",
+       "Each one is stated in the report with what was done about it."
+      ],
+      "evidence": "methodology.md, Sec. 11; 6-defense-answers.md, Q10."
+     },
+     {
+      "type": "qa",
+      "number": 69,
+      "question": "Results come from one machine. Do they generalize?",
+      "tone": "red",
+      "items": [
+       "We make no general claim. Results hold for the tested problems, ranges, targets, machine and software, and we say so.",
+       "A second machine is a Stage 2 option. The open harness and records let others repeat the study on their own machines (C5)."
+      ],
+      "evidence": "research-plan.md, Sec. 3 and Sec. 10."
+     },
+     {
+      "type": "qa",
+      "number": 70,
+      "question": "What if there is no break-even?",
+      "tone": "red",
+      "items": [
+       "Then we report it, with its interval and outcome class. It tells chip designers that training this PINN does not cover its energy for this workload, which avoids wasted training."
+      ],
+      "evidence": "research-plan.md, Sec. 4."
+     },
+     {
+      "type": "qa",
+      "number": 71,
+      "question": "Why electricity and not CO_{2}?",
+      "tone": "red",
+      "items": [
+       "Carbon = energy × a grid factor that depends on place and time. Joules are what we measure, and anyone can convert them with their own factor."
+      ],
+      "evidence": "gap-analysis.md, Sec. 5 (Dodge et al. 2022)."
+     }
+    ],
+    [
+     {
+      "type": "qa",
+      "number": 72,
+      "question": "Is the study's own electricity counted?",
+      "tone": "red",
+      "items": [
+       "Yes, in a separate study electricity ledger: development, debugging, gates and repeats. It is kept out of every *N*\\*, because a user would not pay for our debugging."
+      ],
+      "evidence": "experiments/study-energy.csv; methodology.md, Sec. 5."
+     },
+     {
+      "type": "qa",
+      "number": 73,
+      "question": "Do validation reference solves count in *S*_{P}?",
+      "tone": "red",
+      "items": [
+       "Open decision 5. make_reference.py meters validation and held-out solves in separate windows, so either choice can be reported. *N*\\* is given with and without them."
+      ],
+      "evidence": "make_reference.py; anticipated-questions.md, Q17."
+     },
+     {
+      "type": "qa",
+      "number": 74,
+      "question": "What approvals are still needed?",
+      "tone": "red",
+      "items": [
+       "Machine, protocol and compute budget (approval gate A), the energy boundary, the gate and stop rules, the W1 layout and grid G, and when the predictor runs. No training or energy trial runs before that."
+      ],
+      "evidence": "implementation-plan.md, Sec. 7, decisions 1 to 9."
+     },
+     {
+      "type": "qa",
+      "number": 75,
+      "question": "What is the next step?",
+      "tone": "red",
+      "items": [
+       "Run the counter check on the machine, then the W0 pilot of every script. Then freeze the W1 protocol and ask for approval."
+      ],
+      "evidence": "research-plan.md, Sec. 6, weeks 1 and 2."
+     }
+    ],
+    [
+     {
+      "type": "table",
+      "title": "Numbers to know",
+      "tone": "peach",
+      "head": [
+       "Value",
+       "What it is"
+      ],
+      "rows": [
+       [
+        "298.15 K",
+        "air temperature *T*_{amb}"
+       ],
+       [
+        "1 × 1 × 0.55 mm",
+        "chip size"
+       ],
+       [
+        "333.33 to 1000 W/(m^{2} K)",
+        "range of *h*_{top} and *h*_{bot}"
+       ],
+       [
+        "0.1 to 0.3 mm",
+        "W0 cooling length *p*"
+       ],
+       [
+        "125",
+        "W0 scaled source *s*"
+       ],
+       [
+        "0.31 to 1.76 K",
+        "W0 temperature rise"
+       ],
+       [
+        "8 and 20 (4 corners)",
+        "validation and held-out pairs"
+       ],
+       [
+        "56",
+        "points of G in W0"
+       ],
+       [
+        "10^{−2}, 10^{−3}",
+        "accuracy targets"
+       ],
+       [
+        "≥ 1.9",
+        "observed order (gate V)"
+       ],
+       [
+        "*ε*\\*/10",
+        "largest allowed reference error"
+       ],
+       [
+        "2 273",
+        "W0 network weights"
+       ],
+       [
+        "2 000; ≤ 2 000",
+        "Adam steps; L-BFGS iterations"
+       ],
+       [
+        "3 600 s",
+        "time limit per attempt"
+       ],
+       [
+        "≥ 3",
+        "seeds per setting"
+       ],
+       [
+        "10 × 100",
+        "counted blocks × queries"
+       ],
+       [
+        "1 to 5 s; ≥ 5 s",
+        "random gap; GPU block length"
+       ],
+       [
+        "9 999; 95 %",
+        "bootstrap resamples; interval"
+       ],
+       [
+        "214",
+        "automated tests"
+       ]
+      ]
+     }
+    ]
+   ],
+   "after": [
+    {
+     "type": "band",
+     "title": "When you do not know",
+     "text": "Say first whether the point is measured, planned or still open. If it is planned, name the check that will decide it (for example, the step-cost check decides float64). If it is open, name the decision number in the implementation plan. Never give a number that has not been measured as if it were a result."
+    }
+   ],
+   "foot": "Numbers in circles are question numbers. Nothing here is a measured result: no W0 or W1 run, training or energy trial exists yet (6 December 2026)."
+  }
+ ]
+}

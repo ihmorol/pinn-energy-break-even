@@ -11,11 +11,33 @@
    "furthermore",
    "underscore",
    "leverage",
-   "utilize"
+   "utilize",
+   "however",
+   "therefore",
+   "thus",
+   "suppose",
+   "denote",
+   "rarely",
+   "deliverable",
+   "exceed",
+   "payback",
+   "beat",
+   "sealed"
   ],
   "forbid_words": [
    "supervisor",
-   "committee"
+   "committee",
+   "pays back",
+   "pay back",
+   "paid back",
+   "leaves out",
+   "left out",
+   "charge",
+   "charged",
+   "charging",
+   "stalled",
+   "stalls",
+   "blind"
   ]
  },
  "pages": [
@@ -1586,7 +1608,7 @@
      "tone": "green",
      "items": [
       "Yes: it uses the 8 validation pairs, never the 20 held-out ones. The gate is still the judge.",
-      "Those validation answers are classical solves, so their cost can be charged to *S*_{P}. Whether it is, is still to be confirmed."
+      "Those validation answers are classical solves, so their cost could count in *S*_{P}. Whether it does is still to be confirmed."
      ],
      "evidence": "pinn.train (val only, no held-out argument); training pipeline, C18 and Sec. 10."
     },
@@ -1622,7 +1644,7 @@
          [
           "training",
           "stopped",
-          "3 600 s guard hit"
+          "3 600 s limit reached"
          ],
          [
           "training",
@@ -1647,9 +1669,9 @@
         ]
        }
       },
-      "Every one stays in the ledger and is charged to *S*_{P}."
+      "Every one stays in the ledger and is counted in *S*_{P}."
      ],
-     "evidence": "pinn.train stop reasons; scripts/gate.py labels; scripts/analyze.py charges tuning and training records whatever their status."
+     "evidence": "pinn.train stop reasons; scripts/gate.py labels; scripts/analyze.py counts tuning and training records whatever their status."
     },
     {
      "type": "qa",
@@ -1672,6 +1694,17 @@
       "100 and 10 are placeholders; the W0 pilot sizes them."
      ],
      "evidence": "Yang et al. 2024, Sec. 5.1; configs/w0-trials.toml; scripts/run_trials.py."
+    },
+    {
+     "type": "qa",
+     "number": 15,
+     "question": "Why keep joules and seconds apart?",
+     "tone": "purple",
+     "items": [
+      "They can rank the methods differently: a GPU run can be fast but draw much more power than a CPU run.",
+      "So every cost has two lines and two *N*\\* values. Merging them would hide exactly the case the study asks about (Q2)."
+     ],
+     "evidence": "crossover.py: each call works in one unit; docs/research-plan.md, Q2."
     },
     {
      "type": "qa",
@@ -2087,23 +2120,12 @@
     },
     {
      "type": "qa",
-     "number": 15,
-     "question": "Why keep joules and seconds apart?",
-     "tone": "purple",
-     "items": [
-      "They can rank the methods differently: a GPU run can be fast but draw much more power than a CPU run.",
-      "So every cost has two lines and two *N*\\* values. Merging them would hide exactly the case the study asks about (Q2)."
-     ],
-     "evidence": "crossover.py: each call works in one unit; docs/research-plan.md, Q2."
-    },
-    {
-     "type": "qa",
      "number": 16,
      "question": "Can there be no break-even?",
      "tone": "orange",
      "items": [
       "Yes. If a PINN query costs as much as a classical one or more, the lines never cross. Or the crossing may need more queries than any user runs.",
-      "Both are valid results and get their own outcome class. Nothing in the method assumes the PINN wins."
+      "Both are valid results and get their own outcome class. Nothing in the method assumes that the PINN does better."
      ],
      "evidence": "crossover.outcome (5 classes); docs/research-plan.md, Sec. 4 and 10."
     },
@@ -2123,7 +2145,7 @@
     {
      "type": "band",
      "title": "How the boxes connect",
-     "text": "The problem, the sets and the counters are fixed first (1 to 3), and the whole chain is tried once on W0, where the answer is a formula (4). Then the two methods are built apart: the solver is verified before it may make references (5, 6), and the sweep finds its cheapest passing setting (7); the PINN is tuned, a blind prediction is written down, and every seed is trained and logged (8 to 12). Only methods that pass the same gate on the sealed pairs are metered (13, 14). The costs become two lines per method, and only if they are straight does their crossing give *N*\\*, which is then compared with the prediction and put on the map (15 to 18). Failures leave the chain at the gate or the drift check and still reach the report."
+     "text": "The problem, the sets and the counters are fixed first (1 to 3), and the whole chain is tried once on W0, where the answer is a formula (4). Then the two methods are built apart: the solver is verified before it may make references (5, 6), and the sweep finds its cheapest passing setting (7); the PINN is tuned, the predicted *N*\\* is written down, and every seed is trained and logged (8 to 12). Only methods that pass the same gate on the held-out pairs are metered (13, 14). The costs become two lines per method, and only if they are straight does their crossing give *N*\\*, which is then compared with the prediction and put on the map (15 to 18). Failures leave the chain at the gate or the drift check and still reach the report."
     }
    ],
    "foot": "Status, 3 December 2026: code and 214 tests in place; no W0 or W1 run, training or energy trial yet."
