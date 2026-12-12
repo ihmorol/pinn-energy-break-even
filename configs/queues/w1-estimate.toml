@@ -27,3 +27,8 @@ config = "configs/w0-gate-pinn-split-1e-2.toml"
 [[step]]
 script = "gate"
 config = "configs/w0-gate-pinn-split-1e-3.toml"
+
+# Step 2 of the hand-off: the W1 references with the refinement check (#22).
+[[step]]
+script = "make_reference"
+config = "configs/w1-reference.toml"

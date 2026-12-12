@@ -199,6 +199,13 @@ Predictor, trials and analysis:
 - Outcome classes: "PINN cheaper at first, classical cheaper later" becomes a sixth class, instead of a field under `no_crossing`.
 - Empty boundary: as #31 and the code have it. Verification and analysis runs may record an empty boundary as `unavailable`, and every other run kind fails on a missing counter.
 
+Run settings chosen by a project member on 2026-12-12, before the W1 runs they govern. The approved protocol leaves them to the run configs, and the run agent put each one with the evidence of a setup probe (a few unrecorded solves on `configs/w1-problem.toml`, not a study result):
+
+- **Values on G at layer interfaces (#70).** Under the earlier `classical.on_grid`, no reference grid sequence that fits on the pilot machine passed the reference check. The cause was the linear interpolation between cell centres across the z = 0.10 mm interface, where k jumps from 20 to 1: it is first order on that plane of G. `on_grid` now uses the scheme's flux-continuity face value there, which also keeps coarse classical grids from looking less accurate than they are. W0 has one layer and is unchanged.
+- **Reference grids (#22).** 50 × 50 × 44, 100 × 100 × 88 and 200 × 200 × 176 cells (ratio 2 on every axis), CG with a fixed smoothed-aggregation AMG hierarchy at rtol 1e-10, in `configs/w1-reference.toml`. The finest grid has 7.04 million cells and needs about 6 GB.
+- **Sweep grids (#23).** 25 × 25 × 11, 25 × 25 × 22, 50 × 50 × 22, 50 × 50 × 44, 100 × 100 × 44 and 100 × 100 × 88 cells, with LU, CG with AMG (fixed and per query) and CG with `spilu` at rtol 1e-3 and 1e-6, as in W0. LU runs only up to 110,000 cells (`[sweep] max_cells`, #70), because one LU solve took 43 s at 110,000 cells and 97 s at 220,000 in the probe. The settings above the cap are listed in the record as skipped.
+- **PINN points and side weight (#24).** The approved starting recipe does not fix them. Per Adam step and in the fixed L-BFGS set: 1334 interior points per layer (about 4000, as in the W0 best recipe), and 400 each on the top face, the bottom face, each interface and each pair of side faces. The side term has weight 1000, like the Robin and interface terms. The W1 step-cost runs use these values.
+
 Still open: the supervisor's approval, the W1 budget cap after the estimate, whether a wall meter is available, the approvers' names for the W0 approval (Sec. 7), and the Stage 2 items (W1b source subsets, W3, the W2 material source).
 
 Code and configs:
