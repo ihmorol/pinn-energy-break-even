@@ -74,6 +74,8 @@ class SweepClassicalTest(ScriptChecks, unittest.TestCase):
             # Without [sweep] min_window_s each window holds one pass over the validation set.
             self.assertEqual(c["rounds"], 1)
         self.assertEqual(self.record["accuracy"]["acceptance_rule"], "worst")
+        # Without [sweep] max_cells the sweep skips nothing and sweep.json keeps its earlier keys.
+        self.assertEqual(set(self.sweep), {"candidates", "chosen"})
 
     def test_picks_the_cheapest_passing_setting(self):
         candidates, chosen = self.sweep["candidates"], self.sweep["chosen"]
@@ -120,6 +122,47 @@ class SweepClassicalTest(ScriptChecks, unittest.TestCase):
         # Only lu on the 44-cell grid passes 1e-3, so both choices are that candidate.
         [chosen] = [i for i, c in enumerate(candidates) if c["method"] == "lu" and c["n_cells"] == [1, 1, 44]]
         self.assertEqual(sweep["chosen"]["0.001"], {"by_energy": chosen, "by_runtime": chosen})
+
+    def test_max_cells_skips_a_method_on_larger_grids_and_lists_it(self):
+        changes = [
+            ('methods = ["lu", "cg_amg", "cg_ilu"]', 'methods = ["lu", "cg_amg"]'),
+            ('energy_counter = "package-0"', 'energy_counter = "package-0"\nmax_cells = { lu = 22 }'),
+        ]
+        root, config, cfg = sweep_root(self.enterContext(tempfile.TemporaryDirectory()), changes)
+        done = run(self.script, "--config", config, "--root", root)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        [record] = records(root)
+        sweep = json.loads(artifacts(self, root, record)["sweep.json"].read_text(encoding="utf-8"))
+        s = cfg["sweep"]
+        reuses = list(itertools.product(s["amg_reuse"], s["rtol"]))
+        expected = []
+        for n in s["n_cells"]:
+            expected += [(n, "lu", None, None)] if n[2] <= 22 else []
+            expected += [(n, "cg_amg", reuse, rtol) for reuse, rtol in reuses]
+        self.assertEqual([(c["n_cells"], c["method"], c["amg_reuse"], c["rtol"]) for c in sweep["candidates"]], expected)
+        # LU on the 44-cell grid is not run, so it is listed with its reason and cannot be chosen.
+        self.assertEqual(sweep["skipped"], [{
+            "n_cells": [1, 1, 44], "method": "lu", "amg_reuse": None, "rtol": None,
+            "reason": "44 cells is above [sweep] max_cells.lu = 22",
+        }])
+        [amg] = [i for i, c in enumerate(sweep["candidates"]) if c["n_cells"] == [1, 1, 44] and c["method"] == "cg_amg"
+                 and c["amg_reuse"] == "fixed" and c["rtol"] == 1e-6]
+        self.assertTrue(sweep["candidates"][amg]["passes"]["0.001"])
+        # Only the 44-cell grid passes 1e-3 on W0, so the choice moves from LU to CG there.
+        self.assertEqual(sweep["candidates"][sweep["chosen"]["0.001"]["by_energy"]]["n_cells"], [1, 1, 44])
+        self.assertEqual(sweep["candidates"][sweep["chosen"]["0.001"]["by_energy"]]["method"], "cg_amg")
+        self.assertIn("1 settings skipped by [sweep] max_cells", record["notes"])
+
+    def test_bad_max_cells_fails_the_run(self):
+        for table in ("{ gmres = 10 }", "{ lu = 0 }", "{ lu = 2.5 }"):
+            with self.subTest(table=table):
+                change = ('energy_counter = "package-0"', f'energy_counter = "package-0"\nmax_cells = {table}')
+                root, config, _ = sweep_root(self.enterContext(tempfile.TemporaryDirectory()), [change])
+                done = run(self.script, "--config", config, "--root", root)
+                self.assertNotEqual(done.returncode, 0)
+                self.assertIn("max_cells", done.stderr)
+                [record] = records(root)
+                self.assertEqual(record["status"], "failed")
 
     def test_choose_ranks_by_per_query_then_setup_then_order(self):
         choose = load_script("sweep_classical").choose

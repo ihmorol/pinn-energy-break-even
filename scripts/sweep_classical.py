@@ -8,6 +8,10 @@ the references file are read.
 
 With [sweep] min_window_s, the query window repeats whole passes over the validation set until it lasts that long.
 The per-query cost and the phase times then cover every pass, while the errors and CG iterations come from the first.
+
+With [sweep] max_cells (a table of cell counts by method), a setting whose grid has more cells than its method's cap is
+not run: it goes into "skipped" in sweep.json with the reason, and never into "candidates", so it cannot be chosen.
+A method without a cap runs on every grid. Without max_cells, sweep.json has no "skipped" list.
 """
 
 import argparse
@@ -61,6 +65,11 @@ def main():
         if not min_window_s >= 0:
             raise ValueError(f"[sweep] min_window_s = {min_window_s}, expected 0 or more")
         method_q = g.get("quantile_method", "linear")
+        max_cells = s.get("max_cells")
+        if max_cells is not None:
+            bad = {m: v for m, v in max_cells.items() if m not in s["methods"] or not (isinstance(v, int) and v > 0)}
+            if bad:
+                raise ValueError(f"[sweep] max_cells {bad}: each key must be one of methods, each value a positive int")
         problem = problems.load_problem(cfg)
         G = problems.output_grid(cfg, problem)
         with np.load(args.root / s["references"]) as f:
@@ -73,8 +82,13 @@ def main():
             reference_path=s["references"], acceptance_rule=evaluate.rule_label(g["rule"], g.get("quantile"), method_q)
         )
         counters = measure.counters(cfg)
-        candidates = []
+        candidates, skipped = [], []
         for n, method, reuse, rtol in settings(s):
+            cap = (max_cells or {}).get(method)
+            if cap is not None and int(np.prod(n)) > cap:
+                reason = f"{int(np.prod(n))} cells is above [sweep] max_cells.{method} = {cap}"
+                skipped.append({"n_cells": n, "method": method, "amg_reuse": reuse, "rtol": rtol, "reason": reason})
+                continue
             phases = dict.fromkeys(("assembly", "setup", "system", "solve", "interpolation"), 0.0)
             with measure.Meter(counters) as setup_window:
                 grid = classical.make_grid(problem, n)
@@ -140,7 +154,10 @@ def main():
         # One named counter ranks by energy, because counters can nest and are never summed here.
         costs = {"by_energy": lambda w: w["energy_j"][s["energy_counter"]], "by_runtime": lambda w: w["elapsed_s"]}
         chosen = {repr(t): {k: choose(candidates, repr(t), cost) for k, cost in costs.items()} for t in g["targets"]}
-        data = (json.dumps({"candidates": candidates, "chosen": chosen}, indent=2, allow_nan=False) + "\n").encode()
+        out = {"candidates": candidates, "chosen": chosen}
+        if max_cells is not None:
+            out["skipped"] = skipped
+        data = (json.dumps(out, indent=2, allow_nan=False) + "\n").encode()
         path = run_dir / "sweep.json"
         path.write_bytes(data)
         relative = path.relative_to(args.root).as_posix()
@@ -148,7 +165,7 @@ def main():
         record["accuracy"]["errors_path"] = relative
         record["notes"] = f"chosen candidate index per target (energy counter {s['energy_counter']}): " + "; ".join(
             f"{t}: by energy {pick['by_energy']}, by runtime {pick['by_runtime']}" for t, pick in chosen.items()
-        )
+        ) + (f"; {len(skipped)} settings skipped by [sweep] max_cells" if max_cells is not None else "")
 
 
 if __name__ == "__main__":
