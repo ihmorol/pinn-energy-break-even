@@ -11,11 +11,33 @@
    "furthermore",
    "underscore",
    "leverage",
-   "utilize"
+   "utilize",
+   "however",
+   "therefore",
+   "thus",
+   "suppose",
+   "denote",
+   "rarely",
+   "deliverable",
+   "exceed",
+   "payback",
+   "beat",
+   "sealed"
   ],
   "forbid_words": [
    "supervisor",
-   "committee"
+   "committee",
+   "pays back",
+   "pay back",
+   "paid back",
+   "leaves out",
+   "left out",
+   "charge",
+   "charged",
+   "charging",
+   "stalled",
+   "stalls",
+   "blind"
   ]
  },
  "pages": [
@@ -91,9 +113,9 @@
          "what is left; the loss; a loss weight"
         ],
         [
-         "*ε*",
-         "EP-sih-lon",
-         "relative L2 error on G"
+         "*ε*_{rel}, *ε*\\*",
+         "EP-sih-lon rel, epsilon star",
+         "relative L2 error on G; accuracy target"
         ],
         [
          "G",
@@ -103,7 +125,7 @@
         [
          "*S*, *e*",
          "S, e",
-         "setup cost; cost per query"
+         "setup cost; per-query cost"
         ],
         [
          "*S*_{P}, *e*_{C}",
@@ -116,9 +138,14 @@
          "query count; the break-even count"
         ],
         [
-         "*p* (pass)",
-         "p",
+         "*p*_{pass}",
+         "p pass",
          "share of attempts that pass the gate"
+        ],
+        [
+         "*T*_{tune}, *T*_{att}",
+         "T tune, T att",
+         "tuning cost; mean cost of one attempt"
         ],
         [
          "*o*, *d*_{21}",
@@ -126,9 +153,19 @@
          "observed order; change between two grids"
         ],
         [
-         "*a*, *b*, floor",
-         "a, b, floor",
-         "the fitted error curve of the predictor"
+         "*A*, *x*, *b*",
+         "A, x, b",
+         "solver matrix; cell rises; cell powers"
+        ],
+        [
+         "*K*, *R*",
+         "K, R",
+         "queries per block; counted blocks"
+        ],
+        [
+         "*a*, *b*, *c*_{0}",
+         "a, b, c nought",
+         "fitted error curve; *c*_{0} is its floor"
         ],
         [
          "*x*_{0}",
@@ -198,6 +235,10 @@
         [
          "SciPy;  PyTorch;  PyAMG",
          "SIGH-pie;  PIE-torch;  pie A M G"
+        ],
+        [
+         "SHA-256",
+         "S H A two fifty-six"
         ]
        ]
       }
@@ -225,7 +266,7 @@
           ],
           [
            "Temperature rise",
-           "how much hotter a point is than the air. In W0 it is 0.3 to 1.8 K."
+           "how much hotter a point is than the air. In W0 it is 0.31 to 1.76 K."
           ],
           [
            "Heat transfer coefficient",
@@ -236,12 +277,12 @@
            "no heat crosses that face."
           ],
           [
-           "Layer joint",
-           "where two layers meet. *θ* has a kink there, since *k* jumps 20 times."
+           "Layer interface",
+           "where two layers meet. *θ* has a kink there, because *k* jumps 20 times."
           ],
           [
            "Held-out set",
-           "20 cooling pairs kept sealed until the gate, corners included."
+           "20 cooling pairs, corners included, used only by the gate and the trials."
           ]
          ]
         },
@@ -258,11 +299,11 @@
           ],
           [
            "Sparse matrix",
-           "mostly zeros: each cell talks only to its 6 neighbours."
+           "mostly zeros, because each cell is linked only to its 6 neighbours."
           ],
           [
            "Direct solve (LU)",
-           "solves the matrix exactly in one go. Costly as grids grow."
+           "factorizes the matrix, then solves exactly up to rounding. Cost grows fast on large 3D grids."
           ],
           [
            "CG",
@@ -314,12 +355,12 @@
            "tries step lengths until the loss falls enough."
           ],
           [
-           "Stalled",
-           "L-BFGS stops early with the gradient still large. A label, not a pass."
+           "optimizer_stalled",
+           "the label when L-BFGS stops early with the gradient still large. Not a pass."
           ],
           [
            "Sobol points",
-           "spread-out points with few gaps or clumps, used for the fixed L-BFGS set."
+           "evenly spread points with few gaps or clusters. Used for the parameter sets and the fixed L-BFGS set."
           ]
          ]
         },
@@ -331,8 +372,8 @@
            "both methods must meet the target on the held-out pairs before any energy trial."
           ],
           [
-           "Counter",
-           "a hardware total of joules used so far. Energy is end minus start."
+           "Hardware counter",
+           "a running total of joules kept by the hardware. Energy is end minus start."
           ],
           [
            "Measurement boundary",
@@ -360,12 +401,12 @@
            "the query count after which the PINN's total cost falls below the solver's."
           ],
           [
-           "Ledger",
-           "the list of every run and its cost, failures included."
+           "Full cost ledger",
+           "every training attempt and its cost, failures included. It gives *S*_{P}."
           ],
           [
            "Pass rate",
-           "share of training attempts that pass the gate. 1 in 2 means 2 tries per model."
+           "*p*_{pass}, the share of training attempts that pass the gate. 0.5 means 2 attempts per passing model."
           ],
           [
            "Interval",
@@ -394,7 +435,174 @@
      ]
     }
    ],
-   "foot": "Symbols as used on the overview and the equations sheet. *p* is used twice in the project: cooling length and pass rate."
+   "foot": "Symbols as used on the overview, the equations sheet and the answers. *p* is the cooling length *k*/*h*; the pass rate is written *p*_{pass}."
+  },
+  {
+   "heading": "Fixed values: what they are, their units and how to say them",
+   "columns": [
+    [
+     {
+      "type": "say",
+      "title": "4 · Constants used in every W0 and W1 run",
+      "tone": "peach",
+      "head": [
+       "Value",
+       "Say the unit",
+       "Source"
+      ],
+      "rows": [
+       [
+        "*T*_{amb} = 298.15 K",
+        "kelvin",
+        "DeepOHeat"
+       ],
+       [
+        "chip 1 × 1 × 0.55 mm",
+        "millimetre",
+        "DeepOHeat"
+       ],
+       [
+        "*h* from 333.33 to 1000 W/(m^{2}·K)",
+        "watts per square metre kelvin",
+        "DeepOHeat (DAC 2023)"
+       ],
+       [
+        "W0: *k* = 0.1 W/(m·K)",
+        "watts per metre kelvin",
+        "DeepOHeat"
+       ],
+       [
+        "W0: heat layer *z* 0.25 to 0.30 mm",
+        "millimetre",
+        "DeepOHeat"
+       ],
+       [
+        "W0: *q*_{V} = 1.25 × 10^{7} W/m^{3}",
+        "watts per cubic metre",
+        "DeepOHeat"
+       ],
+       [
+        "W1: *k* = 20, 1, 1 W/(m·K)",
+        "watts per metre kelvin",
+        "DeepOHeat-v1"
+       ],
+       [
+        "W1: layers 0.10, 0.05, 0.40 mm thick",
+        "millimetre",
+        "DeepOHeat-v1"
+       ],
+       [
+        "W1: parts of 0.5, 1, 2 mW",
+        "milliwatt",
+        "DeepOHeat-v1"
+       ],
+       [
+        "W1: *q*_{V} = 2.5 × 10^{8}, 5 × 10^{8}, 1 × 10^{9} W/m^{3}",
+        "watts per cubic metre",
+        "our arithmetic: power / volume"
+       ],
+       [
+        "W1: part area 0.04 mm^{2}",
+        "square millimetre",
+        "400 tiles of 0.01 mm"
+       ]
+      ]
+     }
+    ],
+    [
+     {
+      "type": "say",
+      "title": "5 · Values we set, then held fixed",
+      "tone": "blue",
+      "head": [
+       "Value",
+       "Say the unit",
+       "Source"
+      ],
+      "rows": [
+       [
+        "Δ*T*_{ref} = 1 K (W0), 10 K (W1)",
+        "kelvin",
+        "our choice"
+       ],
+       [
+        "*p* = 1000 *k*/*h*: W0 0.1 to 0.3 mm",
+        "millimetre",
+        "derived"
+       ],
+       [
+        "W1: *p*_{top} 1 to 3 mm, *p*_{bot} 20 to 60 mm",
+        "millimetre",
+        "derived"
+       ],
+       [
+        "*s* = 125 in W0",
+        "no unit (scaled)",
+        "derived"
+       ],
+       [
+        "targets 10^{−2} and 10^{−3}",
+        "no unit (relative error)",
+        "our protocol"
+       ],
+       [
+        "held-out: 20 sets, 4 of them corners",
+        "count",
+        "our protocol"
+       ],
+       [
+        "validation: 8 sets (+ 4 near corners in W1)",
+        "count",
+        "our protocol"
+       ],
+       [
+        "grid *G*: 0.01 mm apart",
+        "millimetre",
+        "DeepOHeat-v1 test grid"
+       ],
+       [
+        "float64 for both methods",
+        "64-bit numbers",
+        "our protocol"
+       ]
+      ]
+     },
+     {
+      "type": "words",
+      "title": "6 · Reading units aloud",
+      "tone": "gray",
+      "cols": 1,
+      "groups": [
+       {
+        "name": "Units",
+        "items": [
+         [
+          "W, mW",
+          "watt, milliwatt: power, 1 mW = 0.001 W"
+         ],
+         [
+          "J, mJ, kJ",
+          "joule, millijoule, kilojoule: energy, 1 W for 1 s is 1 J"
+         ],
+         [
+          "K",
+          "kelvin: a rise of 1 K equals a rise of 1 °C"
+         ],
+         [
+          "/",
+          "read as per: W/m^{3} is watts per cubic metre"
+         ],
+         [
+          "ms",
+          "millisecond, 0.001 s"
+         ]
+        ]
+       }
+      ]
+     }
+    ]
+   ],
+   "foot": "The values marked our choice or our protocol are fixed for W0 and W1 but are not published values."
   }
  ]
 }
