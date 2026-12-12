@@ -23,7 +23,7 @@ Read the [video guide](video-guide.md) for a scene-by-scene explanation and answ
 
 ## How to view the page
 
-A hosted copy runs at [claude.ai/artifact/Nsg73Sj3cfWA6HXeekf8WT](https://claude.ai/artifact/Nsg73Sj3cfWA6HXeekf8WT). It is private to the owner until they share it. The host serves no `.bin` files, so that copy keeps each data file as gzip then base64 text (`data/<name>.gz.txt`), and its `scene.js` unpacks them in the browser. Nothing else differs.
+The page is live at [ihmorol.me/chip](https://ihmorol.me/chip). It is served from `public/chip/` of the owner's portfolio site, with a `<base href="/chip/">` tag added to `index.html`. The first load downloads about 40 MB, which takes 20 to 40 s.
 
 To run it locally:
 
