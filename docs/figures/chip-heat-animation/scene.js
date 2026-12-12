@@ -61,11 +61,15 @@ const halfToFloat = (() => {
   }
   return (buf) => { const u = new Uint16Array(buf), o = new Float32Array(u.length); for (let i = 0; i < u.length; i++) o[i] = table[u[i]]; return o; };
 })();
-async function get(name) {
-  const r = await fetch('data/' + name);
+// Start every data download at once and count them on the loading line.
+const BINS = ['w1_sweep_vol', 'w1_sweep_face', 'w1_sweep_paths', 'w1_sweep_pathmeta', 'w1_transient_vol', 'w1_transient_face',
+  'w1_layout_vol', 'w1_layout_face', 'w1_layout_paths', 'w1_layout_pathmeta', 'w0_paths', 'w0_pathmeta'].map((n) => n + '.bin');
+let nDone = 0;
+const PENDING = Object.fromEntries(BINS.map((name) => [name, fetch('data/' + name).then((r) => {
   if (!r.ok) throw new Error('missing data/' + name);
   return r.arrayBuffer();
-}
+}).then((b) => { statusEl.textContent = `loading ${++nDone} / ${BINS.length}`; return b; })]));
+const get = (name) => PENDING[name];
 
 const M = await (await fetch('data/manifest.json')).json();
 const LUT = await (await fetch('data/inferno.json')).json();
