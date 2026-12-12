@@ -16,3 +16,14 @@ seed = 0
 script = "train_pinn"
 config = "configs/w0-train-split-bc1000-width32.toml"
 seed = 0
+
+# The worst-case gate at both targets on the split training with the lower validation error: width 64, run
+# 20261212T142025Z-train-pinn-seed-0 (validation error 1.34e-3, against 2.07e-3 for width 32 in run
+# 20261212T142236Z-train-pinn-seed-0).
+[[step]]
+script = "gate"
+config = "configs/w0-gate-pinn-split-1e-2.toml"
+
+[[step]]
+script = "gate"
+config = "configs/w0-gate-pinn-split-1e-3.toml"
