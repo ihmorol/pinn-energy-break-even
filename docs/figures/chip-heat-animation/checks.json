@@ -1,0 +1,145 @@
+{
+ "a_w0_solver_vs_exact": {
+  "grid_8x8x55": {
+   "states": [
+    {
+     "h_top": 333.33,
+     "h_bot": 333.33,
+     "max_rel_diff": 0.0008888841480782263,
+     "max_rise_k": 1.75782187509375
+    },
+    {
+     "h_top": 1000.0,
+     "h_bot": 333.33,
+     "max_rel_diff": 0.0011323653792063816,
+     "max_rise_k": 1.379854973185342
+    },
+    {
+     "h_top": 333.33,
+     "h_bot": 1000.0,
+     "max_rel_diff": 0.0011323653792020367,
+     "max_rise_k": 1.379854973185342
+    },
+    {
+     "h_top": 1000.0,
+     "h_bot": 1000.0,
+     "max_rel_diff": 0.0013793103448094756,
+     "max_rise_k": 1.1328124999999993
+    },
+    {
+     "h_top": 666.665,
+     "h_bot": 666.665,
+     "max_rel_diff": 0.0012121201101687957,
+     "max_rise_k": 1.289063671877929
+    }
+   ],
+   "max_rel_diff": 0.0013793103448094756
+  },
+  "grid_8x8x550": {
+   "states": [
+    {
+     "h_top": 333.33,
+     "h_bot": 333.33,
+     "max_rel_diff": 8.88892025804899e-06,
+     "max_rise_k": 1.75780625009375
+    },
+    {
+     "h_top": 1000.0,
+     "h_bot": 333.33,
+     "max_rel_diff": 1.1312186411055675e-05,
+     "max_rise_k": 1.3812537868104484
+    },
+    {
+     "h_top": 333.33,
+     "h_bot": 1000.0,
+     "max_rel_diff": 1.13121861044943e-05,
+     "max_rise_k": 1.3812537868104482
+    },
+    {
+     "h_top": 1000.0,
+     "h_bot": 1000.0,
+     "max_rel_diff": 1.3793293951175158e-05,
+     "max_rise_k": 1.1327968749999993
+    },
+    {
+     "h_top": 666.665,
+     "h_bot": 666.665,
+     "max_rel_diff": 1.2121348257742603e-05,
+     "max_rise_k": 1.2890480468779288
+    }
+   ],
+   "max_rel_diff": 1.3793293951175158e-05
+  },
+  "note": "cell-centre values against w0_exact; the gap falls about 100x for 10x more z cells"
+ },
+ "c_corner_hottest_rise_k": {
+  "values": {
+   "333.33,333.33": 21.92595276488605,
+   "1000.00,333.33": 13.595939236108423,
+   "333.33,1000.00": 11.347233841127508,
+   "1000.00,1000.00": 8.798997168123764
+  },
+  "hot_spot_xyz_mm": {
+   "333.33,333.33": [
+    0.745,
+    0.7750000000000001,
+    0.13499999999999998
+   ],
+   "1000.00,333.33": [
+    0.745,
+    0.7750000000000001,
+    0.13499999999999998
+   ],
+   "333.33,1000.00": [
+    0.745,
+    0.7750000000000001,
+    0.13499999999999998
+   ],
+   "1000.00,1000.00": [
+    0.745,
+    0.7750000000000001,
+    0.13499999999999998
+   ],
+   "666.66,666.66": [
+    0.745,
+    0.7750000000000001,
+    0.13499999999999998
+   ]
+  },
+  "hottest_is_333_333": true,
+  "coolest_is_1000_1000": true
+ },
+ "transient_last_step_vs_steady_max_rel_diff": 8.526437523510026e-07,
+ "b_w1_energy_balance": {
+  "n_fields": 72,
+  "power_in_w": 0.012999999999999992,
+  "max_rel_error": 6.761551788555449e-12,
+  "worst_state": {
+   "label": "sweep",
+   "h_top": 374.996875,
+   "h_bot": 374.996875,
+   "top_w": 0.006056438764336232,
+   "bottom_w": 0.006943561235751661,
+   "power_in_w": 0.012999999999999992
+  }
+ },
+ "all_passed": true,
+ "panel_data": {
+  "hot_profile_peak_equals_max_rise": true,
+  "transient_end_top_plus_bottom_w": 0.013000000000031901,
+  "cool_column_xy_mm": [
+   0.995,
+   0.005
+  ]
+ },
+ "demo_pinn_illustrative_not_a_study_result": {
+  "note": "Illustrative demo run on this laptop (2-core i5-6200U, float64, CPU). Not a study run, not in experiments/.",
+  "recipe": "w0-train-bc1000-points4000-width64.toml",
+  "adam_steps": 800,
+  "lbfgs_iterations": 400,
+  "run_s": 177.0,
+  "final_val_error": 0.05413197025700669,
+  "best_val_error": 0.024726477112292786,
+  "target": 0.01
+ }
+}
