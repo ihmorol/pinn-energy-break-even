@@ -32,3 +32,30 @@ config = "configs/w0-gate-pinn-split-1e-3.toml"
 [[step]]
 script = "make_reference"
 config = "configs/w1-reference.toml"
+
+# Step 3: the W1 classical sweep on the validation set (#23).
+[[step]]
+script = "sweep_classical"
+config = "configs/w1-sweep.toml"
+
+# Step 4: the W1 PINN step cost on the CPU and the GPU in float64, one network per layer at widths 64 and 32. Their
+# validation windows (12 queries on G each) time a query on each placement, which sets the trial block size K.
+[[step]]
+script = "train_pinn"
+config = "configs/w1-stepcost-width64.toml"
+seed = 0
+
+[[step]]
+script = "train_pinn"
+config = "configs/w1-stepcost-width32.toml"
+seed = 0
+
+[[step]]
+script = "train_pinn"
+config = "configs/w1-stepcost-gpu-width64.toml"
+seed = 0
+
+[[step]]
+script = "train_pinn"
+config = "configs/w1-stepcost-gpu-width32.toml"
+seed = 0
