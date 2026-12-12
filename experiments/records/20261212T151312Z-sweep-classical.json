@@ -1,0 +1,139 @@
+{
+  "schema_version": 2,
+  "is_template": false,
+  "run_id": "20261212T151312Z-sweep-classical",
+  "status": "completed",
+  "task_url": null,
+  "purpose": null,
+  "operator": null,
+  "started_at_utc": "2026-12-12T15:13:12Z",
+  "ended_at_utc": "2026-12-12T15:36:12Z",
+  "git_commit": "e98ea1aa70c62d8f9394813526e41dc5ab8a7394",
+  "working_tree_dirty": false,
+  "uncommitted_changes_path": null,
+  "config_path": "configs/w1-sweep.toml",
+  "config_sha256": "f4cbec0985044017ba82c8f908efea208629891dc211b513679234268be8a976",
+  "workload_id": "W1",
+  "run_kind": "sweep",
+  "device_placement": null,
+  "protocol": {
+    "path": "docs/research-plan.md",
+    "commit": "93a745274cbfc3f75d33d75f8f225d556ac14d4b",
+    "stage": null,
+    "approval_reference": null,
+    "compute_budget": null,
+    "retry_policy": null
+  },
+  "environment": {
+    "hardware_id": null,
+    "cpu": null,
+    "gpu": null,
+    "memory": null,
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.13.7",
+    "pytorch": "2.15.0+cu134",
+    "scipy": "1.18.1",
+    "numpy": "2.5.3",
+    "pyamg": "5.4.1",
+    "nvidia_ml_py": "13.615.71",
+    "gpu_driver": null,
+    "gpu_power_limit_w": null,
+    "measurement_tool": "windows-energy-meter",
+    "measurement_tool_version": null,
+    "device": null,
+    "thread_count": 1,
+    "threads": {
+      "OMP_NUM_THREADS": 1,
+      "OPENBLAS_NUM_THREADS": 1,
+      "MKL_NUM_THREADS": 1,
+      "torch": null
+    }
+  },
+  "method": null,
+  "training_seed": null,
+  "query_seed": null,
+  "repetition": null,
+  "parameter_set_path": null,
+  "parameter_set_sha256": "90266ee1a3b940a244ea85a40fe48282cff620175651c7872243eaf3b54355be",
+  "output_grid_path": null,
+  "output_grid_sha256": "13e61428be135b0a2b2ab94c64927764a03fa0930c13acf4ff454611aa8382ce",
+  "problem_sha256": "31d968828e674d4dd3135116d551fe7e41980777b2e2a3d0df78480a96b18271",
+  "classical_reuse": null,
+  "model_path": null,
+  "model_sha256": null,
+  "query_batch_size": null,
+  "warmup_policy": null,
+  "gpu_synchronization": null,
+  "accuracy": {
+    "target_relative_l2": null,
+    "acceptance_rule": "worst",
+    "reference_path": "outputs/20261212T145428Z-make-reference/references.npz",
+    "reference_error_allowance": null,
+    "errors_path": "outputs/20261212T151312Z-sweep-classical/sweep.json",
+    "passes": null
+  },
+  "measurement": {
+    "boundary": [
+      "package-0",
+      "core"
+    ],
+    "counters": [],
+    "sampling_interval_s": 1.0,
+    "background_energy_policy": null,
+    "setup": {
+      "energy_j": null,
+      "elapsed_s": null,
+      "source_kind": null,
+      "notes": null
+    },
+    "training": {
+      "energy_j": null,
+      "elapsed_s": null,
+      "source_kind": null,
+      "notes": null
+    },
+    "query_block": {
+      "query_count": null,
+      "energy_j": null,
+      "elapsed_s": null,
+      "source_kind": null,
+      "notes": null
+    },
+    "query_blocks": [],
+    "run": {
+      "energy_j": {
+        "package-0": 88708.655941,
+        "core": 35753.265615
+      },
+      "elapsed_s": 1379.1281603000025,
+      "source_kind": "counter",
+      "notes": null
+    },
+    "overlap_notes": null
+  },
+  "phases": {},
+  "training": {
+    "stop_reason": null,
+    "phase_times_s": {},
+    "history_path": null
+  },
+  "solver": {
+    "method": null,
+    "rtol": null,
+    "iteration_counts": []
+  },
+  "deployment_cost_policy": null,
+  "study_energy_entry_ids": [
+    "20261212T151312Z-sweep-classical-1",
+    "20261212T151312Z-sweep-classical-2"
+  ],
+  "raw_artifacts": [
+    {
+      "path": "outputs/20261212T151312Z-sweep-classical/sweep.json",
+      "sha256": "9cdc52efee1d6755d8ffd0bdaabde9afdea9f7cc343e5d0a9f0074b7269a28f4"
+    }
+  ],
+  "failure_or_stop_reason": null,
+  "warnings": [],
+  "notes": "chosen candidate index per target (energy counter package-0): 0.01: by energy 1, by runtime 1; 0.001: by energy 8, by runtime 8; 2 settings skipped by [sweep] max_cells"
+}
