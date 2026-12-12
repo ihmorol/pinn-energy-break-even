@@ -154,7 +154,7 @@ class SweepClassicalTest(ScriptChecks, unittest.TestCase):
         self.assertIn("1 settings skipped by [sweep] max_cells", record["notes"])
 
     def test_bad_max_cells_fails_the_run(self):
-        for table in ("{ gmres = 10 }", "{ lu = 0 }", "{ lu = 2.5 }"):
+        for table in ("{ gmres = 10 }", "{ lu = 0 }", "{ lu = 2.5 }", "{ lu = true }"):
             with self.subTest(table=table):
                 change = ('energy_counter = "package-0"', f'energy_counter = "package-0"\nmax_cells = {table}')
                 root, config, _ = sweep_root(self.enterContext(tempfile.TemporaryDirectory()), [change])

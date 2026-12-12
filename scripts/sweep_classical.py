@@ -67,7 +67,7 @@ def main():
         method_q = g.get("quantile_method", "linear")
         max_cells = s.get("max_cells")
         if max_cells is not None:
-            bad = {m: v for m, v in max_cells.items() if m not in s["methods"] or not (isinstance(v, int) and v > 0)}
+            bad = {m: v for m, v in max_cells.items() if m not in s["methods"] or not (isinstance(v, int) and not isinstance(v, bool) and v > 0)}
             if bad:
                 raise ValueError(f"[sweep] max_cells {bad}: each key must be one of methods, each value a positive int")
         problem = problems.load_problem(cfg)
