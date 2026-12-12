@@ -1,5 +1,5 @@
 # W1, the DeepOHeat-v1 three-layer chip with one fixed layout (docs/model-equations.md Sec. 4.2), in SI units.
-# PROPOSAL, NOT APPROVED (issue #3). The owner must approve these values before any W1 run.
+# Approved by the owner on 2026-12-12 (issue #3, docs/research-plan.md Sec. 8); the supervisor has not approved yet.
 # Evidence and the class of every value (published, our arithmetic, our choice): docs/w1-protocol-proposal.md.
 
 [problem]
@@ -31,11 +31,14 @@ sources = [
 # DeepOHeat (DAC 2023) HTC range for both faces (model-equations Sec. 4.2).
 h_min = 333.33
 h_max = 1000.0
-# Our choice: the W0 set sizes with new seeds, so the W1 sets differ from the W0 sets. Set sizes are open in #3.
+# Our choice: the W0 set sizes with new seeds, so the W1 sets differ from the W0 sets (approved in #3).
 n_val = 8
 n_heldout = 20
 seed_val = 3
 seed_heldout = 4
+# Four more validation rows 5% of the range in from each corner (#3, approved 2026-12-12), so selection sees
+# the corner region while the held-out set keeps the exact corners unseen.
+val_near_corner_frac = 0.05
 
 [grid_out]
 # The DeepOHeat-v1 test grid: 0.01 mm on every axis, with grid points on z = 0.10 and 0.15 mm.
