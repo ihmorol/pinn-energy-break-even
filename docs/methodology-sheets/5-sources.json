@@ -5,19 +5,46 @@
  "page": "a4-landscape",
  "writing": {
   "forbid_dashes": true,
+  "default_banned": false,
   "banned_words": [
    "delve",
    "moreover",
    "furthermore",
    "underscore",
    "leverage",
-   "utilize"
+   "utilize",
+   "seamless",
+   "robust",
+   "pivotal",
+   "transformative",
+   "tapestry",
+   "synergy",
+   "however",
+   "therefore",
+   "thus",
+   "suppose",
+   "denote",
+   "rarely",
+   "deliverable",
+   "exceed",
+   "payback",
+   "sealed"
   ],
   "forbid_words": [
    "supervisor",
-   "committee"
-  ],
-  "default_banned": false
+   "committee",
+   "pays back",
+   "pay back",
+   "paid back",
+   "leaves out",
+   "left out",
+   "charge",
+   "charged",
+   "charging",
+   "stalled",
+   "stalls",
+   "blind"
+  ]
  },
  "pages": [
   {
@@ -626,7 +653,7 @@
       "***Took:*** Heat equation and boundary conditions: Eqs. (1), (2), (4), (5): convection on top and bottom, insulated sides.",
       "***Took:*** The W0 cooling case (Sec. V-B): 1 × 1 × 0.55 mm chip, k = 0.1 W/(m K), HTC range 333.33 to 1000 W/(m² K), 0.000625 W.",
       "***Took:*** From the released code: heat layer at 0.25 to 0.30 mm; Robin length range [0.1, 0.3] mm; their scaling T = 293.15 + 25u.",
-      "***Took:*** The use-case gap: about 2 h training and 1000× faster inference, but training left out of the speedup and no energy.",
+      "***Took:*** The use-case gap: about 2 h training and 1000× faster inference, but training not included in the speedup and no energy.",
       "***Used in:*** Overview 1; equations panels 1 to 3, 10, 12; steps 5, 6, 34; configs/w0-\\*.toml [problem]",
       "***Defend:*** W0 is their published case, not our invention; we changed only the scaling (θ without offset), which is equivalent.",
       "***Check:*** No note in references/ yet (model-equations Sec. 12 holds the details)."
@@ -716,9 +743,9 @@
       "***Instead cite:*** McGreivy & Hakim (S5) rule 1 for error matching; Winkler & Stoll (S33) for a published break-even.",
       "***Took:*** Error-matched classical setting: coarsen by factors of 2 until the cheapest one reaching the learned model's error (Eq. 2).",
       "***Took:*** Break-even across six PDE families, data-trained models, same hardware; average and worst-case *N*\\* (Sec. 4.4).",
-      "***Took:*** Hyperparameter sweeps not charged (App. B): the gap we close for physics-trained models.",
+      "***Took:*** Hyperparameter sweeps not counted (App. B): the gap we close for physics-trained models.",
       "***Used in:*** Steps 4, 32, 33, 76, 79; methodology Sec. 4",
-      "***Defend:*** Closest work for G3; we do the map for physics-trained models, in energy, with tuning charged.",
+      "***Defend:*** Closest work for G3; we do the map for physics-trained models, in energy, with tuning counted.",
       "***Check:*** Preprint: recheck for a published version before submission."
      ],
      "evidence": "Note: references/zhang-2026-breakeven-complexity.md · weight: core"
@@ -734,7 +761,7 @@
       "***Took:*** Training loss as mean squared PDE, boundary and initial residuals (Sec. 2.2).",
       "***Took:*** Relative L2 error on one common mesh (Sec. 3.1).",
       "***Took:*** Adam with points resampled each epoch, then L-BFGS on one fixed point set.",
-      "***Used in:*** Equations panels 6, 7, 8; steps 37, 42, 43",
+      "***Used in:*** Equations panels 7, 8, 9; steps 37, 42, 43",
       "***Defend:*** Our loss and error measure follow this peer-reviewed PINN-versus-FEM study."
      ],
      "evidence": "Note: references/grossmann-2024-pinn-vs-fem.md · weight: support"
@@ -764,7 +791,7 @@
       "***Type:*** **Journal**, Science Advances.   ***Cite:*** **Cite (read published text first)**. We read the arXiv preprint.",
       "***Took:*** Adam with learning-rate decay of 0.9 every 1000 steps (our lr_decay_rate and lr_decay_steps).",
       "***Took:*** Physics-only parametric training took 0.15 to 9.25 GPU-hours; the 1000× claim is inference only.",
-      "***Used in:*** Equations panel 7; configs [train]; step 42",
+      "***Used in:*** Equations panel 8; configs [train]; step 42",
       "***Defend:*** Shows why inference speedups alone are not a break-even."
      ],
      "evidence": "Note: references/wang-wang-perdikaris-2021-pi-deeponet.md · weight: support"
@@ -780,7 +807,7 @@
       "***Took:*** Soft boundary terms make loss terms compete; weights are hard to pick (Sec. 2.2 to 2.5).",
       "***Took:*** tanh networks, rate 10^{−3} with decay; stiffness limits the rate.",
       "***Used in:*** Training pipeline C1, C9; steps 37, 42",
-      "***Defend:*** Why loss weights are a declared, charged tuning setting."
+      "***Defend:*** Why loss weights are a declared, counted tuning setting."
      ],
      "evidence": "Note: references/wang-2021-gradient-pathologies.md · weight: support"
     },
@@ -806,10 +833,10 @@
      "items": [
       "***Paper:*** Challenges in Training PINNs: A Loss Landscape Perspective. P. Rathore, W. Lei, Z. Frangella, L. Lu, M. Udell. ICML 2024, PMLR 235. no DOI (arXiv 2402.01868).",
       "***Type:*** **Conference**, ICML 2024.   ***Cite:*** **Cite**.",
-      "***Took:*** Adam then L-BFGS beats either alone (Sec. 6); L-BFGS memory 100, strong Wolfe line search.",
+      "***Took:*** Adam then L-BFGS does better than either alone (Sec. 6); L-BFGS memory 100, strong Wolfe line search.",
       "***Took:*** L-BFGS can stop on a failed line search with the gradient still large: our optimizer_stalled label.",
       "***Took:*** Good error needs near-zero loss; loss alone does not certify error (Sec. 4).",
-      "***Used in:*** Equations panel 7; Q&A 12; steps 43, 44",
+      "***Used in:*** Equations panel 8; Q&A 12; steps 43, 44",
       "***Defend:*** Our two-phase recipe and stop labels come from here."
      ],
      "evidence": "Note: references/rathore-2024-loss-landscape.md · weight: core"
@@ -859,7 +886,7 @@
       "***Paper:*** Unveiling the optimization process of Physics Informed Neural Networks: How accurate and competitive can PINNs be? J. F. Urbán, P. Stefanou, J. A. Pons. Journal of Computational Physics 523:113656, 2025. 10.1016/j.jcp.2024.113656.",
       "***Type:*** **Journal**, Journal of Computational Physics.   ***Cite:*** **Cite (read published text first)**. We read arXiv v3.",
       "***Took:*** Small networks (2 to 3 × 20 to 30) reach high accuracy with a better optimizer.",
-      "***Used in:*** Equations panel 4 (3 × 32 candidate); step 35",
+      "***Used in:*** Equations panel 5 (3 × 32 candidate); step 35",
       "***Defend:*** Why a small network is a fair, strong start (it also keeps *e*_{P} low)."
      ],
      "evidence": "Note: references/urban-2025-optimization.md · weight: support"
@@ -873,7 +900,7 @@
       "***Paper:*** A comprehensive study of non-adaptive and residual-based adaptive sampling for physics-informed neural networks. C. Wu, M. Zhu, Q. Tan, Y. Kartha, L. Lu. Computer Methods in Applied Mechanics and Engineering 403:115671, 2023. 10.1016/j.cma.2022.115671.",
       "***Type:*** **Journal**, Computer Methods in Applied Mechanics and Engineering.   ***Cite:*** **Cite (read published text first)**. We read arXiv v1.",
       "***Took:*** Grids sample worst; low-discrepancy (Sobol) and resampling work well for smooth solutions.",
-      "***Used in:*** Equations panel 7; steps 42, 43",
+      "***Used in:*** Equations panel 8; steps 42, 43",
       "***Defend:*** Basis for resampling in Adam and a Sobol set for L-BFGS."
      ],
      "evidence": "Note: references/wu-2023-adaptive-sampling.md · weight: support"
@@ -887,7 +914,7 @@
       "***Paper:*** Exact imposition of boundary conditions with distance functions in physics-informed deep neural networks. N. Sukumar, A. Srivastava. Computer Methods in Applied Mechanics and Engineering 389:114333, 2022. 10.1016/j.cma.2021.114333.",
       "***Type:*** **Journal**, Computer Methods in Applied Mechanics and Engineering.   ***Cite:*** **Cite (read published text first)**. We read arXiv v2.",
       "***Took:*** Building conditions into the network output instead of the loss.",
-      "***Used in:*** Loss panel 6 (\"the cos map\"); pinn.Model sides = transform",
+      "***Used in:*** Loss panel 7 (\"the cos map\"); pinn.Model sides = transform",
       "***Defend:*** Our −cos(πt) side map is a simple case of exact imposition for the insulated sides."
      ],
      "evidence": "Note: references/sukumar-2022-exact-bc.md · weight: support"
@@ -902,7 +929,7 @@
       "***Type:*** **Preprint**, arXiv.   ***Cite:*** **Idea only, do not cite**. Preprint.",
       "***Instead cite:*** Wang, Teng & Perdikaris (S10) for tanh and rate decay; Glorot & Bengio 2010 for the initialization.",
       "***Took:*** Scale inputs to order one; tanh, Glorot; gradient-norm weights as a fallback.",
-      "***Used in:*** Equations panel 4 (input map to [−1, 1]); training pipeline C10",
+      "***Used in:*** Equations panel 5 (input map to [−1, 1]); training pipeline C10",
       "***Defend:*** Preprint: used only for detail, the rule rests on peer-reviewed sources.",
       "***Check:*** Preprint."
      ],
@@ -952,9 +979,9 @@
       "***Paper:*** Experience report of physics-informed neural networks in fluid simulations: pitfalls and frustration. P.-Y. Chuang, L. A. Barba. Proceedings of SciPy 2022, pp. 28-36. 10.25080/majora-212e5952-005.",
       "***Type:*** **Conference**, SciPy 2022 proceedings.   ***Cite:*** **Cite**.",
       "***Took:*** Training was stopped \"without a quantitative criterion\" (by judgment).",
-      "***Took:*** A failed run of 64 hours on 8 A100 GPUs was reported but not charged.",
+      "***Took:*** A failed run of 64 hours on 8 A100 GPUs was reported but not counted.",
       "***Used in:*** Steps 44, 45; training pipeline C15, C16",
-      "***Defend:*** Why our stop rule is frozen and failed runs are charged (G2)."
+      "***Defend:*** Why our stop rule is frozen and failed runs are counted (G2)."
      ],
      "evidence": "Note: references/chuang-barba-2022-pinn-pitfalls.md · weight: core"
     },
@@ -1020,7 +1047,7 @@
       "***Took:*** RAPL-to-plug regression error (MAPE) 1.7 to 4.3 % on Haswell and Sandy Bridge (Table 3).",
       "***Took:*** \"A two-minute warm up period should be enough\" (Sec. 5.3).",
       "***Took:*** Counter wraps about every 52 min at 84 W (Sec. 6.2): we poll and add wraps.",
-      "***Used in:*** Equations panel 11; Q&A 3; steps 15 to 17",
+      "***Used in:*** Equations panel 10; Q&A 3; steps 15 to 17",
       "***Defend:*** Why RAPL is an acceptable meter and how we avoid wrap errors.",
       "***Check:*** Intel CPUs: our AMD CPU's RAPL is model-based (see S27)."
      ],
@@ -1036,7 +1063,7 @@
       "***Type:*** **Conference**, SC24.   ***Cite:*** **Cite**. We read arXiv v3; the SC24 title differs.",
       "***Took:*** The GPU power sensor samples only part of the runtime.",
       "***Took:*** Run at least 5 s, do four trials with random delays, drop the rise-time samples (Sec. 5.1).",
-      "***Used in:*** Equations panel 11; Q&A 14; steps 54",
+      "***Used in:*** Equations panel 10; Q&A 14; steps 54",
       "***Defend:*** Our GPU block rules are their published mitigation."
      ],
      "evidence": "Note: references/yang-2024-nvml-power-sensor.md · weight: core"
@@ -1081,7 +1108,7 @@
       "***Paper:*** The ML.ENERGY Benchmark: Toward Automated Inference Energy Measurement and Optimization. J.-W. Chung, J. J. Ma, R. Wu, et al. NeurIPS 2025 Datasets and Benchmarks, pp. 121191-121219. 10.52202/085713-3652.",
       "***Type:*** **Conference**, NeurIPS 2025, Datasets and Benchmarks.   ***Cite:*** **Cite**.",
       "***Took:*** Energy of a batch divided by its size (Eq. 1): our per-query cost = block energy ÷ queries.",
-      "***Used in:*** Equations panel 9, 11; step 59",
+      "***Used in:*** Equations panel 10, 11; step 59",
       "***Defend:*** The block-average method is published practice; their GPU-only boundary is not ours."
      ],
      "evidence": "Note: references/chung-2025-ml-energy-benchmark.md · weight: support"
@@ -1118,7 +1145,7 @@
       "***Took:*** The break-even form cost(N) = setup + N × per-query cost (Eq. 1); decision rules (Sec. 6).",
       "***Took:*** A hyperparameter search multiplies training cost (Sec. 4.5).",
       "***Took:*** Their own advance estimate was about 3 to 30 times too low against measurement.",
-      "***Used in:*** Equations panel 9; steps 4, 24, 41, 65, 79",
+      "***Used in:*** Equations panel 11; steps 4, 24, 41, 65, 79",
       "***Defend:*** We cite the formula as theirs (not ours); their low estimate motivates checking our predictor (G4).",
       "***Check:*** Preprint."
      ],
@@ -1135,7 +1162,7 @@
       "***Instead cite:*** Chuang & Barba (S21) and Mishra & Molinaro (S22) show failed and selection runs cost real compute.",
       "***Took:*** Setup cost \"includes data generation, preprocessing, architecture searches, unsuccessful runs, and final training\" (Sec. 5).",
       "***Took:*** Choose \"the least costly complete workflow that meets the declared accuracy\", failures included (Sec. 8).",
-      "***Used in:*** Equations panel 9 (*S*_{P}); steps 4, 58, 79",
+      "***Used in:*** Equations panel 11 (*S*_{P}); steps 4, 58, 79",
       "***Defend:*** Recommends our full ledger but does not measure it: we measure it (G2).",
       "***Check:*** Preprint."
      ],
@@ -1149,9 +1176,9 @@
      "items": [
       "***Paper:*** No Free Lunch in Flow Surrogates under Time-Varying Boundary Conditions: A Two-Regime Study. G. Winkler, M. Stoll. arXiv:2607.23667v2; Journal of Computational Science 102:103075 (2027 issue). 10.1016/j.jocs.2026.103075.",
       "***Type:*** **Journal**, Journal of Computational Science (we read arXiv v2).   ***Cite:*** **Cite (read published text first)**. Published version found by Crossref; we read only arXiv v2.",
-      "***Took:*** Break-even formula (Eqs. 26, 27); break-even near 70 and 646 queries with training simulations charged, configuration search not (Table 4).",
+      "***Took:*** Break-even formula (Eqs. 26, 27); break-even near 70 and 646 queries with training simulations counted, configuration search not (Table 4).",
       "***Used in:*** Steps 4, 79; gap analysis G2",
-      "***Defend:*** Another existing break-even; ours adds matched accuracy, energy and charged tuning."
+      "***Defend:*** Another existing break-even; ours adds matched accuracy, energy and counted tuning."
      ],
      "evidence": "Note: references/winkler-stoll-2026-flow-surrogates.md · weight: contrast"
     },
@@ -1164,7 +1191,7 @@
       "***Paper:*** Parameterized Physics-Informed Neural Networks for Efficient Simulation of Embedded Microfluidic Chip Cooling. W. Li, Z. Jiang, B. Song. arXiv:2611.10666v1, 2026. 10.48550/arxiv.2611.10666.",
       "***Type:*** **Preprint**, arXiv.   ***Cite:*** **Idea only, do not cite**. Preprint; closest PINN break-even (contrast).",
       "***Instead cite:*** Winkler & Stoll (S33) as the published break-even to contrast with.",
-      "***Took:*** Physics-only parametric PINN pays back \"after approximately 108 design evaluations\" by wall-clock against COMSOL (p. 17).",
+      "***Took:*** Physics-only parametric PINN covers its training cost \"after approximately 108 design evaluations\" by wall-clock against COMSOL (p. 17).",
       "***Used in:*** Step 3; gap analysis G2",
       "***Defend:*** Closest PINN break-even: accuracy not matched (5.6 to 8.1 % off), different hardware, no energy, no seeds.",
       "***Check:*** Preprint."
@@ -1247,21 +1274,21 @@
         "Two half-cell resistances in series give the conductance across a layer joint",
         "Book",
         "S. V. Patankar, Numerical Heat Transfer and Fluid Flow, Hemisphere, 1980",
-        "Classical panel 5; step 31"
+        "Classical panel 6; step 31"
        ],
        [
         "Conjugate gradient",
         "Iterative solve for symmetric positive definite systems",
         "Journal",
         "M. R. Hestenes, E. Stiefel, J. Res. Natl. Bur. Stand. 49(6), 1952",
-        "Classical panel 5"
+        "Classical panel 6"
        ],
        [
         "Algebraic multigrid (smoothed aggregation)",
         "Preconditioner that makes CG steps few on elliptic problems",
         "Journal",
         "P. Vaněk, J. Mandel, M. Brezina, Computing 56(3), 1996",
-        "Classical panel 5"
+        "Classical panel 6"
        ],
        [
         "Method of manufactured solutions",
@@ -1275,49 +1302,49 @@
         "Reference error from three grids; safety factor 1.25",
         "Journal",
         "L. F. Richardson, Phil. Trans. R. Soc. A 210, 1911; P. J. Roache, J. Fluids Eng. 116(3), 1994",
-        "Equations panel 8; step 29"
+        "Equations panel 9; step 29"
        ],
        [
         "Relative L2 error",
         "‖θ − *θ*_{ref}‖ / ‖*θ*_{ref}‖ on one grid",
         "Standard",
         "standard; Grossmann et al. 2024 (S7) uses it",
-        "Equations panel 8"
+        "Equations panel 9"
        ],
        [
         "Sobol sequences",
         "Low-discrepancy points for parameter sets and the L-BFGS set",
         "Journal",
         "I. M. Sobol', USSR Comput. Math. Math. Phys. 7(4), 1967",
-        "Equations panel 4, 7"
+        "Equations panel 5, 8"
        ],
        [
         "Glorot (Xavier) initialization",
         "Starting weights scaled by layer size",
         "Conference",
         "X. Glorot, Y. Bengio, AISTATS 2010",
-        "Equations panel 4"
+        "Equations panel 5"
        ],
        [
         "Adam",
         "First-order optimizer with moving averages",
         "Conference",
         "D. P. Kingma, J. Ba, ICLR 2015",
-        "Equations panel 7"
+        "Equations panel 8"
        ],
        [
         "L-BFGS and strong Wolfe line search",
         "Quasi-Newton optimizer from recent curvature; step-length rule",
         "Journal",
         "D. C. Liu, J. Nocedal, Math. Program. 45, 1989; P. Wolfe, SIAM Review 11(2), 1969",
-        "Equations panel 7"
+        "Equations panel 8"
        ],
        [
         "Percentile bootstrap",
         "Resample data to get an interval for *N*\\*",
         "Journal",
         "B. Efron, Ann. Statist. 7(1), 1979",
-        "Equations panel 9; step 62"
+        "Equations panel 11; step 62"
        ]
       ]
      }
@@ -1467,7 +1494,7 @@
        [
         "Two interface candidates (one net, per layer)",
         "A smooth net cannot form the kink at z = 0.10",
-        "Our choice, both charged",
+        "Our choice, both counted",
         "step 36"
        ],
        [
@@ -1556,7 +1583,7 @@
     {
      "type": "band",
      "title": "Where the novelty sits in this map",
-     "text": "The formula (S31, S33, S5), the decision rules (S31, S32), parametric physics-only PINNs (S8, S9) and neural warm starts (S2, S37) all come from earlier work and are cited as theirs. What none of the sources does is the measurement: both methods metered in joules over one boundary (G1, closest S35, S36), a physics-trained break-even with tuning, failures and seeds charged at matched accuracy (G2, closest S34, S6), the map across problems and parameter count (G3, closest S6), a predictor written down first and checked (G4, motivated by S31), and a physics-only warm start in energy against an AMG solver (G5, closest S37, S2). That measurement, and the choices in table H that make it fair, is what we defend as ours. Under the citation rule, each gap must be stated with published work only: G1 with Patterson (S30), Jay (S27) and Henderson (S28); G2 with Winkler and Stoll (S33), Chuang and Barba (S21) and McGreivy and Hakim (S5); G5 with NOWS (S37). For G3 and G4 the closest works (S6, S31) are preprints, so state those gaps as not found in the published work we searched, without citing them."
+     "text": "The formula (S31, S33, S5), the decision rules (S31, S32), parametric physics-only PINNs (S8, S9) and neural warm starts (S2, S37) all come from earlier work and are cited as theirs. What none of the sources does is the measurement: both methods metered in joules over one boundary (G1, closest S35, S36), a physics-trained break-even with tuning, failures and seeds counted at matched accuracy (G2, closest S34, S6), the map across problems and parameter count (G3, closest S6), a predictor written down first and checked (G4, motivated by S31), and a physics-only warm start in energy against an AMG solver (G5, closest S37, S2). That measurement, and the choices in table H that make it fair, is what we defend as ours. Under the citation rule, each gap must be stated with published work only: G1 with Patterson (S30), Jay (S27) and Henderson (S28); G2 with Winkler and Stoll (S33), Chuang and Barba (S21) and McGreivy and Hakim (S5); G5 with NOWS (S37). For G3 and G4 the closest works (S6, S31) are preprints, so state those gaps as not found in the published work we searched, without citing them."
     }
    ],
    "foot": "Status words match the step notes: pilot value, still to be confirmed, our rule."

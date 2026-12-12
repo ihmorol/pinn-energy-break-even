@@ -1,7 +1,7 @@
 {
  "name": "1-overview",
  "title": "Break-even methodology",
- "caption": "Both methods are built and checked on their own, must pass the same accuracy gate on held-out cooling pairs, and only then are metered in joules and seconds to find the break-even point N*.",
+ "caption": "Both methods are built and checked on their own, must pass the same accuracy gate on the held-out cooling pairs, and only then are metered in joules and in seconds to find the break-even point N*.",
  "page": "a4-landscape",
  "writing": {
   "forbid_dashes": true,
@@ -12,7 +12,23 @@
    "underscore",
    "leverage",
    "utilize",
-   "supervisor"
+   "however",
+   "therefore",
+   "thus",
+   "suppose",
+   "denote",
+   "rarely",
+   "deliverable",
+   "exceed",
+   "pays back",
+   "pay back",
+   "payback",
+   "leaves out",
+   "beat",
+   "sealed",
+   "blind",
+   "supervisor",
+   "committee"
   ],
   "max_title_words": 5
  },
@@ -44,7 +60,7 @@
      "lines": [
       "1 × 1 × 0.55 mm chip, cooled top and bottom",
       "W1: three layers, 10 fixed heat sources",
-      "W0 pilot: one layer, exact 1D answer"
+      "W0 pilot: one layer, exact 1D solution"
      ]
     },
     {
@@ -52,11 +68,11 @@
      "id": "sets",
      "tone": "peach",
      "number": 2,
-     "title": "Queries and data sets",
+     "title": "Queries and parameters",
      "size": 12,
      "lines": [
       "query: new cooling pair *h*_{top}, *h*_{bot}",
-      "answer: temperature rise on grid G",
+      "answer: temperature rise on output grid G",
       "8 validation, 20 held-out pairs (4 corners)"
      ]
     },
@@ -70,7 +86,7 @@
      "lines": [
       "Ryzen 7 7700 CPU, RTX 3070 GPU",
       "joules from RAPL (CPU) and NVML (GPU)",
-      "idle power, noise, wrap; never estimated"
+      "idle power, noise and wrap checked first"
      ]
     },
     {
@@ -78,12 +94,12 @@
      "id": "pilot",
      "tone": "peach",
      "number": 4,
-     "title": "Pilot, then freeze",
+     "title": "W0 pilot, then freeze",
      "size": 12,
      "lines": [
-      "whole chain once on W0",
-      "sets block size, budgets, gate rule",
-      "frozen and approved before W1 runs"
+      "every script run once on W0",
+      "sizes blocks, budgets and stop rules",
+      "protocol frozen and approved before W1"
      ]
     }
    ]
@@ -106,12 +122,12 @@
    "h": 88,
    "tone": "cyan",
    "number": 5,
-   "title": "Verify the solver",
+   "title": "Solver verification",
    "size": 12,
    "lines": [
     "7-point finite differences, Robin faces",
-    "observed order ≥ 1.9 on refined grids",
-    "matches the exact W0 answer"
+    "manufactured cases: observed order ≥ 1.9",
+    "W0: matches the exact solution"
    ]
   },
   {
@@ -123,7 +139,7 @@
    "h": 72,
    "title": "Solver verified?",
    "lines": [
-    "before any reference"
+    "gate V"
    ]
   },
   {
@@ -135,12 +151,12 @@
    "h": 88,
    "tone": "cyan",
    "number": 6,
-   "title": "Reference answers",
+   "title": "Reference solutions",
    "size": 12,
    "lines": [
-    "3 finer grids, error ≤ 1/10 of target",
-    "validation answers: sweep, training",
-    "held-out answers: gate only"
+    "3 finer grids, error ≤ 1/10 of the target",
+    "validation answers: sweep, model choice",
+    "held-out answers: gate and trials only"
    ]
   },
   {
@@ -157,7 +173,7 @@
    "lines": [
     "grids × LU, CG+AMG, CG+ILU × tolerance",
     "on the 8 validation pairs",
-    "cheapest passing setting per target"
+    "cheapest passing setting, in J and in s"
    ]
   },
   {
@@ -170,7 +186,7 @@
    "from": "solverok.left",
    "to": "verify.left",
    "via_x": 62,
-   "label": "NO",
+   "label": "NO: fix",
    "label_at": [
     96,
     356
@@ -213,9 +229,9 @@
      "title": "Parametric PINN",
      "size": 12,
      "lines": [
-      "in: point *x*, *y*, *z* and the cooling pair",
+      "in: *x*, *y*, *z* and *p* = *k*/*h* per face",
       "out: scaled temperature rise *θ*",
-      "trained from the heat equation alone"
+      "trained on the PDE, no solver data"
      ]
     },
     {
@@ -226,9 +242,9 @@
      "title": "Tuning search",
      "size": 12,
      "lines": [
-      "settings and trial count declared first",
+      "search space and trial count declared first",
       "width, steps, points, loss weights",
-      "every trial charged to setup cost"
+      "every trial counted in *S*_{P}"
      ]
     },
     {
@@ -236,12 +252,12 @@
      "id": "predict",
      "tone": "purple",
      "number": 10,
-     "title": "Blind predictor",
+     "title": "Pilot predictor",
      "size": 12,
      "lines": [
-      "short pilot runs, 5 to 10 % of budget",
+      "short runs, candidate 5 to 10 % of budget",
       "fit error against cost, extrapolate",
-      "predicted *N*\\* written down first"
+      "predicted *N*\\* frozen before trials"
      ]
     }
    ]
@@ -259,13 +275,13 @@
      "id": "train",
      "tone": "green",
      "number": 11,
-     "title": "Train each seed",
+     "title": "Training attempts",
      "w": 270,
      "size": 12,
      "lines": [
       "Adam, new random points every step",
       "then L-BFGS on a fixed Sobol point set",
-      "keeps the best by validation error"
+      "best state by validation error"
      ]
     },
     {
@@ -274,7 +290,7 @@
      "w": 190,
      "title": "Seeds done?",
      "lines": [
-      "3 or more"
+      "3 or more seeds"
      ]
     },
     {
@@ -282,13 +298,14 @@
      "id": "ledger",
      "tone": "green",
      "number": 12,
-     "title": "Attempt ledger",
+     "title": "Full cost ledger",
      "size": 12,
      "lines": [
-      "every attempt kept, failures too",
-      "stop reason, time and joules per phase",
-      "gives the PINN setup cost"
-     ]
+      "every attempt kept, failures included",
+      "stop label, joules and seconds per phase",
+      "gives the PINN setup cost *S*_{P}"
+     ],
+     "no_arrow_in": true
     }
    ]
   },
@@ -319,7 +336,7 @@
    "y": 478,
    "w": 776,
    "h": 184,
-   "tab": "4 · Gate and measure"
+   "tab": "4 · Gate and metering"
   },
   {
    "type": "row",
@@ -360,10 +377,11 @@
      "title": "Metered query blocks",
      "size": 12,
      "lines": [
-      "classical, PINN, and PINN-started CG",
+      "classical, PINN and warm start",
       "1 warm-up + 10 blocks of 100 queries",
       "classical on CPU; PINN on CPU and GPU"
-     ]
+     ],
+     "no_arrow_in": true
     }
    ]
   },
@@ -377,7 +395,7 @@
    "tone": "red",
    "title": "Target failed",
    "lines": [
-    "errors and full cost kept, no *N*\\*"
+    "errors and full cost reported, no trial"
    ]
   },
   {
@@ -431,8 +449,8 @@
      "title": "Cost lines",
      "size": 12,
      "lines": [
-      "setup cost *S*, cost per query *e*",
-      "tuning + attempts ÷ pass rate",
+      "setup cost *S*, per-query cost *e*",
+      "*S*_{P} = *T*_{tune} + *T*_{att} / *p*_{pass}",
       "joules and seconds kept apart"
      ]
     },
@@ -440,9 +458,9 @@
      "type": "diamond",
      "id": "steady",
      "w": 180,
-     "title": "Steady cost?",
+     "title": "Cost steady?",
      "lines": [
-      "no drift across blocks"
+      "drift check"
      ]
     },
     {
@@ -454,10 +472,11 @@
      "thick": true,
      "size": 12,
      "lines": [
-      "queries until the PINN pays back",
-      "95 % interval, one of 5 outcomes",
+      "queries until the PINN costs less",
+      "95 % interval, outcome class",
       "also for the warm start"
-     ]
+     ],
+     "no_arrow_in": true
     },
     {
      "type": "box",
@@ -468,7 +487,7 @@
      "size": 12,
      "lines": [
       "predicted ÷ measured *N*\\*",
-      "agreement factor fixed first",
+      "agreement factor fixed in advance",
       "a poor prediction is a result"
      ]
     },
@@ -517,6 +536,30 @@
    "from": "pilot.bottom",
    "to": "net.top@0.9",
    "via_y": 171
+  },
+  {
+   "type": "arrow",
+   "from": "seeds.right",
+   "to": "ledger.left",
+   "label": "YES",
+   "label_side": "above",
+   "label_at": "middle"
+  },
+  {
+   "type": "arrow",
+   "from": "pass.right",
+   "to": "blocks.left",
+   "label": "YES",
+   "label_side": "above",
+   "label_at": "middle"
+  },
+  {
+   "type": "arrow",
+   "from": "steady.right",
+   "to": "nstar.left",
+   "label": "YES",
+   "label_side": "above",
+   "label_at": "middle"
   }
  ]
 }

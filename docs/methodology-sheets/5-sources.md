@@ -59,7 +59,7 @@ A map from every outside idea, value and term on the methodology sheets and step
   - Heat equation and boundary conditions: Eqs. (1), (2), (4), (5): convection on top and bottom, insulated sides.
   - The W0 cooling case (Sec. V-B): 1 × 1 × 0.55 mm chip, k = 0.1 W/(m K), HTC range 333.33 to 1000 W/(m² K), 0.000625 W.
   - From the released code: heat layer at 0.25 to 0.30 mm; Robin length range [0.1, 0.3] mm; their scaling T = 293.15 + 25u.
-  - The use-case gap: about 2 h training and 1000× faster inference, but training left out of the speedup and no energy.
+  - The use-case gap: about 2 h training and 1000× faster inference, but training not included in the speedup and no energy.
 - **Used in:** Overview 1; equations panels 1 to 3, 10, 12; steps 5, 6, 34; configs/w0-*.toml [problem]
 - **Defend:** W0 is their published case, not our invention; we changed only the scaling (θ without offset), which is equivalent.
 - **Check:** No note in references/ yet (model-equations Sec. 12 holds the details).
@@ -123,9 +123,9 @@ A map from every outside idea, value and term on the methodology sheets and step
 - **What we took:**
   - Error-matched classical setting: coarsen by factors of 2 until the cheapest one reaching the learned model's error (Eq. 2).
   - Break-even across six PDE families, data-trained models, same hardware; average and worst-case N\* (Sec. 4.4).
-  - Hyperparameter sweeps not charged (App. B): the gap we close for physics-trained models.
+  - Hyperparameter sweeps not counted (App. B): the gap we close for physics-trained models.
 - **Used in:** Steps 4, 32, 33, 76, 79; methodology Sec. 4
-- **Defend:** Closest work for G3; we do the map for physics-trained models, in energy, with tuning charged.
+- **Defend:** Closest work for G3; we do the map for physics-trained models, in energy, with tuning counted.
 - **Check:** Preprint: recheck for a published version before submission.
 
 ### S7 · Grossmann et al. 2024
@@ -137,7 +137,7 @@ A map from every outside idea, value and term on the methodology sheets and step
   - Training loss as mean squared PDE, boundary and initial residuals (Sec. 2.2).
   - Relative L2 error on one common mesh (Sec. 3.1).
   - Adam with points resampled each epoch, then L-BFGS on one fixed point set.
-- **Used in:** Equations panels 6, 7, 8; steps 37, 42, 43
+- **Used in:** Equations panels 7, 8, 9; steps 37, 42, 43
 - **Defend:** Our loss and error measure follow this peer-reviewed PINN-versus-FEM study.
 
 
@@ -162,7 +162,7 @@ A map from every outside idea, value and term on the methodology sheets and step
 - **What we took:**
   - Adam with learning-rate decay of 0.9 every 1000 steps (our lr_decay_rate and lr_decay_steps).
   - Physics-only parametric training took 0.15 to 9.25 GPU-hours; the 1000× claim is inference only.
-- **Used in:** Equations panel 7; configs [train]; step 42
+- **Used in:** Equations panel 8; configs [train]; step 42
 - **Defend:** Shows why inference speedups alone are not a break-even.
 
 ### S10 · Wang, Teng & Perdikaris 2021
@@ -174,7 +174,7 @@ A map from every outside idea, value and term on the methodology sheets and step
   - Soft boundary terms make loss terms compete; weights are hard to pick (Sec. 2.2 to 2.5).
   - tanh networks, rate 10⁻³ with decay; stiffness limits the rate.
 - **Used in:** Training pipeline C1, C9; steps 37, 42
-- **Defend:** Why loss weights are a declared, charged tuning setting.
+- **Defend:** Why loss weights are a declared, counted tuning setting.
 
 ### S11 · Wang, Yu & Perdikaris 2022
 
@@ -192,10 +192,10 @@ A map from every outside idea, value and term on the methodology sheets and step
 - **Type:** Conference (ICML 2024) · **Cite:** Cite.
 - **Note:** [references/rathore-2024-loss-landscape.md](../../references/rathore-2024-loss-landscape.md) · **weight:** core
 - **What we took:**
-  - Adam then L-BFGS beats either alone (Sec. 6); L-BFGS memory 100, strong Wolfe line search.
+  - Adam then L-BFGS does better than either alone (Sec. 6); L-BFGS memory 100, strong Wolfe line search.
   - L-BFGS can stop on a failed line search with the gradient still large: our optimizer_stalled label.
   - Good error needs near-zero loss; loss alone does not certify error (Sec. 4).
-- **Used in:** Equations panel 7; Q&A 12; steps 43, 44
+- **Used in:** Equations panel 8; Q&A 12; steps 43, 44
 - **Defend:** Our two-phase recipe and stop labels come from here.
 
 ### S13 · Xu et al. 2025
@@ -227,7 +227,7 @@ A map from every outside idea, value and term on the methodology sheets and step
 - **Note:** [references/urban-2025-optimization.md](../../references/urban-2025-optimization.md) · **weight:** support
 - **What we took:**
   - Small networks (2 to 3 × 20 to 30) reach high accuracy with a better optimizer.
-- **Used in:** Equations panel 4 (3 × 32 candidate); step 35
+- **Used in:** Equations panel 5 (3 × 32 candidate); step 35
 - **Defend:** Why a small network is a fair, strong start (it also keeps e_P low).
 
 ### S16 · Wu et al. 2023
@@ -237,7 +237,7 @@ A map from every outside idea, value and term on the methodology sheets and step
 - **Note:** [references/wu-2023-adaptive-sampling.md](../../references/wu-2023-adaptive-sampling.md) · **weight:** support
 - **What we took:**
   - Grids sample worst; low-discrepancy (Sobol) and resampling work well for smooth solutions.
-- **Used in:** Equations panel 7; steps 42, 43
+- **Used in:** Equations panel 8; steps 42, 43
 - **Defend:** Basis for resampling in Adam and a Sobol set for L-BFGS.
 
 ### S17 · Sukumar & Srivastava 2022
@@ -247,7 +247,7 @@ A map from every outside idea, value and term on the methodology sheets and step
 - **Note:** [references/sukumar-2022-exact-bc.md](../../references/sukumar-2022-exact-bc.md) · **weight:** support
 - **What we took:**
   - Building conditions into the network output instead of the loss.
-- **Used in:** Loss panel 6 ("the cos map"); pinn.Model sides = transform
+- **Used in:** Loss panel 7 ("the cos map"); pinn.Model sides = transform
 - **Defend:** Our −cos(πt) side map is a simple case of exact imposition for the insulated sides.
 
 ### S18 · Wang et al. 2023 (expert guide)
@@ -257,7 +257,7 @@ A map from every outside idea, value and term on the methodology sheets and step
 - **Note:** [references/wang-2023-expert-guide.md](../../references/wang-2023-expert-guide.md) · **weight:** support
 - **What we took:**
   - Scale inputs to order one; tanh, Glorot; gradient-norm weights as a fallback.
-- **Used in:** Equations panel 4 (input map to [−1, 1]); training pipeline C10
+- **Used in:** Equations panel 5 (input map to [−1, 1]); training pipeline C10
 - **Defend:** Preprint: used only for detail, the rule rests on peer-reviewed sources.
 - **Check:** Preprint.
 
@@ -289,9 +289,9 @@ A map from every outside idea, value and term on the methodology sheets and step
 - **Note:** [references/chuang-barba-2022-pinn-pitfalls.md](../../references/chuang-barba-2022-pinn-pitfalls.md) · **weight:** core
 - **What we took:**
   - Training was stopped "without a quantitative criterion" (by judgment).
-  - A failed run of 64 hours on 8 A100 GPUs was reported but not charged.
+  - A failed run of 64 hours on 8 A100 GPUs was reported but not counted.
 - **Used in:** Steps 44, 45; training pipeline C15, C16
-- **Defend:** Why our stop rule is frozen and failed runs are charged (G2).
+- **Defend:** Why our stop rule is frozen and failed runs are counted (G2).
 
 ### S22 · Mishra & Molinaro 2022
 
@@ -337,7 +337,7 @@ A map from every outside idea, value and term on the methodology sheets and step
   - RAPL-to-plug regression error (MAPE) 1.7 to 4.3 % on Haswell and Sandy Bridge (Table 3).
   - "A two-minute warm up period should be enough" (Sec. 5.3).
   - Counter wraps about every 52 min at 84 W (Sec. 6.2): we poll and add wraps.
-- **Used in:** Equations panel 11; Q&A 3; steps 15 to 17
+- **Used in:** Equations panel 10; Q&A 3; steps 15 to 17
 - **Defend:** Why RAPL is an acceptable meter and how we avoid wrap errors.
 - **Check:** Intel CPUs: our AMD CPU's RAPL is model-based (see S27).
 
@@ -349,7 +349,7 @@ A map from every outside idea, value and term on the methodology sheets and step
 - **What we took:**
   - The GPU power sensor samples only part of the runtime.
   - Run at least 5 s, do four trials with random delays, drop the rise-time samples (Sec. 5.1).
-- **Used in:** Equations panel 11; Q&A 14; steps 54
+- **Used in:** Equations panel 10; Q&A 14; steps 54
 - **Defend:** Our GPU block rules are their published mitigation.
 
 ### S27 · Jay et al. 2023
@@ -382,7 +382,7 @@ A map from every outside idea, value and term on the methodology sheets and step
 - **Note:** [references/chung-2025-ml-energy-benchmark.md](../../references/chung-2025-ml-energy-benchmark.md) · **weight:** support
 - **What we took:**
   - Energy of a batch divided by its size (Eq. 1): our per-query cost = block energy ÷ queries.
-- **Used in:** Equations panel 9, 11; step 59
+- **Used in:** Equations panel 10, 11; step 59
 - **Defend:** The block-average method is published practice; their GPU-only boundary is not ours.
 
 ### S30 · Patterson et al. 2022
@@ -407,7 +407,7 @@ A map from every outside idea, value and term on the methodology sheets and step
   - The break-even form cost(N) = setup + N × per-query cost (Eq. 1); decision rules (Sec. 6).
   - A hyperparameter search multiplies training cost (Sec. 4.5).
   - Their own advance estimate was about 3 to 30 times too low against measurement.
-- **Used in:** Equations panel 9; steps 4, 24, 41, 65, 79
+- **Used in:** Equations panel 11; steps 4, 24, 41, 65, 79
 - **Defend:** We cite the formula as theirs (not ours); their low estimate motivates checking our predictor (G4).
 - **Check:** Preprint.
 
@@ -419,7 +419,7 @@ A map from every outside idea, value and term on the methodology sheets and step
 - **What we took:**
   - Setup cost "includes data generation, preprocessing, architecture searches, unsuccessful runs, and final training" (Sec. 5).
   - Choose "the least costly complete workflow that meets the declared accuracy", failures included (Sec. 8).
-- **Used in:** Equations panel 9 (S_P); steps 4, 58, 79
+- **Used in:** Equations panel 11 (S_P); steps 4, 58, 79
 - **Defend:** Recommends our full ledger but does not measure it: we measure it (G2).
 - **Check:** Preprint.
 
@@ -429,9 +429,9 @@ A map from every outside idea, value and term on the methodology sheets and step
 - **Type:** Journal (Journal of Computational Science (we read arXiv v2)) · **Cite:** Cite (read published text first). Published version found by Crossref; we read only arXiv v2.
 - **Note:** [references/winkler-stoll-2026-flow-surrogates.md](../../references/winkler-stoll-2026-flow-surrogates.md) · **weight:** contrast
 - **What we took:**
-  - Break-even formula (Eqs. 26, 27); break-even near 70 and 646 queries with training simulations charged, configuration search not (Table 4).
+  - Break-even formula (Eqs. 26, 27); break-even near 70 and 646 queries with training simulations counted, configuration search not (Table 4).
 - **Used in:** Steps 4, 79; gap analysis G2
-- **Defend:** Another existing break-even; ours adds matched accuracy, energy and charged tuning.
+- **Defend:** Another existing break-even; ours adds matched accuracy, energy and counted tuning.
 
 ### S34 · Li et al. 2026 (microfluidic PINN)
 
@@ -439,7 +439,7 @@ A map from every outside idea, value and term on the methodology sheets and step
 - **Type:** Preprint (arXiv) · **Cite:** Idea only, do not cite. Preprint; closest PINN break-even (contrast). **Instead cite:** Winkler & Stoll (S33) as the published break-even to contrast with.
 - **Note:** [references/li-2026-parametric-pinn-microfluidic.md](../../references/li-2026-parametric-pinn-microfluidic.md) · **weight:** contrast
 - **What we took:**
-  - Physics-only parametric PINN pays back "after approximately 108 design evaluations" by wall-clock against COMSOL (p. 17).
+  - Physics-only parametric PINN covers its training cost "after approximately 108 design evaluations" by wall-clock against COMSOL (p. 17).
 - **Used in:** Step 3; gap analysis G2
 - **Defend:** Closest PINN break-even: accuracy not matched (5.6 to 8.1 % off), different hardware, no energy, no seeds.
 - **Check:** Preprint.
@@ -480,17 +480,17 @@ A map from every outside idea, value and term on the methodology sheets and step
 | Method | What it does here | Type | Reference to cite | Where |
 |---|---|---|---|---|
 | Fourier's law and Newton cooling | Heat flux −k∇T; convection −k ∂T/∂n = h(T − T_amb): the Robin condition | Textbook | any heat transfer textbook | Equations panels 2, 3 |
-| Finite volume with harmonic face k | Two half-cell resistances in series give the conductance across a layer joint | Book | S. V. Patankar, Numerical Heat Transfer and Fluid Flow, Hemisphere, 1980 | Classical panel 5; step 31 |
-| Conjugate gradient | Iterative solve for symmetric positive definite systems | Journal | M. R. Hestenes, E. Stiefel, J. Res. Natl. Bur. Stand. 49(6), 1952 | Classical panel 5 |
-| Algebraic multigrid (smoothed aggregation) | Preconditioner that makes CG steps few on elliptic problems | Journal | P. Vaněk, J. Mandel, M. Brezina, Computing 56(3), 1996 | Classical panel 5 |
+| Finite volume with harmonic face k | Two half-cell resistances in series give the conductance across a layer joint | Book | S. V. Patankar, Numerical Heat Transfer and Fluid Flow, Hemisphere, 1980 | Classical panel 6; step 31 |
+| Conjugate gradient | Iterative solve for symmetric positive definite systems | Journal | M. R. Hestenes, E. Stiefel, J. Res. Natl. Bur. Stand. 49(6), 1952 | Classical panel 6 |
+| Algebraic multigrid (smoothed aggregation) | Preconditioner that makes CG steps few on elliptic problems | Journal | P. Vaněk, J. Mandel, M. Brezina, Computing 56(3), 1996 | Classical panel 6 |
 | Method of manufactured solutions | Pick an exact answer, derive its source, check the observed order | Journal | P. J. Roache, J. Fluids Eng. 124(1), 2002 | Steps 20, 21 |
-| Richardson extrapolation and GCI | Reference error from three grids; safety factor 1.25 | Journal | L. F. Richardson, Phil. Trans. R. Soc. A 210, 1911; P. J. Roache, J. Fluids Eng. 116(3), 1994 | Equations panel 8; step 29 |
-| Relative L2 error | ‖θ − θ_ref‖ / ‖θ_ref‖ on one grid | Standard | standard; Grossmann et al. 2024 (S7) uses it | Equations panel 8 |
-| Sobol sequences | Low-discrepancy points for parameter sets and the L-BFGS set | Journal | I. M. Sobol', USSR Comput. Math. Math. Phys. 7(4), 1967 | Equations panel 4, 7 |
-| Glorot (Xavier) initialization | Starting weights scaled by layer size | Conference | X. Glorot, Y. Bengio, AISTATS 2010 | Equations panel 4 |
-| Adam | First-order optimizer with moving averages | Conference | D. P. Kingma, J. Ba, ICLR 2015 | Equations panel 7 |
-| L-BFGS and strong Wolfe line search | Quasi-Newton optimizer from recent curvature; step-length rule | Journal | D. C. Liu, J. Nocedal, Math. Program. 45, 1989; P. Wolfe, SIAM Review 11(2), 1969 | Equations panel 7 |
-| Percentile bootstrap | Resample data to get an interval for N\* | Journal | B. Efron, Ann. Statist. 7(1), 1979 | Equations panel 9; step 62 |
+| Richardson extrapolation and GCI | Reference error from three grids; safety factor 1.25 | Journal | L. F. Richardson, Phil. Trans. R. Soc. A 210, 1911; P. J. Roache, J. Fluids Eng. 116(3), 1994 | Equations panel 9; step 29 |
+| Relative L2 error | ‖θ − θ_ref‖ / ‖θ_ref‖ on one grid | Standard | standard; Grossmann et al. 2024 (S7) uses it | Equations panel 9 |
+| Sobol sequences | Low-discrepancy points for parameter sets and the L-BFGS set | Journal | I. M. Sobol', USSR Comput. Math. Math. Phys. 7(4), 1967 | Equations panel 5, 8 |
+| Glorot (Xavier) initialization | Starting weights scaled by layer size | Conference | X. Glorot, Y. Bengio, AISTATS 2010 | Equations panel 5 |
+| Adam | First-order optimizer with moving averages | Conference | D. P. Kingma, J. Ba, ICLR 2015 | Equations panel 8 |
+| L-BFGS and strong Wolfe line search | Quasi-Newton optimizer from recent curvature; step-length rule | Journal | D. C. Liu, J. Nocedal, Math. Program. 45, 1989; P. Wolfe, SIAM Review 11(2), 1969 | Equations panel 8 |
+| Percentile bootstrap | Resample data to get an interval for N\* | Journal | B. Efron, Ann. Statist. 7(1), 1979 | Equations panel 11; step 62 |
 
 ## Preprint ideas: what to cite instead
 
@@ -527,7 +527,7 @@ These usual sources are not in `references/` or the evidence table yet. Add a no
 | Scaled rise θ = (T − T_amb)/ΔT_ref, p = k/h in mm | Rise is 0.3 to 1.8 K on 298.15 K; makes faces homogeneous | Our choice, equivalent to the published equation | model-equations Sec. 3 |
 | W1 = DeepOHeat-v1 chip + DAC 2023 HTC range | Two parameters keep Stage 1 small | Our choice (owner approved the use case 2026-12-01) | model-equations Sec. 4.2 |
 | Loss as weighted mean squares, interface terms | Adapted from Grossmann (mean squares) and DeepOHeat (plain norms, weights 1) | Our adaptation | model-equations Sec. 7 |
-| Two interface candidates (one net, per layer) | A smooth net cannot form the kink at z = 0.10 | Our choice, both charged | step 36 |
+| Two interface candidates (one net, per layer) | A smooth net cannot form the kink at z = 0.10 | Our choice, both counted | step 36 |
 | Held-out set: 4 corners + 16 Sobol; 8 validation pairs | Corners are the hardest cases (Krishnapriyan); counts are W0 pilot values | Our choice, pilot value | configs [params] |
 | Worst-case gate rule | Stricter of the two candidates | Our choice, still to be confirmed | decision 5 |
 | Reference error ≥ 10 × below the tightest target | So reference error cannot decide a close comparison | Our methodology rule | methodology Sec. 3 |
@@ -544,4 +544,4 @@ These usual sources are not in `references/` or the evidence table yet. Add a no
 
 ## Where the novelty sits
 
-The formula (S31, S33, S5), the decision rules (S31, S32), parametric physics-only PINNs (S8, S9) and neural warm starts (S2, S37) all come from earlier work and are cited as theirs. What none of the sources does is the measurement: both methods metered in joules over one boundary (G1, closest S35, S36), a physics-trained break-even with tuning, failures and seeds charged at matched accuracy (G2, closest S34, S6), the map across problems and parameter count (G3, closest S6), a predictor written down first and checked (G4, motivated by S31), and a physics-only warm start in energy against an AMG solver (G5, closest S37, S2). That measurement, and the choices in table H that make it fair, is what we defend as ours. Under the citation rule, each gap must be stated with published work only: G1 with Patterson (S30), Jay (S27) and Henderson (S28); G2 with Winkler and Stoll (S33), Chuang and Barba (S21) and McGreivy and Hakim (S5); G5 with NOWS (S37). For G3 and G4 the closest works (S6, S31) are preprints, so state those gaps as not found in the published work we searched, without citing them.
+The formula (S31, S33, S5), the decision rules (S31, S32), parametric physics-only PINNs (S8, S9) and neural warm starts (S2, S37) all come from earlier work and are cited as theirs. What none of the sources does is the measurement: both methods metered in joules over one boundary (G1, closest S35, S36), a physics-trained break-even with tuning, failures and seeds counted at matched accuracy (G2, closest S34, S6), the map across problems and parameter count (G3, closest S6), a predictor written down first and checked (G4, motivated by S31), and a physics-only warm start in energy against an AMG solver (G5, closest S37, S2). That measurement, and the choices in table H that make it fair, is what we defend as ours. Under the citation rule, each gap must be stated with published work only: G1 with Patterson (S30), Jay (S27) and Henderson (S28); G2 with Winkler and Stoll (S33), Chuang and Barba (S21) and McGreivy and Hakim (S5); G5 with NOWS (S37). For G3 and G4 the closest works (S6, S31) are preprints, so state those gaps as not found in the published work we searched, without citing them.
