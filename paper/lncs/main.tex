@@ -1,0 +1,76 @@
+% Paper source for Springer LNCS. Class llncs.cls v2.26 (2025/02/25) and splncs04.bst from CTAN
+% (mirrors.ctan.org/macros/latex/contrib/llncs.zip), both unchanged. Preamble follows Springer's
+% samplepaper.tex (version 2.25 of 2026/09/03), kept in notes/template-source/.
+\documentclass{llncs}
+%
+\usepackage[T1]{fontenc}
+\usepackage{newtxtext}
+\usepackage[varvw]{newtxmath}
+\usepackage{graphicx}
+% Packages added for tables and cross-references; all are in TeX Live and on Overleaf.
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{threeparttable}
+\usepackage{array}
+\usepackage{rotating}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\renewcommand\UrlFont{\color{blue}\rmfamily}
+\urlstyle{rm}
+\usepackage{microtype}
+\usepackage{placeins}
+% Let floats fill more of a page, so tables pack without large blank areas.
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.75}
+\setcounter{topnumber}{3}
+\setcounter{totalnumber}{4}
+
+% Short commands for symbols used in many places.
+\newcommand{\Nstar}{N^{*}}
+\newcommand{\NJ}{N^{*}_{\mathrm{J}}}
+\newcommand{\Ns}{N^{*}_{\mathrm{s}}}
+\newcommand{\SP}{S_{\mathrm{P}}}
+\newcommand{\SC}{S_{\mathrm{C}}}
+\newcommand{\SW}{S_{\mathrm{W}}}
+\newcommand{\eP}{e_{\mathrm{P}}}
+\newcommand{\eC}{e_{\mathrm{C}}}
+\newcommand{\eW}{e_{\mathrm{W}}}
+\newcommand{\ppass}{p_{\mathrm{pass}}}
+\newcommand{\TBD}{\textit{TBD}}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\begin{document}
+%
+\title{Reaching the energy and computational break-even point between PINNs, and classical solvers}
+\titlerunning{Energy break-even between PINNs and classical solvers}
+%
+\author{Ikramul Hasan Moral \and Samiur Rahman Omlan \and Nahid Hassan}
+\authorrunning{I. H. Moral et al.}
+\institute{Department of Computer Science and Engineering,\\ United International University, Dhaka, Bangladesh}
+%
+\maketitle
+% No running heads; page numbers at the bottom centre of every page.
+\pagestyle{plain}\thispagestyle{plain}
+%
+\input{sections/0-abstract}
+\input{sections/1-introduction}
+\input{sections/2-related-work}
+\input{sections/3-methodology}
+\input{sections/4-implementation}
+\input{sections/5-expected-results}
+\input{sections/6-conclusion}
+
+\begin{credits}
+\subsubsection{\ackname} This draft was prepared with AI assistance (Claude Code) from the project's plans, code and notes. The authors must check every statement before submission.
+
+\subsubsection{\discintname} To be completed by the authors.
+\end{credits}
+
+\bibliographystyle{splncs04}
+\bibliography{references}
+
+\end{document}

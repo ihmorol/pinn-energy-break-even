@@ -69,3 +69,7 @@ After:
 > We will compare setup and query costs to check whether the PINN uses less energy after enough new queries.
 
 The rewrite keeps the statement as planned work. It does not claim that the PINN will win.
+
+## The owner's measured vocabulary
+
+[writing-vocabulary.md](writing-vocabulary.md) counts the words and connectors in the owner's own prompts (2026-12-03). It replaces the small sample above as the main word list. Use its plain-word table for every edit.

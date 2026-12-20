@@ -1,0 +1,12 @@
+# Story spine
+
+Written 2026-12-03 with AI assistance (Claude Code), before drafting. Every section of the paper serves one of these sentences. No run exists yet, so sentence 7 is a set of hypotheses, not results.
+
+1. **Problem.** Physics-trained neural PDE solvers (PINNs) are proposed as replacements for repeated classical solves, for example the temperature solves inside a 3D-chip layout search, because a trained model answers a new query fast.
+2. **Why it matters.** The training is paid up front, often with tuning and failed runs, so the saving appears only after enough queries; for green computing the cost that counts is the electricity of both methods, not only the speed of one query.
+3. **What prior work does.** Published work compares PINNs with classical solvers in runtime, gives fair-comparison rules and the cost-line break-even formula, and reports a few runtime break-even counts for data-trained models, hybrids and online learners.
+4. **The gap.** In the published work we searched, no study measures energy for both a neural PDE solver and a classical solver (G1), none gives a break-even for a physics-trained model at matched accuracy with tuning and failed runs charged (G2), and break-even maps (G3), checked pilot predictors (G4) and charged physics-only warm starts (G5) are missing too.
+5. **Our idea.** Our contribution is the measurement, not a new formula or framework: we keep the existing cost-line break-even and measure each of its terms in joules, with hardware counters over one declared boundary, and separately in seconds.
+6. **How we test it.** We use one published use case (steady heat conduction in a stacked chip, the DeepOHeat cooling case as pilot W0 and a three-layer chip W1), an error-matched classical baseline, an accuracy gate on held-out parameters, metered query blocks, a pilot predictor frozen before the trials, and a PINN warm start of the same solver.
+7. **What we expect.** We state falsifiable hypotheses (energy and runtime break-even points can differ, charging the full ledger moves the break-even point, tighter targets push it out, a frozen pilot can predict it within a fixed factor, a warm start can pay back sooner), and we leave every result cell empty until the runs exist.
+8. **What it would mean.** Measured setup and per-query costs let a designer read off after how many layouts the training pays back in energy, and a result of "no break-even in a useful range" is just as useful, because it tells them not to train.

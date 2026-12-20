@@ -1,0 +1,22 @@
+\begin{table}[!tbp]
+\caption{Energy measurement setup. Values come from \texttt{measure.py}, \texttt{run\_trials.py} and the configuration files. The machine and the boundary still need approval before any trial.}\label{tab:energy}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\textwidth}{@{}P{2.2cm}L@{}}
+\toprule
+Item & Setting \\
+\midrule
+Hardware & AMD Ryzen 7 7700 (8 cores); NVIDIA RTX 3070, 8\,GB, power limit 100\,W; 31\,GB memory; native Linux \\
+Tools & RAPL through Linux powercap (zones \texttt{package-0} and \texttt{core}); NVML total-energy counter for the GPU; our own code, no estimation tool \\
+Sampling & Cumulative counters read at the start and end of each window. RAPL polled every 1\,s in a background thread to add counter wraps \\
+Boundary & CPU package plus GPU board. \texttt{core} lies inside \texttt{package-0} and is never added to it. DRAM is not covered. On AMD CPUs, RAPL values come from a model~\cite{jay2023} \\
+Reported values & Active-device energy (devices the method uses) and whole-boundary energy (all counters) \\
+Included & Setup windows; every training attempt, by phase; counted query blocks \\
+Excluded & Warm-up block; gate, reference, verification and sweep runs (kept in the study ledger) \\
+Idle power & Mean power per counter over a 10\,s idle window, stored with each trial; not subtracted \\
+Repeats & One uncounted warm-up block, then $R=10$ blocks of $K=100$ queries with random gaps of 1--5\,s (placeholders); GPU blocks planned to last at least 5\,s~\cite{yang2024}; at least 3 training seeds \\
+\bottomrule
+\end{tabularx}
+\end{table}

@@ -1,0 +1,41 @@
+\section{Expected Results}\label{sec:results}
+
+No W1 trial has run, so this section reports no W1 measurement. Instead, it fixes what will count as evidence before any W1 data exist. It also gives the result tables in their final layout. Every value cell reads \TBD. Section~\ref{sec:r-w0} reports the W0 pilot. It tests the code and the counters but gives no break-even.
+
+\input{tables/hypotheses}
+\input{tables/results-tbd}
+\begin{figure}[!tbp]
+\centering
+\includegraphics[width=\textwidth]{figures/cost-lines-placeholder.pdf}
+\caption{Placeholder for the measured cost lines of W1 at one accuracy target. The left panel shows energy and the right panel shows runtime. No data exist yet. The final figure will show $S+Ne$ for each method with 95\% bootstrap bands.}\label{fig:costlines}
+\end{figure}
+
+\subsection{Hypotheses}\label{sec:r-hyp}
+
+Table~\ref{tab:hyp} lists eight hypotheses, each linked to a gap. H1 tests if energy and runtime give different answers. H2 tests if the full training cost matters. To do so, it recomputes $\Nstar$ from the final attempt alone. H3 asks if W1 breaks even within the measured queries. H4 to H6 describe the map, and H5 needs Stage~2. H7 checks the predictor, and H8 checks the warm start. We do not assume that any hypothesis is true.
+
+\subsection{Result Tables}\label{sec:r-tables}
+
+Table~\ref{tab:r-main} will hold the main Stage~1 result for G1 and G2. For each target and PINN device, it gives the four cost terms, $\Nstar$, its interval and its outcome class. Each row appears once in joules and once in seconds. Comparing the J and s rows tests H1. Comparing the two targets tests H4. We also report the pass rate $\ppass$ of each target. It shows how many attempts the PINN needed. Table~\ref{tab:r-tests} will hold three checks that reuse the same trials: H2, H7 and H8. Figure~\ref{fig:costlines} will draw the cost lines of Table~\ref{tab:r-main} with their intervals.
+
+\subsection{W0 Pilot}\label{sec:r-w0}
+
+\input{tables/w0-pilot}
+\begin{figure}[!tbp]
+\centering
+\includegraphics[width=\textwidth]{figures/w0-pilot-recipes.pdf}
+\caption{Best validation error of the 15 W0 training attempts, on a log scale. The error of a model is its largest relative L2 error over the 8 validation sets. Each label names how the recipe differs from the base recipe: 2000 Adam steps, then at most 2000 L-BFGS iterations, width 32 and Robin weight 1. All attempts ran in float64 on the CPU and stopped at their fixed budget. No recipe met $10^{-2}$ on the validation set, so the rule picked the one with the lowest error.}\label{fig:w0-recipes}
+\end{figure}
+\begin{figure}[!tbp]
+\centering
+\includegraphics[width=\textwidth]{figures/w0-pilot-heldout.pdf}
+\caption{W0 gate on the 20 held-out parameter sets. (a) Errors of the two classical settings and of the picked PINN (seed 0). Points in a row are spread by rank only to keep them apart. Dashed lines mark the targets. (b) PINN error at each held-out set. Squares are the 8 validation sets, and the dotted square is the parameter box. The two worst errors lie at corners of the box, outside the region the validation sets cover.}\label{fig:w0-heldout}
+\end{figure}
+
+We ran the whole chain once on W0. W0 has an exact solution, so the pilot tests the code and the counters. It gives no break-even. The pilot machine ran Windows~11. So the CPU counters came from the Windows energy meter, which reports the RAPL package and core values, and not from Linux powercap as Table~\ref{tab:energy} plans. The GPU counter was NVML. Before any training, we fixed four rules for W0. The gate uses the worst held-out error. Each attempt stops at a fixed budget. One recipe trains seeds 0, 1 and 2 with no retries, and the gate judges the seed with the lowest validation error. The recipe is the one with the lowest training energy among those that meet the target on the validation set. If none does, it is the one with the lowest validation error. The held-out set is never used to choose. Every run has a record in the repository. Table~\ref{tab:w0-pilot} gives the result.
+
+The sweep on the validation set chose sparse LU, with 22 cells in $z$ for $10^{-2}$ and 44 cells for $10^{-3}$. Both settings passed their gates with a wide margin. Each sweep window held only 8 solves, or 4 to 5\,ms. So the energy ranking of the grids lies within the counter noise, and W1 needs longer sweep windows. For the query blocks we set $K=4000$ instead of the placeholder 100, so each block lasted about 1.5\,s. Between blocks, the time and the package energy per query varied by 2\% to 3\%. Most of the package energy is idle draw: the package drew 30.4\,W during the blocks and 26.7 to 26.9\,W at idle. The idle GPU board adds about 5\,mJ per query to the whole boundary.
+
+Figure~\ref{fig:w0-recipes} shows the 13 recipes we tried on seed 0. At Robin weight 1, all seven ended between 0.099 and 0.152. Longer Adam and L-BFGS phases lowered the loss but raised the validation error. The cause is the strong-form loss. The exact $\theta''$ jumps by $s=125$ at the edges of the heat layer. A smooth network leaves a large residual there, and at weight 1 this residual swamps the Robin terms. Setting $\lambda_{\mathrm{top}}=\lambda_{\mathrm{bot}}=1000$ cut the validation error from 0.129 to 0.020 at the same budget. No recipe met $10^{-2}$ on the validation set. So the rule picked the lowest error: Robin weight 1000, 4000 points per Adam step and width 64. Its seeds 0, 1 and 2 reached 0.0135, 0.0233 and 0.0192.
+
+Figure~\ref{fig:w0-heldout} shows the gate. The seed-0 model met $10^{-2}$ on 12 of the 20 held-out sets. But its worst error was $4.82\times10^{-2}$, so it missed both targets. Its two worst errors lie at corners of the parameter box, $(h_{\mathrm{top}},h_{\mathrm{bot}})=(333,333)$ and $(1000,333)$\,W/(m$^2$\,K). The validation sets span 362 to 949\,W/(m$^2$\,K) for $h_{\mathrm{top}}$ and 416 to 959 for $h_{\mathrm{bot}}$. So the choice of recipe could not see these corners, and the W1 validation set should include them. By the retry rule, this miss is the W0 result. The PINN therefore has no query blocks, and W0 gives no $\eP$. Its 15 training attempts used 84.8\,kJ in their training windows, all of which would count in $\SP$. During the CPU training the GPU board stayed at its idle draw of 12.7 to 13.5\,W, which is part of that value.

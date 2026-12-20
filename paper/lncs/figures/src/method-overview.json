@@ -1,0 +1,494 @@
+{
+ "name": "method-overview",
+ "title": "Energy break-even protocol",
+ "caption": "Both methods are built and checked apart, must pass the same accuracy gate on held-out cooling pairs, and only then are metered in joules and seconds to give the break-even point N*.",
+ "page": "a4-portrait",
+ "writing": {
+  "forbid_dashes": true,
+  "banned_words": [
+   "delve",
+   "moreover",
+   "furthermore",
+   "underscore",
+   "leverage",
+   "utilize"
+  ],
+  "max_title_words": 5
+ },
+ "elements": [
+  {
+   "type": "group",
+   "id": "g1",
+   "x": 24,
+   "y": 24,
+   "w": 800,
+   "h": 132,
+   "tab": "1 · Problem, sets, machine"
+  },
+  {
+   "type": "row",
+   "y": 46,
+   "h": 88,
+   "x0": 44,
+   "x1": 804,
+   "gap": 20,
+   "items": [
+    {
+     "type": "box",
+     "id": "chip",
+     "tone": "peach",
+     "number": 1,
+     "title": "Workloads",
+     "size": 13,
+     "lines": [
+      "W0 pilot: exact 1D answer",
+      "W1: three-layer chip",
+      "query: new pair *h*_{top}, *h*_{bot}"
+     ]
+    },
+    {
+     "type": "box",
+     "id": "sets",
+     "tone": "peach",
+     "number": 2,
+     "title": "Sets and grid",
+     "size": 13,
+     "lines": [
+      "8 validation pairs",
+      "20 held-out pairs, 4 corners",
+      "answer: rise *θ* on grid G"
+     ]
+    },
+    {
+     "type": "box",
+     "id": "meter",
+     "tone": "peach",
+     "number": 3,
+     "title": "Counters",
+     "size": 13,
+     "lines": [
+      "RAPL CPU package",
+      "NVML GPU board",
+      "idle power, noise, wrap"
+     ]
+    },
+    {
+     "type": "box",
+     "id": "pilot",
+     "tone": "peach",
+     "number": 4,
+     "title": "Pilot first",
+     "size": 13,
+     "lines": [
+      "whole chain once on W0",
+      "block size, budgets, rules",
+      "approved before W1"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "group",
+   "id": "g2",
+   "x": 24,
+   "y": 192,
+   "w": 392,
+   "h": 460,
+   "tab": "2 · Classical baseline"
+  },
+  {
+   "type": "box",
+   "id": "verify",
+   "x": 44,
+   "y": 214,
+   "w": 352,
+   "h": 88,
+   "tone": "cyan",
+   "number": 5,
+   "title": "Verify the solver",
+   "size": 13,
+   "lines": [
+    "7-point finite differences, Robin faces",
+    "observed order ≥ 1.9, exact W0 match"
+   ]
+  },
+  {
+   "type": "diamond",
+   "id": "gatev",
+   "cx": 220,
+   "cy": 360,
+   "w": 200,
+   "h": 72,
+   "title": "Gate V passed?",
+   "lines": [
+    "before references"
+   ]
+  },
+  {
+   "type": "box",
+   "id": "ref",
+   "x": 44,
+   "y": 420,
+   "w": 352,
+   "h": 88,
+   "tone": "cyan",
+   "number": 6,
+   "title": "Reference answers",
+   "size": 13,
+   "lines": [
+    "3 finer grids, Richardson estimate",
+    "error ≤ 1/10 of the tightest target"
+   ]
+  },
+  {
+   "type": "box",
+   "id": "sweep",
+   "x": 44,
+   "y": 540,
+   "w": 352,
+   "h": 88,
+   "tone": "cyan",
+   "number": 7,
+   "title": "Error-matching sweep",
+   "size": 13,
+   "lines": [
+    "grids × LU, CG+AMG, CG+ILU × rtol",
+    "cheapest passing setting, by J and by s"
+   ]
+  },
+  {
+   "type": "arrow",
+   "from": "verify.bottom",
+   "to": "gatev.top"
+  },
+  {
+   "type": "arrow",
+   "from": "gatev.left",
+   "to": "verify.left",
+   "via_x": 29,
+   "label": "NO",
+   "label_at": [
+    58,
+    354
+   ]
+  },
+  {
+   "type": "arrow",
+   "from": "gatev.bottom",
+   "to": "ref.top",
+   "label": "YES",
+   "label_side": "right"
+  },
+  {
+   "type": "arrow",
+   "from": "ref.bottom",
+   "to": "sweep.top"
+  },
+  {
+   "type": "group",
+   "id": "g3",
+   "x": 432,
+   "y": 192,
+   "w": 392,
+   "h": 460,
+   "tab": "3 · PINN and full ledger"
+  },
+  {
+   "type": "box",
+   "id": "net",
+   "x": 452,
+   "y": 214,
+   "w": 352,
+   "h": 88,
+   "tone": "blue",
+   "number": 8,
+   "title": "Parametric PINN",
+   "size": 13,
+   "lines": [
+    "in: point and the cooling pair",
+    "trained from the heat equation alone"
+   ]
+  },
+  {
+   "type": "box",
+   "id": "tune",
+   "x": 452,
+   "y": 328,
+   "w": 352,
+   "h": 88,
+   "tone": "green",
+   "number": 9,
+   "title": "Tuning search",
+   "size": 13,
+   "lines": [
+    "settings and trial count declared first",
+    "every trial charged to *S*_{P}"
+   ]
+  },
+  {
+   "type": "box",
+   "id": "predict",
+   "x": 452,
+   "y": 434,
+   "w": 352,
+   "h": 88,
+   "tone": "purple",
+   "number": 10,
+   "title": "Pilot predictor",
+   "size": 13,
+   "lines": [
+    "short runs, fit error against cost",
+    "predicted *N*\\* written down first"
+   ]
+  },
+  {
+   "type": "box",
+   "id": "train",
+   "x": 452,
+   "y": 540,
+   "w": 352,
+   "h": 88,
+   "tone": "green",
+   "number": 11,
+   "title": "Train each seed",
+   "size": 13,
+   "lines": [
+    "Adam, then L-BFGS; 3 or more seeds",
+    "every attempt logged, failures too"
+   ]
+  },
+  {
+   "type": "arrow",
+   "from": "net.bottom",
+   "to": "tune.top"
+  },
+  {
+   "type": "arrow",
+   "from": "tune.bottom",
+   "to": "predict.top"
+  },
+  {
+   "type": "arrow",
+   "from": "predict.bottom",
+   "to": "train.top"
+  },
+  {
+   "type": "arrow",
+   "from": "chip.bottom",
+   "to": "verify.top@0.8",
+   "via": [
+    [
+     131.5,
+     174
+    ],
+    [
+     325.6,
+     174
+    ]
+   ]
+  },
+  {
+   "type": "arrow",
+   "from": "meter.bottom",
+   "to": "net.top@0.8",
+   "via": [
+    [
+     521.5,
+     174
+    ],
+    [
+     733.6,
+     174
+    ]
+   ]
+  },
+  {
+   "type": "group",
+   "id": "g4",
+   "x": 24,
+   "y": 688,
+   "w": 800,
+   "h": 488,
+   "tab": "4 · Gate, meter, break-even"
+  },
+  {
+   "type": "diamond",
+   "id": "gate",
+   "cx": 424,
+   "cy": 750,
+   "w": 230,
+   "h": 76,
+   "title": "Both pass the gate?",
+   "lines": [
+    "worst held-out error ≤ *ε*\\*"
+   ]
+  },
+  {
+   "type": "box",
+   "id": "fail",
+   "x": 600,
+   "y": 721,
+   "w": 204,
+   "h": 58,
+   "tone": "red",
+   "title": "Failure is a result",
+   "size": 13,
+   "lines": [
+    "errors and full cost kept"
+   ]
+  },
+  {
+   "type": "arrow",
+   "from": "gate.right",
+   "to": "fail.left",
+   "label": "NO",
+   "label_side": "above"
+  },
+  {
+   "type": "arrow",
+   "from": "sweep.bottom@0.9",
+   "to": "gate.top",
+   "via_y": 670
+  },
+  {
+   "type": "arrow",
+   "from": "train.bottom",
+   "to": "gate.top",
+   "via_y": 670
+  },
+  {
+   "type": "row",
+   "y": 836,
+   "h": 88,
+   "x0": 44,
+   "x1": 804,
+   "gap": 24,
+   "connect": false,
+   "items": [
+    {
+     "type": "box",
+     "id": "blocks",
+     "tone": "orange",
+     "number": 12,
+     "title": "Metered query blocks",
+     "size": 13,
+     "lines": [
+      "warm-up, then *R* blocks of *K* queries",
+      "PINN on CPU and GPU; solver on CPU"
+     ]
+    },
+    {
+     "type": "box",
+     "id": "warm",
+     "tone": "orange",
+     "number": 13,
+     "title": "Warm start",
+     "size": 13,
+     "lines": [
+      "PINN answer starts the same CG",
+      "same rtol, training charged"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "arrow",
+   "from": "gate.bottom",
+   "to": "blocks.top",
+   "label": "YES",
+   "label_side": "left"
+  },
+  {
+   "type": "arrow",
+   "from": "blocks.right",
+   "to": "warm.left"
+  },
+  {
+   "type": "row",
+   "y": 956,
+   "h": 88,
+   "x0": 44,
+   "x1": 804,
+   "gap": 24,
+   "connect": false,
+   "items": [
+    {
+     "type": "box",
+     "id": "costs",
+     "tone": "purple",
+     "number": 14,
+     "title": "Setup and query costs",
+     "size": 13,
+     "lines": [
+      "*S* and *e* per method, in J and in s",
+      "two values: active devices, boundary"
+     ]
+    },
+    {
+     "type": "box",
+     "id": "check",
+     "tone": "purple",
+     "number": 15,
+     "title": "Check the predictor",
+     "size": 13,
+     "lines": [
+      "predicted over measured *N*\\*",
+      "within the frozen factor?"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "arrow",
+   "from": "blocks.bottom",
+   "to": "costs.top"
+  },
+  {
+   "type": "arrow",
+   "from": "warm.bottom",
+   "to": "costs.top",
+   "style": "dashed"
+  },
+  {
+   "type": "box",
+   "id": "nstar",
+   "x": 44,
+   "y": 1072,
+   "w": 760,
+   "h": 80,
+   "tone": "purple",
+   "number": 16,
+   "thick": true,
+   "title": "Break-even point *N*\\*",
+   "size": 13,
+   "lines": [
+    "*N*\\* = (*S*_{P} − *S*_{C}) / (*e*_{C} − *e*_{P}) in J and in s, bootstrap interval, outcome class"
+   ]
+  },
+  {
+   "type": "arrow",
+   "from": "costs.bottom",
+   "to": "nstar.top"
+  },
+  {
+   "type": "arrow",
+   "from": "nstar.right",
+   "to": "check.bottom",
+   "style": "dashed",
+   "via": [
+    [
+     814,
+     1112
+    ],
+    [
+     814,
+     1060
+    ],
+    [
+     620,
+     1060
+    ]
+   ]
+  }
+ ]
+}

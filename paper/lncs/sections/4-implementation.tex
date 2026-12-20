@@ -1,0 +1,21 @@
+\section{Implementation}\label{sec:impl}
+
+This section describes the code, the machine and the values fixed so far. Every value in the tables comes from a file in the project repository.
+
+\input{tables/energy-setup}
+\input{tables/config}
+\input{tables/experiment-matrix}
+
+\subsection{Software}\label{sec:i-software}
+
+The code is a small Python package with six modules. \texttt{problems.py} defines the chip, the parameter sets, the output grid and the exact W0 solution. \texttt{classical.py} holds the finite-difference solver, built on SciPy and PyAMG. \texttt{pinn.py} holds the network and its training, built on PyTorch. \texttt{measure.py} reads the energy counters and writes run records. \texttt{evaluate.py} computes Eq.~(\ref{eq:error}) for every method. \texttt{crossover.py} computes $\Nstar$, its interval and the predictor. Each script reads one configuration file and runs inside one metered window. It writes a JSON record with the git commit and the package versions. The record also stores hashes of the problem, the parameter sets and the grid. Each script also adds the run's energy to the study electricity ledger. This happens if the run completes and also if it fails.
+
+The code makes sure that the run order of Fig.~\ref{fig:overview} is followed. The trial script needs two records before it starts. The first is a verification record with observed orders of at least 1.9. The second is a passing gate record for the same setting, problem and model file. The analysis script adds every tuning and training record to $\SP$. It counts an attempt as passed only when a gate record with the same model hash passes. The repository has 214 tests, including synthetic end-to-end runs of every script. All of them pass. They test the code, not W1 accuracy or energy values. Some parts are still missing: the W1 configuration files, a script that writes tuning records, the warm-start break-even in the analysis, and all Stage~2 problems.
+
+\subsection{Hardware and Energy Measurement}\label{sec:i-energy}
+
+Table~\ref{tab:energy} gives the measurement setup. A metered window first synchronizes the GPU and reads all counters. During the window, a background thread reads RAPL every second to count counter wraps. At the end, the GPU is synchronized again and all counters are read again. A counter that cannot be read, runs backwards or leaves its range stops the run. For the warm start, the trial script evaluates the PINN at the cell centres. It then passes this vector to CG as the starting guess.
+
+\subsection{Configuration and Planned Runs}\label{sec:i-config}
+
+Table~\ref{tab:config} lists the committed W0 values. They are pilot values, not tuned ones. The tuning search may change them. Its cost is then counted. Software versions are fixed: Python 3.12 or newer, NumPy 2.5.3, SciPy 1.18.1, PyAMG 5.4.1, PyTorch 2.15.0 and nvidia-ml-py 13.615.71. Table~\ref{tab:matrix} lists the planned runs. Any run can be repeated from the commit, the configuration file and the hashes stored in its record. The code, the configurations and the record format will be released as open source (C5).

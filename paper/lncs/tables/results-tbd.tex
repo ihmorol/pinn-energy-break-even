@@ -1,0 +1,40 @@
+% Result tables in their final layout. Every value cell is TBD: no run exists.
+\begin{table}[!tbp]
+\caption{W1 break-even points (layout only; no run yet). The classical solver runs on the CPU. Energy is the whole-boundary value. The active-device value uses the same layout.}\label{tab:r-main}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\renewcommand{\arraystretch}{1.06}
+\begin{tabularx}{\textwidth}{@{}P{0.9cm}P{0.9cm}P{0.6cm}LLLLLLL@{}}
+\toprule
+Target & PINN on & Unit & $\SP$ & $\eP$ & $\SC$ & $\eC$ & $\Nstar$ & 95\% interval & Outcome \\
+\midrule
+$10^{-2}$ & CPU & J & \TBD & \TBD & \TBD & \TBD & \TBD & \TBD & \TBD \\
+$10^{-2}$ & CPU & s & \TBD & \TBD & \TBD & \TBD & \TBD & \TBD & \TBD \\
+$10^{-2}$ & GPU & J & \TBD & \TBD & \TBD & \TBD & \TBD & \TBD & \TBD \\
+$10^{-2}$ & GPU & s & \TBD & \TBD & \TBD & \TBD & \TBD & \TBD & \TBD \\
+$10^{-3}$ & CPU & J & \TBD & \TBD & \TBD & \TBD & \TBD & \TBD & \TBD \\
+$10^{-3}$ & CPU & s & \TBD & \TBD & \TBD & \TBD & \TBD & \TBD & \TBD \\
+$10^{-3}$ & GPU & J & \TBD & \TBD & \TBD & \TBD & \TBD & \TBD & \TBD \\
+$10^{-3}$ & GPU & s & \TBD & \TBD & \TBD & \TBD & \TBD & \TBD & \TBD \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[!tbp]
+\caption{Effect of the full cost, the predictor and the warm start on W1, in joules (layout only; no run yet). The table in seconds uses the same layout.}\label{tab:r-tests}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\renewcommand{\arraystretch}{1.06}
+\begin{tabularx}{\textwidth}{@{}P{0.9cm}P{0.9cm}LLLLLL@{}}
+\toprule
+Target & PINN on & $\NJ$, final attempt only (H2) & $\NJ$, full cost & Predicted $\NJ$ (H7) & Ratio & Warm-start $\NJ$ (H8) & CG iterations, zero / warm \\
+\midrule
+$10^{-2}$ & CPU & \TBD & \TBD & \TBD & \TBD & \TBD & \TBD \\
+$10^{-2}$ & GPU & \TBD & \TBD & \TBD & \TBD & \TBD & \TBD \\
+$10^{-3}$ & CPU & \TBD & \TBD & \TBD & \TBD & \TBD & \TBD \\
+$10^{-3}$ & GPU & \TBD & \TBD & \TBD & \TBD & \TBD & \TBD \\
+\bottomrule
+\end{tabularx}
+\end{table}
