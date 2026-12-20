@@ -199,6 +199,44 @@ Predictor, trials and analysis:
 - Outcome classes: "PINN cheaper at first, classical cheaper later" becomes a sixth class, instead of a field under `no_crossing`.
 - Empty boundary: as #31 and the code have it. Verification and analysis runs may record an empty boundary as `unavailable`, and every other run kind fails on a missing counter.
 
+Run settings chosen by a project member on 2026-12-12, before the W1 runs they govern. The approved protocol leaves them to the run configs, and the run agent put each one with the evidence of a setup probe (a few unrecorded solves on `configs/w1-problem.toml`, not a study result):
+
+- **Values on G at layer interfaces (#70).** Under the earlier `classical.on_grid`, no reference grid sequence that fits on the pilot machine passed the reference check. The cause was the linear interpolation between cell centres across the z = 0.10 mm interface, where k jumps from 20 to 1: it is first order on that plane of G. `on_grid` now uses the scheme's flux-continuity face value there, which also keeps coarse classical grids from looking less accurate than they are. W0 has one layer and is unchanged.
+- **Reference grids (#22).** 50 × 50 × 44, 100 × 100 × 88 and 200 × 200 × 176 cells (ratio 2 on every axis), CG with a fixed smoothed-aggregation AMG hierarchy at rtol 1e-10, in `configs/w1-reference.toml`. The finest grid has 7.04 million cells and needs about 6 GB.
+- **Sweep grids (#23).** 25 × 25 × 11, 25 × 25 × 22, 50 × 50 × 22, 50 × 50 × 44, 100 × 100 × 44 and 100 × 100 × 88 cells, with LU, CG with AMG (fixed and per query) and CG with `spilu` at rtol 1e-3 and 1e-6, as in W0. LU runs only up to 110,000 cells (`[sweep] max_cells`, #70), because one LU solve took 43 s at 110,000 cells and 97 s at 220,000 in the probe. The settings above the cap are listed in the record as skipped.
+- **PINN points and side weight (#24).** The approved starting recipe does not fix them. Per Adam step and in the fixed L-BFGS set: 1334 interior points per layer (about 4000, as in the W0 best recipe), and 400 each on the top face, the bottom face, each interface and each pair of side faces. The side term has weight 1000, like the Robin and interface terms. The W1 step-cost runs use these values.
+
+### W1 estimate runs, 2026-12-12 (steps 1 to 4 of the hand-off on #3)
+
+All runs went through `configs/queues/w1-estimate.toml` on the pilot machine. Each record is in `experiments/records/` and in the study ledger. Energies are the CPU package counter plus the GPU board counter, the boundary of implementation plan decision 4.
+
+- **W0 recipe check (#24).** The W0 network split at the heat-layer faces reached a validation error of 1.34e-3 at width 64 (`20261212T142025Z-train-pinn-seed-0`, 126 s, 13.6 kJ) and 2.07e-3 at width 32 (`20261212T142236Z-train-pinn-seed-0`, 84 s, 8.9 kJ). The same recipe and seed without the split, the W0 pick, had 0.0135 (`20261209T182427Z-train-pinn-seed-0`). The width-64 model passes the worst-case gate at 1e-2 and misses 1e-3 (`20261212T142737Z-gate-pinn`, `20261212T142741Z-gate-pinn`): the worst held-out error is 3.64e-3 at h = (333.33, 333.33), the second-largest 3.03e-3 at (1000, 333.33), the mean 1.06e-3. The two worst sets are again the low-cooling corners. These runs count in the W1 tuning ledger. The W0 result stays as it was.
+- **W1 references (#22).** `20261212T145428Z-make-reference` passed its check. The estimated reference error on G is 2.36e-5, about 42 times below 1e-3. The observed order is 2.094 for every one of the 32 sets, and a solve at rtol / 10 changes the result by 2.0e-13. Its solves took 326 s for the validation sets and 528 s for the held-out sets.
+- **W1 classical sweep (#23).** `20261212T151312Z-sweep-classical` ran 40 settings and skipped LU on the two largest grids. The cheapest passing setting is the same by energy and by runtime: CG with a fixed AMG hierarchy at rtol 1e-3, on 25 × 25 × 11 cells for 1e-2 (worst validation error 2.07e-3, 73.8 ms and 4.57 J of package energy per query) and on 25 × 25 × 22 cells for 1e-3 (8.68e-4, 79.1 ms, 5.07 J). CG with `spilu` stalled at its 1000-iteration cap on every grid, so it failed every target. Of the 79.1 ms, 69.7 ms is the interpolation to G (`on_grid` finds the cell and weights of every point of G again in every query); the solve takes 8.5 ms.
+- **W1 step cost (step 4).** Per Adam step, as the Adam window over 200 steps: 0.107 s and 11.0 J on the CPU at width 64 (`20261212T153615Z-train-pinn-seed-0`), 0.063 s and 6.5 J on the CPU at width 32 (`20261212T153648Z`), 0.103 s and 13.7 J on the GPU at width 64 (`20261212T153709Z`), 0.080 s and 10.5 J on the GPU at width 32 (`20261212T153738Z`). The Adam window also holds three validation passes; without them (our arithmetic from the same records) a step takes 0.061 s and 6.2 J, 0.043 s and 4.3 J, 0.089 s and 11.2 J, and 0.074 s and 9.5 J. Both readings rank the CPU first at both widths, so W1 training runs on the CPU.
+- **Query timing (step 4).** The validation window of each step-cost run holds 12 queries on G. Per query: 0.256 s and 26.6 J (CPU, width 64), 0.114 s and 12.0 J (CPU, width 32), 0.081 s and 13.7 J (GPU, width 64), 0.034 s and 5.8 J (GPU, width 32). These windows also compute the error against the references, so they are upper estimates of a query, not trial results. For blocks of at least 5 s with some margin, K would be 40, 60, 80 and 200 for the PINN in that order, and 80 for both classical settings (multiples of the 20 held-out sets). K is set again for the recipe the search picks, and for the classical settings after the interpolation change below.
+
+Proposed W1 cap, waiting for the owner's approval (#3). Arithmetic from the records above. The W1 starting recipe uses the W0 best budget, 2000 Adam steps and up to 2000 L-BFGS iterations (2500 evaluations), with a validation pass every 100. On the CPU at width 64 that is about 7 minutes and 40 to 45 kJ per attempt, against 2.1 minutes and 13.6 kJ for the W0 split check.
+
+| Phase | Cap |
+|---|---|
+| One seed-0 attempt | `budget_s = 3600` (1 h), about 9 times the estimate, so the longer L-BFGS and more-points variants fit |
+| Seed-0 search (#24) | 12 attempts: the starting recipe, the 7 one-at-a-time changes, and up to 4 fallback attempts; at most 12 h and 4,540 kJ |
+| C3 predictor (#25) | pilot training at 10% of one attempt per pilot; at most 1 h and 400 kJ |
+| Seeds 1 and 2, gate (#26) | at most 2.5 h and 950 kJ |
+| Trials (#27) | at most 1 h and 500 kJ |
+| Warm start (#28), if time allows | at most 1 h and 500 kJ |
+| W1 in all | at most 17.5 h and 6,890 kJ (about 1.9 kWh), with the expected use far lower |
+
+The kJ caps use 105 W, the package plus GPU board power of the CPU step-cost run at width 64 (2197 J over 21.4 s, about 103 W) rounded up, and 135 W for the trials and the warm start, the same power of the GPU step-cost run at width 64 (2737 J over 20.7 s, about 132 W) rounded up.
+
+Points for the owner before the next steps:
+
+- **The classical query cost is inflated by the interpolation (blocking before the predictor and the trials).** The PINN builds its query input on G once at setup, while `classical.on_grid` finds the cell and the linear weights of each of the 571,256 points of G again in every query: 69.7 of 79.1 ms. G and the grid are fixed, so the weights can be built once at setup, charged to S_C, and applied as one sparse product per query, a valid reuse. In a setup probe (not a recorded run) on the 25 × 25 × 22 grid, such a product gave the same values as `on_grid` in 2.9 ms against 71 ms. Without that, e_C is several times too high, and the predictor reads e_C from the sweep. Proposed: that code change with tests, then the sweep again (about 25 minutes), before step 7.
+- **An early signal, not a result.** The sweep metered only the CPU package. Adding the idle GPU board (about 16 W in the CPU step-cost runs, our arithmetic) puts a classical query at about 5.8 J for 1e-2 and 6.3 J for 1e-3 on the same boundary as the PINN figures above. Three of the four PINN placements then cost about 2 to 5 times as much per query, and the GPU at width 32 (5.8 J) about the same. The classical cost will fall after the change above. If the trials confirm this, W1 may have no crossing whatever the training cost.
+- The 1e-3 classical setting passed the validation set with a worst error of 8.68e-4, close to the target. The held-out gate decides.
+- PR #70 (the `on_grid` interface fix and the LU cap) is not merged into `main` yet; the runs above used it from the run branch.
+
 Still open: the supervisor's approval, the W1 budget cap after the estimate, whether a wall meter is available, the approvers' names for the W0 approval (Sec. 7), and the Stage 2 items (W1b source subsets, W3, the W2 material source).
 
 Code and configs:

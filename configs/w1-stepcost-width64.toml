@@ -1,0 +1,99 @@
+# Cost per training step of the W1 PINN on the CPU at width 64, float64 (step 4 of the hand-off on issue #3; W1
+# protocol, approved 2026-12-12, docs/research-plan.md Sec. 8), run by scripts/train_pinn.py --seed 0. The step cost
+# is the record's phases.adam window over adam_steps; phases.validation holds 12 queries on G, which time a query.
+# The four w1-stepcost*.toml files differ only in [pinn] device and width. [pinn] and the points are the approved
+# starting recipe: one network per layer, width 64, depth 3, Robin and interface weights 1000, and the points and
+# side weight chosen on 2026-12-12 ("Run settings chosen by a project member"). Weights do not change a step's cost.
+# [train] references_path names the W1 references of run 20261212T145428Z-make-reference (issue #22).
+# [problem], [params] and [grid_out] are copied unchanged from configs/w1-problem.toml.
+
+[run]
+kind = "training"
+
+[measure]
+# The boundary of decision 4 in docs/implementation-plan.md Sec. 7: CPU package plus GPU board.
+# The pilot machine runs Windows 11, so the CPU zones come from the Windows Energy Meter counters (issue #1).
+counter_source = "windows-energy-meter"
+zones = ["package-0", "core"]
+gpu = true
+gpu_index = 0
+poll_s = 1.0
+
+[pinn]
+# W1 uses k_ref = 1 W/(m K) (docs/model-equations.md Sec. 4.2).
+k_ref_w_per_mk = 1.0
+width = 64
+depth = 3
+activation = "Tanh"
+# One network for each of the three published layers.
+interface = "per_layer"
+sides = "loss"
+dtype = "float64"
+device = "cpu"
+
+[train]
+# The 8 cores of the approved machine (docs/implementation-plan.md Sec. 7, decision 1).
+threads = 8
+target_relative_l2 = 1.0e-3
+references_path = "outputs/20261212T145428Z-make-reference/references.npz"
+# A short run: enough Adam steps to span many counter updates, and a few L-BFGS iterations.
+adam_steps = 200
+lr = 1.0e-3
+lr_decay_rate = 0.9
+lr_decay_steps = 1000
+clip_norm = 10.0
+# Per layer for interior (about 4000 in all), per interface, and per pair of side faces.
+points = { interior = 1334, top = 400, bottom = 400, interface = 400, side = 400 }
+lbfgs_points = { interior = 1334, top = 400, bottom = 400, interface = 400, side = 400 }
+lbfgs_max_iter = 20
+lbfgs_max_eval = 25
+lbfgs_history = 50
+# Both above the float64 epsilon (docs/training-pipeline.md, C2).
+tolerance_grad = 1.0e-9
+tolerance_change = 1.0e-12
+weights = { pde = 1.0, top = 1000.0, bottom = 1000.0, interface = 1000.0, side = 1000.0 }
+val_every = 100
+# A cap so a slow placement still ends; the step-cost window is the Adam phase.
+budget_s = 1800.0
+
+[problem]
+workload = "W1"
+size_m = [1.0e-3, 1.0e-3, 0.55e-3]
+# Bottom 0.10 mm (k = 20), heat layer 0.10 to 0.15 mm (k = 1), top 0.40 mm (k = 1).
+layer_z_m = [0.0, 0.10e-3, 0.15e-3, 0.55e-3]
+k_w_per_mk = [20.0, 1.0, 1.0]
+t_amb_k = 298.15
+# Our choice: puts theta near 1 for the 1D rise estimate in the proposal; not a run result.
+dt_ref_k = 10.0
+# Layout: DeepOHeat-v1 test power map 27 (the map the released hybrid_solver.ipynb solves). Rows x0, x1,
+# y0, y1, z0, z1 in m, then q in W/m³; 0.5, 1 and 2 mW over 400 tiles of 0.01 mm and 0.05 mm of height.
+# Overlapping components add, as in the published map. C0 to C9 order within a power level is ours.
+sources = [
+    [0.36e-3, 0.46e-3, 0.13e-3, 0.53e-3, 0.10e-3, 0.15e-3, 2.5e8],
+    [0.37e-3, 0.77e-3, 0.15e-3, 0.25e-3, 0.10e-3, 0.15e-3, 2.5e8],
+    [0.19e-3, 0.39e-3, 0.63e-3, 0.83e-3, 0.10e-3, 0.15e-3, 5.0e8],
+    [0.38e-3, 0.63e-3, 0.44e-3, 0.60e-3, 0.10e-3, 0.15e-3, 5.0e8],
+    [0.48e-3, 0.68e-3, 0.11e-3, 0.31e-3, 0.10e-3, 0.15e-3, 5.0e8],
+    [0.70e-3, 0.86e-3, 0.70e-3, 0.95e-3, 0.10e-3, 0.15e-3, 5.0e8],
+    [0.01e-3, 0.17e-3, 0.69e-3, 0.94e-3, 0.10e-3, 0.15e-3, 1.0e9],
+    [0.29e-3, 0.54e-3, 0.12e-3, 0.28e-3, 0.10e-3, 0.15e-3, 1.0e9],
+    [0.38e-3, 0.58e-3, 0.70e-3, 0.90e-3, 0.10e-3, 0.15e-3, 1.0e9],
+    [0.63e-3, 0.83e-3, 0.65e-3, 0.85e-3, 0.10e-3, 0.15e-3, 1.0e9],
+]
+
+[params]
+# DeepOHeat (DAC 2023) HTC range for both faces (model-equations Sec. 4.2).
+h_min = 333.33
+h_max = 1000.0
+# Our choice: the W0 set sizes with new seeds, so the W1 sets differ from the W0 sets (approved in #3).
+n_val = 8
+n_heldout = 20
+seed_val = 3
+seed_heldout = 4
+# Four more validation rows 5% of the range in from each corner (#3, approved 2026-12-12), so selection sees
+# the corner region while the held-out set keeps the exact corners unseen.
+val_near_corner_frac = 0.05
+
+[grid_out]
+# The DeepOHeat-v1 test grid: 0.01 mm on every axis, with grid points on z = 0.10 and 0.15 mm.
+n_xyz = [101, 101, 56]

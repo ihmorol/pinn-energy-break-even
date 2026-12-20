@@ -1,0 +1,61 @@
+# The W1 estimate runs that the owner approved on 2026-12-12 (issue #3, docs/research-plan.md Sec. 8, "W1 protocol,
+# approved 2026-12-12"), run on the pilot machine by
+# python scripts/run_queue.py --queue configs/queues/w1-estimate.toml --root .
+# Step 1 of the hand-off on #3, the W0 recipe check (#24): the W0 network split at the heat-layer faces, at width 64
+# and width 32, training seed 0 each. Its cost goes to the W1 tuning ledger, and it does not replace the W0 result.
+# The gate of the one with the lower validation error, the W1 references (#22), the W1 classical sweep (#23) and the
+# W1 step-cost and timing checks follow as their configs are added. The queue stops after them: the W1 cap waits for
+# the owner's approval.
+
+[[step]]
+script = "train_pinn"
+config = "configs/w0-train-split-bc1000-width64.toml"
+seed = 0
+
+[[step]]
+script = "train_pinn"
+config = "configs/w0-train-split-bc1000-width32.toml"
+seed = 0
+
+# The worst-case gate at both targets on the split training with the lower validation error: width 64, run
+# 20261212T142025Z-train-pinn-seed-0 (validation error 1.34e-3, against 2.07e-3 for width 32 in run
+# 20261212T142236Z-train-pinn-seed-0).
+[[step]]
+script = "gate"
+config = "configs/w0-gate-pinn-split-1e-2.toml"
+
+[[step]]
+script = "gate"
+config = "configs/w0-gate-pinn-split-1e-3.toml"
+
+# Step 2 of the hand-off: the W1 references with the refinement check (#22).
+[[step]]
+script = "make_reference"
+config = "configs/w1-reference.toml"
+
+# Step 3: the W1 classical sweep on the validation set (#23).
+[[step]]
+script = "sweep_classical"
+config = "configs/w1-sweep.toml"
+
+# Step 4: the W1 PINN step cost on the CPU and the GPU in float64, one network per layer at widths 64 and 32. Their
+# validation windows (12 queries on G each) time a query on each placement, which sets the trial block size K.
+[[step]]
+script = "train_pinn"
+config = "configs/w1-stepcost-width64.toml"
+seed = 0
+
+[[step]]
+script = "train_pinn"
+config = "configs/w1-stepcost-width32.toml"
+seed = 0
+
+[[step]]
+script = "train_pinn"
+config = "configs/w1-stepcost-gpu-width64.toml"
+seed = 0
+
+[[step]]
+script = "train_pinn"
+config = "configs/w1-stepcost-gpu-width32.toml"
+seed = 0
