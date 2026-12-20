@@ -1,0 +1,35 @@
+# Issue #1 on the pilot machine, run by
+# python scripts/run_queue.py --queue configs/queues/w0-pilot-counters.toml --root .
+# The counter check, then the W0 references that the step-cost runs need ([train] references_path), then the step
+# cost at float64 and float32 on the CPU and on the GPU, each with training seed 0. The CPU steps count only runs
+# on or after #58 (since), which keeps the idle GPU out of CUDA; their first runs, before #58, stay in the records.
+
+[[step]]
+script = "check_counters"
+config = "configs/pilot-counters.toml"
+
+[[step]]
+script = "make_reference"
+config = "configs/w0-reference.toml"
+
+[[step]]
+script = "train_pinn"
+config = "configs/w0-stepcost.toml"
+seed = 0
+since = "b91c22001d6143d2b1bdf2e5e580c103602de09a"
+
+[[step]]
+script = "train_pinn"
+config = "configs/w0-stepcost-fp32.toml"
+seed = 0
+since = "b91c22001d6143d2b1bdf2e5e580c103602de09a"
+
+[[step]]
+script = "train_pinn"
+config = "configs/w0-stepcost-gpu.toml"
+seed = 0
+
+[[step]]
+script = "train_pinn"
+config = "configs/w0-stepcost-gpu-fp32.toml"
+seed = 0

@@ -1,7 +1,6 @@
 # Break-even analysis for W1 (implementation plan Sec. 2.6 and 2.7), run by scripts/analyze.py.
-# Holds only decided values. Left out until they are frozen, so the script stops on a missing key:
-# drift_max, predictor_fraction, predictor_model and agreement_factor (protocol, #3), and counters,
-# the energy boundary (implementation plan Sec. 7, decision 4). records stays empty until W1 trials exist.
+# Holds only decided values: the W1 protocol approved on 2026-12-12 (#3, docs/research-plan.md Sec. 8).
+# predictor_fraction belongs to the predictor config. records stays empty until W1 trials exist.
 
 [run]
 kind = "analysis"
@@ -20,3 +19,54 @@ records = []
 n_resamples = 9999
 confidence = 0.95
 seed = 1
+# The boundary of decision 4 (implementation plan Sec. 7): CPU package plus GPU board; core sits inside package-0.
+counters = ["package-0", "gpu-0"]
+# About three times the slope's standard error from the 2% to 3% block spread of the W0 classical trials.
+drift_max = 0.01
+predictor_model = "power_law_floor"
+agreement_factor = 2.0
+
+# [problem], [params] and [grid_out] are copied unchanged from configs/w1-problem.toml (tests/test_configs.py).
+# They are the values approved in #3 on 2026-12-12; if one changes there, it changes here.
+
+[problem]
+workload = "W1"
+size_m = [1.0e-3, 1.0e-3, 0.55e-3]
+# Bottom 0.10 mm (k = 20), heat layer 0.10 to 0.15 mm (k = 1), top 0.40 mm (k = 1).
+layer_z_m = [0.0, 0.10e-3, 0.15e-3, 0.55e-3]
+k_w_per_mk = [20.0, 1.0, 1.0]
+t_amb_k = 298.15
+# Our choice: puts theta near 1 for the 1D rise estimate in the proposal; not a run result.
+dt_ref_k = 10.0
+# Layout: DeepOHeat-v1 test power map 27 (the map the released hybrid_solver.ipynb solves). Rows x0, x1,
+# y0, y1, z0, z1 in m, then q in W/m³; 0.5, 1 and 2 mW over 400 tiles of 0.01 mm and 0.05 mm of height.
+# Overlapping components add, as in the published map. C0 to C9 order within a power level is ours.
+sources = [
+    [0.36e-3, 0.46e-3, 0.13e-3, 0.53e-3, 0.10e-3, 0.15e-3, 2.5e8],
+    [0.37e-3, 0.77e-3, 0.15e-3, 0.25e-3, 0.10e-3, 0.15e-3, 2.5e8],
+    [0.19e-3, 0.39e-3, 0.63e-3, 0.83e-3, 0.10e-3, 0.15e-3, 5.0e8],
+    [0.38e-3, 0.63e-3, 0.44e-3, 0.60e-3, 0.10e-3, 0.15e-3, 5.0e8],
+    [0.48e-3, 0.68e-3, 0.11e-3, 0.31e-3, 0.10e-3, 0.15e-3, 5.0e8],
+    [0.70e-3, 0.86e-3, 0.70e-3, 0.95e-3, 0.10e-3, 0.15e-3, 5.0e8],
+    [0.01e-3, 0.17e-3, 0.69e-3, 0.94e-3, 0.10e-3, 0.15e-3, 1.0e9],
+    [0.29e-3, 0.54e-3, 0.12e-3, 0.28e-3, 0.10e-3, 0.15e-3, 1.0e9],
+    [0.38e-3, 0.58e-3, 0.70e-3, 0.90e-3, 0.10e-3, 0.15e-3, 1.0e9],
+    [0.63e-3, 0.83e-3, 0.65e-3, 0.85e-3, 0.10e-3, 0.15e-3, 1.0e9],
+]
+
+[params]
+# DeepOHeat (DAC 2023) HTC range for both faces (model-equations Sec. 4.2).
+h_min = 333.33
+h_max = 1000.0
+# Our choice: the W0 set sizes with new seeds, so the W1 sets differ from the W0 sets (approved in #3).
+n_val = 8
+n_heldout = 20
+seed_val = 3
+seed_heldout = 4
+# Four more validation rows 5% of the range in from each corner (#3, approved 2026-12-12), so selection sees
+# the corner region while the held-out set keeps the exact corners unseen.
+val_near_corner_frac = 0.05
+
+[grid_out]
+# The DeepOHeat-v1 test grid: 0.01 mm on every axis, with grid points on z = 0.10 and 0.15 mm.
+n_xyz = [101, 101, 56]

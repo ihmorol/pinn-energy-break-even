@@ -19,13 +19,15 @@ def main():
     parser.add_argument("--config", type=Path, required=True, help="TOML file with [gate] and the method setting")
     parser.add_argument("--root", type=Path, required=True, help="repository root; outputs and records go under it")
     args = parser.parse_args()
-    gate = tomllib.loads(args.config.read_text(encoding="utf-8"))["gate"]
+    first = tomllib.loads(args.config.read_text(encoding="utf-8"))
+    gate = first["gate"]
     measure.fix_threads(gate["threads"])
     import numpy as np
 
     from pinn_energy_break_even import classical, evaluate, problems
 
     if gate["method"] == "pinn":
+        measure.fix_device(first["pinn"]["device"])
         import torch
 
         measure.fix_threads(gate["threads"])
@@ -48,10 +50,11 @@ def main():
 
             def rise(h):
                 A = classical.system(parts, h)
-                x, _ = classical.solve(A, parts["b"], c["method"], setup, c["rtol"], c["maxiter"])
+                # LU uses neither rtol nor maxiter, so an LU setting may leave both out; the record then shows null.
+                x, _ = classical.solve(A, parts["b"], c["method"], setup, c.get("rtol"), c.get("maxiter"))
                 return classical.on_grid(x, grid, G)
 
-            record["solver"].update(method=c["method"], rtol=c["rtol"])
+            record["solver"].update(method=c["method"], rtol=c.get("rtol"))
         elif method == "pinn":
             data = (args.root / cfg["model"]["path"]).read_bytes()
             if hashlib.sha256(data).hexdigest() != cfg["model"]["sha256"]:
@@ -71,7 +74,8 @@ def main():
             raise ValueError(f"[gate] method = {method!r}, expected 'classical' or 'pinn'")
         errors = evaluate.errors(rise, heldout, ref_rise)
         target = g["target"]
-        passes = evaluate.passes(errors, target, g["rule"], g["quantile"])
+        method_q = g.get("quantile_method", "linear")
+        passes = evaluate.passes(errors, target, g["rule"], g["quantile"], method_q)
         label = "passed" if passes else "missed_some_parameters" if errors.mean() <= target else "missed_target"
         result = {
             "method": method,
@@ -79,6 +83,7 @@ def main():
             "target": target,
             "rule": g["rule"],
             "quantile": g["quantile"],
+            "quantile_method": method_q,
             "heldout_h": heldout.tolist(),
             "errors": errors.tolist(),
             "passes": passes,
@@ -95,7 +100,7 @@ def main():
         record["environment"]["thread_count"] = g["threads"]
         record["accuracy"].update(
             target_relative_l2=target,
-            acceptance_rule=g["rule"] if g["rule"] == "worst" else f"quantile {g['quantile']}",
+            acceptance_rule=evaluate.rule_label(g["rule"], g["quantile"], method_q),
             reference_path=g["references"],
             errors_path=relative,
             passes=passes,

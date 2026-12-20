@@ -116,6 +116,7 @@ class GateTest(unittest.TestCase):
                 # The script repeats the same solves; thread count and CG rounding change them far below 1e-6.
                 np.testing.assert_allclose(result["errors"], errors, rtol=1e-6)
                 self.assertEqual((result["passes"], result["label"]), (passes, label))
+                self.assertEqual(result["quantile_method"], "linear")
                 self.assertEqual((record["status"], record["run_kind"], record["method"]), ("completed", "gate", "classical"))
                 self.assertIs(record["accuracy"]["passes"], passes)
                 self.assertEqual(record["accuracy"]["acceptance_rule"], "worst" if rule == "worst" else "quantile 0.9")
@@ -124,6 +125,54 @@ class GateTest(unittest.TestCase):
                 self.assertEqual(result["setting"], cfg["classical"])
                 for key, value in problems.record_hashes(cfg).items():
                     self.assertEqual(record[key], value)
+
+    def test_lower_quantile_lets_one_held_out_set_miss(self):
+        cfg = read(GATE_CONFIG)
+        rise = classical_rise(cfg)
+        n, t = len(rise), cfg["gate"]["target"]
+        self.assertEqual(n, 20)
+        # Sorted: 18 at t/2, then 0.9 t and 5 t. The linear 0.95 quantile is 0.9 t + 0.05 (5 t - 0.9 t) = 1.105 t,
+        # above the target; the lower one is the second-largest error, 0.9 t.
+        errors = np.full(n, t / 2)
+        errors[3], errors[7] = 0.9 * t, 5 * t
+        for method, passes, rule in (("linear", False, "quantile 0.95"), ("lower", True, "quantile 0.95, lower")):
+            with self.subTest(method=method):
+                gate = {"rule": "quantile", "quantile": 0.95, "quantile_method": method}
+                record, result = self.gate(new_root(self), rise / (1 + errors[:, None]), gate=gate)
+                np.testing.assert_allclose(result["errors"], errors, rtol=1e-6)
+                self.assertEqual((result["quantile_method"], result["passes"]), (method, passes))
+                self.assertIs(record["accuracy"]["passes"], passes)
+                self.assertEqual(record["accuracy"]["acceptance_rule"], rule)
+
+    def test_an_lu_setting_needs_no_rtol_or_maxiter(self):
+        root = new_root(self)
+        cfg = read(GATE_CONFIG)
+        lu = {k: v for k, v in cfg["classical"].items() if k not in ("rtol", "maxiter")} | {"method": "lu"}
+        problem = problems.load_problem(cfg)
+        G = problems.output_grid(cfg, problem)
+        grid = classical.make_grid(problem, lu["n_cells"])
+        parts = classical.assemble_parts(problem, grid)
+        heldout = problems.parameter_sets(cfg)["heldout"]
+        rise = np.array([
+            classical.on_grid(classical.solve(classical.system(parts, h), parts["b"], "lu", None, None, None)[0], grid, G)
+            for h in heldout
+        ])
+        error = cfg["gate"]["target"] / 2
+        write_references(root / "references.npz", cfg, rise / (1 + error))
+        extra = config_text(GATE_CONFIG, gate={"references": "references.npz"})
+        # Replace the [classical] table, so rtol and maxiter are absent rather than set.
+        head, rest = extra.split("\n[classical]\n")
+        table = "\n".join(f"{key} = {json.dumps(value)}" for key, value in lu.items())
+        extra = head + "\n[classical]\n" + table + "\n" + rest[rest.index("\n["):]
+        config = write_config(root, root / "powercap", kind="gate", extra=extra)
+        done = run_script("gate.py", "--config", config, "--root", root)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        [record] = records(root)
+        result = json.loads((root / record["accuracy"]["errors_path"]).read_text(encoding="utf-8"))
+        np.testing.assert_allclose(result["errors"], error, rtol=1e-9)
+        self.assertEqual(result["setting"], lu)
+        self.assertEqual((record["solver"]["method"], record["solver"]["rtol"]), ("lu", None))
+        self.assertEqual(result["label"], "passed")
 
     def test_pinn_record_holds_the_judged_model(self):
         root = new_root(self)

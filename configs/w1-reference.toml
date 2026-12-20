@@ -1,0 +1,83 @@
+# Reference rises on G for the W1 validation and held-out sets (issue #22, gate V part 2), made by
+# scripts/make_reference.py with the refinement check: the run fails, and writes no references, unless the estimated
+# error on G is at least ten times below 1e-3. Grids and solver chosen on 2026-12-12 (docs/research-plan.md Sec. 8,
+# "Run settings chosen by a project member"). [problem], [params] and [grid_out] are copied unchanged from
+# configs/w1-problem.toml (tests/test_configs.py).
+
+[run]
+kind = "reference"
+
+[measure]
+# The pilot machine runs Windows 11, so the CPU zones come from the Windows Energy Meter counters (issue #1).
+counter_source = "windows-energy-meter"
+zones = ["package-0", "core"]
+# The classical solves run on the CPU only.
+gpu = false
+poll_s = 1.0
+
+[gate]
+# The primary targets (methodology Sec. 3); the reference error must be ten times below the tightest.
+targets = [1.0e-2, 1.0e-3]
+
+[reference]
+method = "refined"
+# Refinement ratio 2 on every axis. z cells of 0.0125 mm and finer put both layer interfaces (z = 0.10 and 0.15 mm)
+# on cell faces; from 100 x 100 cells on, every component edge (a multiple of 0.01 mm) is a cell face too. The
+# finest grid has 7.04 million cells, about 6 GB in a setup probe on the pilot machine.
+n_cells = [[50, 50, 44], [100, 100, 88], [200, 200, 176]]
+# The scheme's order caps the observed order; 1.25 is the GCI safety factor for three or more grids.
+order_max = 2.0
+safety_factor = 1.25
+
+[classical]
+# A direct solve does not fit these grids (#22, acceptance 3), so CG with a smoothed-aggregation AMG hierarchy built
+# once per grid; fixed reuse is valid because CG still meets rtol for each query's own matrix.
+method = "cg_amg"
+amg_kind = "smoothed_aggregation"
+amg_reuse = "fixed"
+amg_cycle = "V"
+rtol = 1.0e-10
+maxiter = 1000
+threads = 1
+
+[problem]
+workload = "W1"
+size_m = [1.0e-3, 1.0e-3, 0.55e-3]
+# Bottom 0.10 mm (k = 20), heat layer 0.10 to 0.15 mm (k = 1), top 0.40 mm (k = 1).
+layer_z_m = [0.0, 0.10e-3, 0.15e-3, 0.55e-3]
+k_w_per_mk = [20.0, 1.0, 1.0]
+t_amb_k = 298.15
+# Our choice: puts theta near 1 for the 1D rise estimate in the proposal; not a run result.
+dt_ref_k = 10.0
+# Layout: DeepOHeat-v1 test power map 27 (the map the released hybrid_solver.ipynb solves). Rows x0, x1,
+# y0, y1, z0, z1 in m, then q in W/m³; 0.5, 1 and 2 mW over 400 tiles of 0.01 mm and 0.05 mm of height.
+# Overlapping components add, as in the published map. C0 to C9 order within a power level is ours.
+sources = [
+    [0.36e-3, 0.46e-3, 0.13e-3, 0.53e-3, 0.10e-3, 0.15e-3, 2.5e8],
+    [0.37e-3, 0.77e-3, 0.15e-3, 0.25e-3, 0.10e-3, 0.15e-3, 2.5e8],
+    [0.19e-3, 0.39e-3, 0.63e-3, 0.83e-3, 0.10e-3, 0.15e-3, 5.0e8],
+    [0.38e-3, 0.63e-3, 0.44e-3, 0.60e-3, 0.10e-3, 0.15e-3, 5.0e8],
+    [0.48e-3, 0.68e-3, 0.11e-3, 0.31e-3, 0.10e-3, 0.15e-3, 5.0e8],
+    [0.70e-3, 0.86e-3, 0.70e-3, 0.95e-3, 0.10e-3, 0.15e-3, 5.0e8],
+    [0.01e-3, 0.17e-3, 0.69e-3, 0.94e-3, 0.10e-3, 0.15e-3, 1.0e9],
+    [0.29e-3, 0.54e-3, 0.12e-3, 0.28e-3, 0.10e-3, 0.15e-3, 1.0e9],
+    [0.38e-3, 0.58e-3, 0.70e-3, 0.90e-3, 0.10e-3, 0.15e-3, 1.0e9],
+    [0.63e-3, 0.83e-3, 0.65e-3, 0.85e-3, 0.10e-3, 0.15e-3, 1.0e9],
+]
+
+[params]
+# DeepOHeat (DAC 2023) HTC range for both faces (model-equations Sec. 4.2).
+h_min = 333.33
+h_max = 1000.0
+# Our choice: the W0 set sizes with new seeds, so the W1 sets differ from the W0 sets (approved in #3).
+n_val = 8
+n_heldout = 20
+seed_val = 3
+seed_heldout = 4
+# Four more validation rows 5% of the range in from each corner (#3, approved 2026-12-12), so selection sees
+# the corner region while the held-out set keeps the exact corners unseen.
+val_near_corner_frac = 0.05
+
+[grid_out]
+# The DeepOHeat-v1 test grid: 0.01 mm on every axis, with grid points on z = 0.10 and 0.15 mm.
+n_xyz = [101, 101, 56]

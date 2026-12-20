@@ -5,6 +5,13 @@ cost, phase times and CG iterations. A setting whose CG solve reaches maxiter is
 with the error in "failure". Per target, the cheapest passing setting is chosen once by energy and once by
 runtime: lowest per-query cost, then lowest setup cost, then the first in sweep order. Only the validation arrays of
 the references file are read.
+
+With [sweep] min_window_s, the query window repeats whole passes over the validation set until it lasts that long.
+The per-query cost and the phase times then cover every pass, while the errors and CG iterations come from the first.
+
+With [sweep] max_cells (a table of cell counts by method), a setting whose grid has more cells than its method's cap is
+not run: it goes into "skipped" in sweep.json with the reason, and never into "candidates", so it cannot be chosen.
+A method without a cap runs on every grid. Without max_cells, sweep.json has no "skipped" list.
 """
 
 import argparse
@@ -54,6 +61,15 @@ def main():
 
     with measure.recorded_run(args.config, "sweep-classical", args.root) as (cfg, _, run_dir, record):
         s, c, g = cfg["sweep"], cfg["classical"], cfg["gate"]
+        min_window_s = s.get("min_window_s", 0.0)
+        if not min_window_s >= 0:
+            raise ValueError(f"[sweep] min_window_s = {min_window_s}, expected 0 or more")
+        method_q = g.get("quantile_method", "linear")
+        max_cells = s.get("max_cells")
+        if max_cells is not None:
+            bad = {m: v for m, v in max_cells.items() if m not in s["methods"] or not (isinstance(v, int) and not isinstance(v, bool) and v > 0)}
+            if bad:
+                raise ValueError(f"[sweep] max_cells {bad}: each key must be one of methods, each value a positive int")
         problem = problems.load_problem(cfg)
         G = problems.output_grid(cfg, problem)
         with np.load(args.root / s["references"]) as f:
@@ -62,42 +78,62 @@ def main():
             raise ValueError(f"{s['references']} does not hold the G and validation set of this config")
         record.update(problems.record_hashes(cfg), workload_id=problem["workload"])
         record["environment"]["thread_count"] = threads
-        record["accuracy"].update(reference_path=s["references"], acceptance_rule=g["rule"])
+        record["accuracy"].update(
+            reference_path=s["references"], acceptance_rule=evaluate.rule_label(g["rule"], g.get("quantile"), method_q)
+        )
         counters = measure.counters(cfg)
-        candidates = []
+        candidates, skipped = [], []
         for n, method, reuse, rtol in settings(s):
+            cap = (max_cells or {}).get(method)
+            if cap is not None and int(np.prod(n)) > cap:
+                reason = f"{int(np.prod(n))} cells is above [sweep] max_cells.{method} = {cap}"
+                skipped.append({"n_cells": n, "method": method, "amg_reuse": reuse, "rtol": rtol, "reason": reason})
+                continue
             phases = dict.fromkeys(("assembly", "setup", "system", "solve", "interpolation"), 0.0)
             with measure.Meter(counters) as setup_window:
                 grid = classical.make_grid(problem, n)
                 parts = timed(phases, "assembly", classical.assemble_parts, problem, grid)
                 setup = timed(phases, "setup", classical.prepare, parts, method, {**c, "amg_reuse": reuse})
-            rises, iterations, failure = [], [], None
+            rises, iterations, failure, queries, rounds = [], [], None, 0, 0
             with measure.Meter(counters) as query_window:
-                for h in val_h:
-                    A = timed(phases, "system", classical.system, parts, h)
-                    try:
-                        x, iters = timed(
-                            phases, "solve", classical.solve, A, parts["b"], method, setup, rtol, c["maxiter"]
-                        )
-                    except RuntimeError as error:
-                        # CG at its iteration cap makes this setting fail; any other error fails the run.
-                        if "at its cap" not in str(error):
-                            raise
-                        failure = str(error)
-                        iterations.append(c["maxiter"])
+                start = time.perf_counter()
+                # One round is one pass over the validation set. Rounds repeat until the window lasts min_window_s,
+                # so a short window still spans enough counter updates; the first round gives the errors.
+                while True:
+                    for h in val_h:
+                        A = timed(phases, "system", classical.system, parts, h)
+                        queries += 1
+                        try:
+                            x, iters = timed(
+                                phases, "solve", classical.solve, A, parts["b"], method, setup, rtol, c["maxiter"]
+                            )
+                        except RuntimeError as error:
+                            # CG at its iteration cap makes this setting fail; any other error fails the run.
+                            if "at its cap" not in str(error):
+                                raise
+                            failure = str(error)
+                            if rounds == 0:
+                                iterations.append(c["maxiter"])
+                            break
+                        rise_k = timed(phases, "interpolation", classical.on_grid, x, grid, G)
+                        if rounds == 0:
+                            rises.append(rise_k)
+                            iterations.append(iters)
+                    rounds += 1
+                    if failure or time.perf_counter() - start >= min_window_s:
                         break
-                    rises.append(timed(phases, "interpolation", classical.on_grid, x, grid, G))
-                    iterations.append(iters)
             if failure:
                 errors, passes = None, {repr(t): False for t in g["targets"]}
             else:
                 # Errors are computed after the window, so the query cost holds only what a query needs.
                 rise = iter(rises)
                 errors = evaluate.errors(lambda _: next(rise), val_h, val_rise_k)
-                passes = {repr(t): evaluate.passes(errors, t, g["rule"], g.get("quantile")) for t in g["targets"]}
+                passes = {
+                    repr(t): evaluate.passes(errors, t, g["rule"], g.get("quantile"), method_q) for t in g["targets"]
+                }
                 errors = errors.tolist()
-            # Queries attempted; a failed setting stops at its first capped solve.
-            q = len(iterations)
+            # Queries attempted over every round; a failed setting stops at its first capped solve.
+            q = queries
             candidates.append({
                 "n_cells": n,
                 "method": method,
@@ -113,11 +149,15 @@ def main():
                 },
                 "phases_s": phases,
                 "iterations": iterations,
+                "rounds": rounds,
             })
         # One named counter ranks by energy, because counters can nest and are never summed here.
         costs = {"by_energy": lambda w: w["energy_j"][s["energy_counter"]], "by_runtime": lambda w: w["elapsed_s"]}
         chosen = {repr(t): {k: choose(candidates, repr(t), cost) for k, cost in costs.items()} for t in g["targets"]}
-        data = (json.dumps({"candidates": candidates, "chosen": chosen}, indent=2, allow_nan=False) + "\n").encode()
+        out = {"candidates": candidates, "chosen": chosen}
+        if max_cells is not None:
+            out["skipped"] = skipped
+        data = (json.dumps(out, indent=2, allow_nan=False) + "\n").encode()
         path = run_dir / "sweep.json"
         path.write_bytes(data)
         relative = path.relative_to(args.root).as_posix()
@@ -125,7 +165,7 @@ def main():
         record["accuracy"]["errors_path"] = relative
         record["notes"] = f"chosen candidate index per target (energy counter {s['energy_counter']}): " + "; ".join(
             f"{t}: by energy {pick['by_energy']}, by runtime {pick['by_runtime']}" for t, pick in chosen.items()
-        )
+        ) + (f"; {len(skipped)} settings skipped by [sweep] max_cells" if max_cells is not None else "")
 
 
 if __name__ == "__main__":

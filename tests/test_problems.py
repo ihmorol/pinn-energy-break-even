@@ -2,6 +2,7 @@
 
 import copy
 import functools
+import hashlib
 import tomllib
 import unittest
 from pathlib import Path
@@ -193,6 +194,34 @@ class ParameterSetsTest(unittest.TestCase):
         cfg["params"]["seed_heldout"] = cfg["params"]["seed_val"]
         with self.assertRaisesRegex(ValueError, "both val and heldout"):
             problems.parameter_sets(cfg)
+
+    def test_without_near_corner_points_the_w0_sets_keep_their_recorded_hash(self):
+        # parameter_set_sha256 of experiments/records/20261209T172055Z-sweep-classical.json, made before the option.
+        self.assertNotIn("val_near_corner_frac", W0_CFG["params"])
+        both = hashlib.sha256((self.sets["val_sha256"] + self.sets["heldout_sha256"]).encode()).hexdigest()
+        self.assertEqual(both, "b78084e058fe45ac6967ff7a6a0c0ee2595b83cc327773aad4fe5cd463055720")
+
+    def test_near_corner_points_follow_the_sobol_rows(self):
+        cfg = copy.deepcopy(W0_CFG)
+        cfg["params"]["val_near_corner_frac"] = 0.05
+        sets = problems.parameter_sets(cfg)
+        n = W0_CFG["params"]["n_val"]
+        self.assertEqual(sets["val"].shape, (n + 4, 2))
+        np.testing.assert_array_equal(sets["val"][:n], self.sets["val"])
+        np.testing.assert_array_equal(sets["heldout"], self.sets["heldout"])
+        # 5% of the range 333.33 to 1000 in from each end: 366.6635 and 966.6665 W/(m² K).
+        a, b = 333.33 + 0.05 * (1000.0 - 333.33), 1000.0 - 0.05 * (1000.0 - 333.33)
+        np.testing.assert_allclose([a, b], [366.6635, 966.6665], rtol=0, atol=1e-9)
+        np.testing.assert_allclose(sets["val"][n:], [[a, a], [a, b], [b, a], [b, b]], rtol=0, atol=1e-12)
+        self.assertNotEqual(sets["val_sha256"], self.sets["val_sha256"])
+        self.assertEqual(sets["heldout_sha256"], self.sets["heldout_sha256"])
+
+    def test_near_corner_fraction_must_lie_inside_the_box(self):
+        for frac in (0.0, 0.5, -0.1):
+            cfg = copy.deepcopy(W0_CFG)
+            cfg["params"]["val_near_corner_frac"] = frac
+            with self.subTest(frac=frac), self.assertRaisesRegex(ValueError, "val_near_corner_frac"):
+                problems.parameter_sets(cfg)
 
 
 class LoadProblemTest(unittest.TestCase):

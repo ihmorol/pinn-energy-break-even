@@ -127,7 +127,7 @@ These choices change S_P directly, so they need an owner decision before the mai
 2. **What "establishing accuracy" costs.** Treat both methods the same way. The classical grid-refinement study that picks the coarsest passing grid goes into S_C; the validation reference solves and monitoring go into S_P. Report the crossover with and without these terms so readers can see their effect.
 3. **Selection.** If several seeds are trained, the deployed model is the one with the lowest validation error. The deployment estimate charges all seeds trained under the policy, not only the winner (C16).
 4. **Retry.** A run that diverges, stops early without meeting the target, or fails the gate is kept and labeled. The deployment policy states the maximum attempts before the PINN is declared to fail that target. That failure is a valid outcome (research plan, Section 4).
-5. **Gate rule.** A target passes only if every held-out parameter setting meets it, or a stated quantile does. The plan does not yet say which; worst case is stricter and fits C8. Decide before the gate and apply the same rule to the classical solver.
+5. **Gate rule.** A target passes only if every held-out parameter setting meets it (worst case), for both methods. Decided for W0 on 2026-12-09 and for W1 on 2026-12-12 ([research plan, Sec. 8](research-plan.md#w1-protocol-approved-2026-12-12-3)); it fits C8. The second-largest error and the mean are reported beside it.
 
 ## 6. Run labels for training records
 
@@ -197,3 +197,5 @@ All reads were by an AI agent; a team member should check the claims used in the
 - Device and precision for PINN training and queries, after the C3 and C24 pilot checks.
 - Maximum retry attempts in the deployment policy.
 - Whether FiLM conditioning (C14) is allowed as a fallback if the plain parametric MLP fails the gate.
+
+For W1, the owner approved these answers on 2026-12-12 ([research plan, Sec. 8](research-plan.md#w1-protocol-approved-2026-12-12-3)): the worst-case gate, as in W0; validation reference solves counted in setup cost; a fixed-budget stop rule; seeds 0, 1 and 2 with no retries; training on the device with the lower energy per step, in float64; and, if the best plain seed-0 recipe misses the target on the validation set, the fallbacks in this order: exact Robin conditions through an output transform (C1), the loss in log form in the quasi-Newton phase, Levenberg–Marquardt, and FiLM (C14).

@@ -24,7 +24,7 @@ When `e_C > e_P`, the break-even point is:
 N* = (S_P − S_C) / (e_C − e_P)
 ```
 
-Each result is put into one of five classes: no crossing (the PINN never becomes cheaper); one method cheaper from the start; a crossing inside the measured range; a crossing that needs extrapolation beyond the measured range; or a crossing that cannot be told apart from no crossing within the uncertainty.
+Each result is put into one of six classes: no crossing (the PINN never becomes cheaper); one method cheaper from the start; a crossing inside the measured range; a crossing that needs extrapolation beyond the measured range; a crossing that cannot be told apart from no crossing within the uncertainty; or the PINN cheaper at first and the classical solver cheaper later (the reverse crossing, a class of its own since the W1 approval on 2026-12-12).
 
 **Charging failures and tuning.** With a declared retry policy, the expected PINN setup cost is:
 
@@ -62,7 +62,7 @@ The exact problems the model learns (inputs, scaling, interface conditions, resi
 
 - **Targets:** 1e-2 and 1e-3 primary; 1e-4 a stretch target inside the fixed budget.
 - **Reference:** an exact or manufactured solution where possible (W0 has an exact 1D solution; manufactured cases check the 3D code). Otherwise a fine-grid solution with a grid-refinement check, so that the reference error is at least ten times smaller than the tightest target. The classical solver under test is never its own reference.
-- **Acceptance rule (candidate):** a method passes a target when a declared summary of the per-parameter errors (for example the 95th percentile over the held-out set) is at or below the target. The rule is fixed before the gate is run.
+- **Acceptance rule:** the worst case. A method passes a target only when every held-out parameter set meets it, for W0 and for W1 ([research plan, Sec. 8](research-plan.md#w1-protocol-approved-2026-12-12-3)). The second-largest error and the mean are reported beside it. The rule is fixed before the gate is run.
 - **Gate:** full energy trials for a target start only when both methods pass it. A method that fails is recorded with its errors and its full cost. A failing PINN is a result, not missing work.
 
 ## 4. Classical baseline
@@ -87,12 +87,12 @@ The [training pipeline plan](training-pipeline.md) gives the training stages, fa
 
 ## 6. Measurement protocol
 
-- **Counters:** Intel RAPL for CPU package and DRAM; NVIDIA NVML for the GPU. Check access and resolution on the pilot machine first. If a counter is missing, any replacement estimate must be approved and labeled "modeled".
-- **Known counter limits:** on some NVIDIA GPUs the built-in power sensor samples only part of the runtime, so short runs can be badly measured ([Yang et al. 2024](../references/yang-2024-nvml-power-sensor.md)). Use long enough measurement blocks and the mitigations from that paper. RAPL was within 1.7% to 4.3% of plug power in [Khan et al. 2018](../references/khan-2018-rapl-in-action.md), after about 2 minutes of warm-up; its counter wraps about every 52 minutes, so long runs must handle the wrap. State its coverage (package, DRAM). On a shared machine RAPL also counts other jobs ([Henderson et al. 2020](../references/henderson-2020-energy-reporting.md)), so no other jobs run during a trial.
+- **Counters:** RAPL-style CPU energy counters, read through Linux powercap or, on Windows, the Energy Meter performance counters (picowatt-hours); NVIDIA NVML for the GPU. The pilot machine (Windows 11, AMD CPU) lists counters for the CPU package and its cores, and none for DRAM. Check access and resolution on the pilot machine first. If a counter is missing, any replacement estimate must be approved and labeled "modeled".
+- **Known counter limits:** on some NVIDIA GPUs the built-in power sensor samples only part of the runtime, so short runs can be badly measured ([Yang et al. 2024](../references/yang-2024-nvml-power-sensor.md)). Use long enough measurement blocks and the mitigations from that paper. RAPL was within 1.7% to 4.3% of plug power in [Khan et al. 2018](../references/khan-2018-rapl-in-action.md), after about 2 minutes of warm-up. That study measured Intel CPUs from 2013 to 2015. On AMD Zen CPUs, RAPL comes from a model and can be inconsistent ([Jay et al. 2023](../references/jay-2023-software-power-meters.md)); the pilot machine's CPU is AMD, so its CPU readings carry that limit, and a wall-meter check matters more there. In Khan et al. the 32-bit counter wrapped about every 52 minutes at 84 W, so long runs through powercap must handle the wrap; the Windows Energy Meter gives 64-bit totals. State its coverage (package, DRAM). On a shared machine RAPL also counts other jobs ([Henderson et al. 2020](../references/henderson-2020-energy-reporting.md)), so no other jobs run during a trial.
 - **Energy value:** the integral of power over the measured window, from counter differences. Not a single power reading.
-- **One boundary for both methods:** declare which components are covered. Report two values for every result: the energy of the active devices, and the energy of the whole declared boundary including the idle draw of devices the method does not use. Never present one device's reading as whole-machine electricity.
+- **One boundary for both methods:** declare which components are covered. Report two values for every result: the energy of the active devices, and the energy of the whole declared boundary including the idle draw of devices the method does not use. Never present one device's reading as whole-machine electricity. In a CPU placement the GPU must stay idle: torch's Adam step would otherwise start CUDA and move the idle GPU to a higher power state, so the scripts hide the GPU from CUDA for CPU runs (`measure.fix_device`, #58).
 - **Wall meter (if available):** use it to check the counter totals on the pilot.
-- **Block protocol:** a warm-up block that is not counted; K queries per block; R repeated blocks; K large enough that block energy is well above counter noise (sized on the pilot). Synchronize the GPU before stopping a timer. Fix the query order, batch size, thread count, and device placement. Fix GPU clocks where the hardware allows it.
+- **Block protocol:** a warm-up block that is not counted; K queries per block; R repeated blocks; K large enough that block energy is well above counter noise (sized on the pilot). For W1, each block lasts at least 5 s on both placements, because the whole-boundary energy includes the GPU board counter, which updates every 0.1 s ([research plan, Sec. 8](research-plan.md#w1-protocol-approved-2026-12-12-3)). Synchronize the GPU before stopping a timer. Fix the query order, batch size, thread count, and device placement. Fix GPU clocks where the hardware allows it.
 - **Idle power:** record it once per session. Do not add it silently to either method.
 - **Device placement:** measure both methods on CPU, and the PINN on GPU. Measure the classical solver on GPU only if a well-tuned GPU solver is available, so the GPU option is not a weak baseline.
 
@@ -109,9 +109,9 @@ The question is whether a cheap pilot can predict the measured N*. The recipe is
 
 1. **Classical side:** run the error-matching sweep on a few validation parameters. This gives `S_C` and `e_C` at each target directly. It is cheap.
 2. **PINN query cost:** time and meter a block of forward passes. This gives `e_P` directly.
-3. **PINN training cost (candidate method):** train a few seeds for a small fraction of the budget (for example 5 to 10 percent). Fit the error-against-cost curve and extrapolate the cost to reach each target. Combine it with the planned tuning budget and the pilot pass rate to get a predicted `S_P` with an interval. A candidate extra input is the conditioning of the discrete problem, since training steps to a tolerance grow with the condition number in a linear model ([De Ryck et al. 2024](../references/deryck-2024-operator-preconditioning.md)).
+3. **PINN training cost (candidate method):** train a few seeds for a small fraction of the budget (5 to 10 percent; 10 percent for W1, `predictor_fraction = 0.1`). Fit the error-against-cost curve and extrapolate the cost to reach each target. Combine it with the planned tuning budget and the pilot pass rate to get a predicted `S_P` with an interval. A candidate extra input is the conditioning of the discrete problem, since training steps to a tolerance grow with the condition number in a linear model ([De Ryck et al. 2024](../references/deryck-2024-operator-preconditioning.md)).
 4. **Predicted N*:** from the formula in Section 1, with an interval.
-5. **Check:** after the full trials, report the ratio of predicted to measured N* for each problem and target. The agreement criterion (for example, within a factor of 2) is fixed before the full trials.
+5. **Check:** after the full trials, report the ratio of predicted to measured N* for each problem and target. The agreement criterion is fixed before the full trials: for W1, within a factor of 2 (f = 2, approved 2026-12-12).
 
 A known risk: one earlier review reported that its own advance estimate understated the training cost ([Huang et al. 2026](../references/huang-2026-solver-review.md)). A poor prediction is still a useful result.
 

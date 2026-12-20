@@ -5,6 +5,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -31,7 +32,12 @@ def script_root(folder, config_name, changes=()):
     root = make_root(Path(folder))
     powercap = fake_powercap(root / "powercap", {"package-0": 1000, "core": 500})
     text = (ROOT / "configs" / config_name).read_text(encoding="utf-8")
-    for old, new in (('"/sys/class/powercap"', json.dumps(powercap.as_posix())), *changes):
+    # The repository config names the pilot machine's counters (powercap or Windows Energy Meter); use the fakes.
+    fake = f"powercap_root = {json.dumps(powercap.as_posix())}"
+    text, count = re.subn(r'^(powercap_root = .*|counter_source = "windows-energy-meter")$', fake, text, flags=re.M)
+    if count != 1:
+        raise AssertionError(f"{config_name} has {count} counter source lines")
+    for old, new in changes:
         if old not in text:
             raise AssertionError(f"{old!r} is not in {config_name}")
         text = text.replace(old, new)

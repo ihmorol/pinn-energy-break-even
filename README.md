@@ -1,5 +1,9 @@
 # Reaching the energy and computational break-even point between PINNs, and classical solvers.
 
+[![Heat flow inside the W1 chip: a 15 s preview of the 134 s video. Click to open the full video.](docs/figures/chip-heat-animation/chip-heat-preview.gif)](docs/figures/chip-heat-animation/chip-heat.mp4)
+
+**Video: [heat inside the study's chip](docs/figures/chip-heat-animation/chip-heat.mp4)** (134 s). It shows the W1 chip heating up, a cut through its hottest point, the full range of top and bottom cooling, the W0 pilot chip next to W1, and what the PINN is trained on. Every temperature comes from the project's finite-difference solver. The PINN chapter is a short demo run, not a study result. The [video guide](docs/figures/chip-heat-animation/video-guide.md) explains every scene. The interactive 3D view is at **[ihmorol.me/chip](https://ihmorol.me/chip)**: a play bar, chapter markers, and drag to turn the chip.
+
 Green Computing research project, aimed at a journal paper. The goal was widened on 2026-11-30. No solver, PINN, or energy run exists yet.
 
 We will measure when a physics-trained neural PDE solver (a PINN trained from the PDE alone) pays back its full training cost against a strong classical solver, in energy and in runtime. "Full training cost" includes tuning and failed runs. The problems come from one real use case, steady thermal simulation of stacked 3D chips, where layout searches need many temperature solves and physics-only models (DeepOHeat) have been proposed to replace them. We will do this across several workloads, accuracy targets, and parameter counts, and test whether a short pilot can predict the break-even point. We also test the PINN as a warm start for the classical solver. A break-even point may not exist, or may be too far away to be useful. Either is a valid result.
@@ -19,6 +23,7 @@ The break-even formula and decision rules for choosing a solver already exist in
 |---|---|
 | [docs/research-plan.md](docs/research-plan.md) | Goal, scope, stages, approvals, open decisions |
 | [docs/methodology.md](docs/methodology.md) | The detailed protocol |
+| [docs/figures/chip-heat-animation/](docs/figures/chip-heat-animation/README.md) | The chip heat video, its scene-by-scene guide, a voice-over script, and the interactive 3D page |
 | [docs/methodology-sheets/](docs/methodology-sheets/README.md) | One-page methodology overview and printable sheets on the equations, symbols, and common questions |
 | [docs/methodology-steps/](docs/methodology-steps/README.md) | Detailed start-to-publish flowchart (83 steps) with a short note per step; ★ marks where the novelty is made |
 | [docs/model-equations.md](docs/model-equations.md) | Equations, inputs, and loss for the chip workloads W0, W1, and W1b |

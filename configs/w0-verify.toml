@@ -29,9 +29,24 @@ n_cells_one_layer = [[4, 4, 4], [8, 8, 8], [16, 16, 16]]
 layered_z_m = [0.0, 0.10e-3, 0.15e-3, 0.55e-3]
 layered_k_w_per_mk = [20.0, 1.0, 3.0]
 n_cells_layered = [[4, 4, 11], [8, 8, 22], [16, 16, 44]]
-# W0 against w0_exact on G: 0.05 mm cells put the heat-layer edges on faces; the second sequence puts them inside cells.
+# W0 against w0_exact on G: 0.05 mm cells put the heat-layer edges on faces.
 n_cells_w0 = [[1, 1, 11], [1, 1, 22], [1, 1, 44], [1, 1, 88]]
-n_cells_w0_edges_inside = [[1, 1, 8], [1, 1, 16], [1, 1, 32], [1, 1, 64]]
+# W0 against w0_exact at cell centres with the heat-layer edges inside cells, one sequence per edge position.
+# The edges sit at 5n/11 and 6n/11 cells, so every n with the same remainder mod 11 puts them at the same fraction
+# of a cell; sequence i uses remainder i. Each starts at n >= 64, the next n is the first with that remainder at
+# twice the last or more; coarser starts were pre-asymptotic for some fractions (implementation plan Sec. 2.2).
+n_cells_w0_edges_inside = [
+    [[1, 1, 67], [1, 1, 144], [1, 1, 298], [1, 1, 606]],
+    [[1, 1, 68], [1, 1, 145], [1, 1, 299], [1, 1, 607]],
+    [[1, 1, 69], [1, 1, 146], [1, 1, 300], [1, 1, 608]],
+    [[1, 1, 70], [1, 1, 147], [1, 1, 301], [1, 1, 609]],
+    [[1, 1, 71], [1, 1, 148], [1, 1, 302], [1, 1, 610]],
+    [[1, 1, 72], [1, 1, 149], [1, 1, 303], [1, 1, 611]],
+    [[1, 1, 73], [1, 1, 150], [1, 1, 304], [1, 1, 612]],
+    [[1, 1, 74], [1, 1, 151], [1, 1, 305], [1, 1, 613]],
+    [[1, 1, 64], [1, 1, 130], [1, 1, 262], [1, 1, 526]],
+    [[1, 1, 65], [1, 1, 131], [1, 1, 263], [1, 1, 527]],
+]
 
 [problem]
 workload = "W0"
