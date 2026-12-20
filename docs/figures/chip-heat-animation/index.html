@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Heat inside a stacked chip</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; height: 100%; background: #05070d; overflow: hidden; font-family: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif; }
+  #gl, #overlay { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #overlay { pointer-events: none; }
+  #status { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+            font: 300 13px "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif; letter-spacing: .2em;
+            color: rgba(190, 210, 255, .45); }
+
+  /* Timeline bar (live view only; render mode keeps it hidden). */
+  #bar { position: fixed; left: 0; right: 0; bottom: 0; height: 62px; display: flex; align-items: center; gap: 14px;
+         padding: 0 18px; box-sizing: border-box; color: rgba(220, 232, 255, .9);
+         background: linear-gradient(to top, rgba(5, 7, 13, .94), rgba(5, 7, 13, .72));
+         border-top: 1px solid rgba(140, 175, 255, .16); backdrop-filter: blur(6px); user-select: none; }
+  #bar[hidden] { display: none; }
+  #bar button { background: none; border: 0; color: inherit; cursor: pointer; font: inherit; padding: 0; }
+  #play { width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(255, 178, 74, .55) !important;
+          position: relative; flex: none; }
+  #play::before, #play::after { content: ""; position: absolute; top: 9px; width: 3px; height: 12px; background: #ffb24a; border-radius: 1px; }
+  #play::before { left: 10px; } #play::after { left: 16px; }
+  #play.paused::before { left: 11px; width: 0; height: 0; background: none; border-radius: 0;
+                         border-left: 10px solid #ffb24a; border-top: 6px solid transparent; border-bottom: 6px solid transparent; }
+  #play.paused::after { display: none; }
+  #track { position: relative; flex: 1; height: 100%; }
+  #seek { position: absolute; left: 0; right: 0; bottom: 14px; width: 100%; margin: 0; -webkit-appearance: none; appearance: none;
+          background: transparent; height: 16px; cursor: pointer; }
+  #seek::-webkit-slider-runnable-track { height: 3px; border-radius: 2px; background: rgba(150, 180, 240, .28); }
+  #seek::-webkit-slider-thumb { -webkit-appearance: none; width: 13px; height: 13px; border-radius: 50%; margin-top: -5px;
+                                background: #ffb24a; box-shadow: 0 0 10px rgba(255, 178, 74, .8); }
+  #seek::-moz-range-track { height: 3px; border-radius: 2px; background: rgba(150, 180, 240, .28); }
+  #seek::-moz-range-thumb { width: 13px; height: 13px; border: 0; border-radius: 50%; background: #ffb24a; }
+  #marks { position: absolute; left: 6px; right: 6px; top: 6px; height: 22px; }
+  .mark { position: absolute; top: 0; display: flex; align-items: baseline; gap: 5px; white-space: nowrap;
+          font-size: 12px; letter-spacing: .04em; color: rgba(170, 192, 228, .7) !important; border-left: 1px solid rgba(150, 180, 240, .35) !important;
+          padding-left: 5px !important; height: 30px; }
+  .mark:hover, .mark.on { color: rgba(236, 242, 255, .98) !important; }
+  .mark.on { border-left-color: #ffb24a !important; }
+  .mark .num { font-family: "IBM Plex Mono", monospace; color: #ffb24a; }
+  #time { font-family: "IBM Plex Mono", monospace; font-size: 13px; color: rgba(200, 216, 245, .85); flex: none; }
+  #cam { font-size: 17px; opacity: .35; flex: none; } #cam.on { opacity: 1; color: #ffb24a; }
+  @media (max-width: 1100px) { .mark .name { display: none; } .mark { font-size: 12px; } }
+</style>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }
+</script>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="overlay"></canvas>
+<div id="status">loading</div>
+<div id="bar" hidden>
+  <button id="play" title="pause (space)" aria-label="play or pause"></button>
+  <div id="track"><div id="marks"></div><input id="seek" type="range" min="0" max="134" step="0.01" value="0" aria-label="time"></div>
+  <span id="time">0:00 / 2:14</span>
+  <button id="cam" title="back to the film camera (c)" aria-label="film camera">⟲</button>
+</div>
+<script type="module" src="./scene.js"></script>
+</body>
+</html>
