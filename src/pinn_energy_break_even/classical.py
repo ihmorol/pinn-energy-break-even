@@ -9,7 +9,11 @@ from pinn_energy_break_even import problems
 
 
 def make_grid(problem, n_cells):
-    """Cell faces and centres in m per axis for n_cells (3,); raises unless every layer interface is a cell face."""
+    """Cell faces and centres in m per axis for n_cells (3,); raises unless every layer interface is a cell face.
+
+    Also gives interfaces, the indices into the z faces of the inner layer interfaces, and k_z (nz,), the conductivity
+    of each z cell in W/(m K), which on_grid needs for the value on those faces.
+    """
     size, z = problem["size_m"], problem["layer_z_m"]
     counts = n_cells[2] * np.diff(z) / size[2]
     # Layer heights are decimal inputs, so a whole count comes out a few rounding steps off at most.
@@ -18,7 +22,13 @@ def make_grid(problem, n_cells):
     # Faces are built per layer, so each interface is exactly a face and takes the layer above in conductivity().
     z_faces = [np.linspace(lo, hi, int(c) + 1)[:-1] for lo, hi, c in zip(z[:-1], z[1:], np.rint(counts))]
     edges = (*(np.linspace(0, size[a], n_cells[a] + 1) for a in (0, 1)), np.concatenate([*z_faces, z[-1:]]))
-    return {"edges": edges, "centres": tuple((e[:-1] + e[1:]) / 2 for e in edges)}
+    centres = tuple((e[:-1] + e[1:]) / 2 for e in edges)
+    return {
+        "edges": edges,
+        "centres": centres,
+        "interfaces": np.cumsum(np.rint(counts).astype(int))[:-1],
+        "k_z": problems.conductivity(centres[2], problem),
+    }
 
 
 def assemble_parts(problem, grid):
@@ -110,16 +120,28 @@ def solve(A, b, method, setup, rtol, maxiter, x0=None):
 
 
 def on_grid(x, grid, G):
-    """Rise in K on G (M, 3) in m from cell values x (N,): linear, extrapolated to the faces, constant on a 1-cell axis."""
-    edges = grid["edges"]
+    """Rise in K on G (M, 3) in m from cell values x (N,): linear, extrapolated to the faces, constant on a 1-cell axis.
+
+    In z, each inner layer interface is a node too, with the face value of the scheme: the two half cells in series
+    carry the same flux, so T_face = (g_b T_b + g_a T_a) / (g_b + g_a) with g = k / (distance from centre to face).
+    Linear interpolation between the two centres would cut across the kink that a conductivity jump puts in the rise,
+    an error of first order on the interface; with the face node the rise on G stays second order (#22).
+    """
+    edges, centres = grid["edges"], grid["centres"]
     if np.any(G < [e[0] for e in edges]) or np.any(G > [e[-1] for e in edges]):
         raise ValueError("G has points outside the chip")
-    n = [len(c) for c in grid["centres"]]
-    axes = [a for a in range(3) if n[a] > 1]
-    values = x.reshape(n).squeeze(axis=tuple(a for a in range(3) if n[a] == 1))
-    interpolate = RegularGridInterpolator(
-        [grid["centres"][a] for a in axes], values, bounds_error=False, fill_value=None
-    )
+    values, nodes = x.reshape([len(c) for c in centres]), list(centres)
+    faces = grid["interfaces"]
+    if len(faces):
+        z_c, z_f, k = centres[2], edges[2][faces], grid["k_z"]
+        g_below, g_above = k[faces - 1] / (z_f - z_c[faces - 1]), k[faces] / (z_c[faces] - z_f)
+        face_values = (g_below * values[..., faces - 1] + g_above * values[..., faces]) / (g_below + g_above)
+        order = np.argsort(np.concatenate([z_c, z_f]), kind="stable")
+        nodes[2] = np.concatenate([z_c, z_f])[order]
+        values = np.concatenate([values, face_values], axis=2)[..., order]
+    axes = [a for a in range(3) if len(nodes[a]) > 1]
+    values = values.squeeze(axis=tuple(a for a in range(3) if len(nodes[a]) == 1))
+    interpolate = RegularGridInterpolator([nodes[a] for a in axes], values, bounds_error=False, fill_value=None)
     return interpolate(G[:, axes])
 
 
