@@ -1,32 +1,38 @@
-% Literature comparison. Cells come from docs/literature/evidence-table.csv (full-text reads, with page or
-% table locations in references/*.md); the DeepOHeat row from docs/model-equations.md Sec. 12.
-% "No" means the reported cost or comparison does not include it, also when the paper does not mention it.
-\begin{table}[!tb]
-\caption{What earlier studies count and report.}\label{tab:lit}
+% Literature comparison. Cells come from docs/literature/evidence-table.csv and references/*.md (full-text reads, with
+% page or table locations). The two DeepOHeat rows were checked on 2026-12-22 against arXiv 2302.12949v1 (Secs. V-A, V-B)
+% and arXiv 2504.03955v2 (Secs. VI-A to VI-C, Tables I to III).
+% "No" in a cost column: the reported cost or speedup does not include it, also when the paper does not mention it.
+\begin{sidewaystable}
+\caption{What published comparisons of neural and classical PDE solvers report.}\label{tab:lit}
 \centering
-\footnotesize
+\scriptsize
 \setlength{\tabcolsep}{3pt}
-\renewcommand{\arraystretch}{1.15}
-\begin{tabularx}{\textwidth}{@{}lLlllll@{}}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textheight}{@{}P{2.3cm}LP{2.0cm}P{2.1cm}P{1.65cm}P{1.05cm}P{1.05cm}P{1.05cm}P{1.05cm}P{1.05cm}P{1.5cm}@{}}
 \toprule
- & & & & Tuning, & & \\
- & & Equal & Training & failures & Energy & Break-even \\
-Study & Classical solver & accuracy & counted & counted & reported & queries \\
+ & & & & & & & \multicolumn{2}{c}{Counted in the cost} & & \\
+\cmidrule(lr){8-9}
+Study & Problem & Neural model & Classical solver & Training time & Same hardware & Equal accuracy & Training & Tuning, failures & Energy reported & Break-even \\
 \midrule
-\multicolumn{7}{@{}l}{\textit{Trained on physics}} \\
-Markidis~\cite{markidis2021} & CG & No & Partly & No & No & No \\
-Chuang, Barba~\cite{chuang2022} & Finite differences & Partly & Yes & No & No & No \\
-Grossmann et al.~\cite{grossmann2024} & Finite elements & Partly & Yes & No & No & No \\
-Sun et al.~\cite{sun2020} & Finite volumes & No & No & No & No & No \\
-Wang et al.~\cite{wang2021deeponet} & Spectral & No & No & No & No & No \\
-Liu et al.~\cite{liu2023deepoheat} & Commercial & No & No & No & No & No \\
+\multicolumn{11}{@{}l}{\textit{Direct comparisons, trained on physics}} \\
+Markidis 2021~\cite{markidis2021} & 2D Poisson & PINN & CG (PETSc) & 6{,}380\,s & Yes & No & Partly & No & No & No \\
+Chuang, Barba 2022~\cite{chuang2022} & 2D Navier--Stokes & PINN & Finite differences & About 32\,h & No & Partly & Yes & No & No & No \\
+Grossmann et al.\ 2024~\cite{grossmann2024} & Poisson, Allen--Cahn, Schr\"odinger & PINN & Finite elements & Varies by case & No & Partly & Yes & No & No & No \\
+Hao et al.\ 2024~\cite{hao2024} & 22 PDE tasks & PINN variants & None timed & Varies by task & -- & -- & Yes & No & No & No \\
 \addlinespace
-\multicolumn{7}{@{}l}{\textit{Trained on data, or on data and physics}} \\
-Winkler, Stoll~\cite{winkler2026} & Finite elements & No & Yes & No & No & 70, 646 \\
-Eshaghi et al.~\cite{eshaghi2026} & CG & Yes & Yes & No & No & 14 to 434$^{*}$ \\
+\multicolumn{11}{@{}l}{\textit{Parametric models, trained on physics}} \\
+Sun et al.\ 2020~\cite{sun2020} & Pipe and vessel flows & Parametric PINN & Finite volumes & About 3.5\,h & Partly & No & No & No & No & No \\
+Wang et al.\ 2021~\cite{wang2021deeponet} & Burgers, diffusion--reaction, Eikonal & DeepONet & Spectral (Burgers) & 0.15 to 9.25\,h & Not stated & No & No & No & No & No \\
+Liu et al.\ 2023~\cite{liu2023deepoheat} & 3D-chip heat & DeepONet & Celsius 3D & 2\,h and 10\,h (two cases) & Partly & No & No & No & No & No \\
+Yu et al.\ 2026~\cite{yu2026deepoheatv1} & 3D-chip heat & DeepONet, then GMRES & GMRES with multigrid & 30\,s to 0.52\,h & Not stated & No & No & No & No & No \\
+\addlinespace
+\multicolumn{11}{@{}l}{\textit{Break-even and warm start}} \\
+McGreivy, Hakim 2024~\cite{mcgreivy2024} & Review of 82 articles & Several & Several & -- & -- & Advised & Advised & -- & No & Formula \\
+Winkler, Stoll 2027~\cite{winkler2026} & 3D film flow, 2D wake flow & DeepONet; data & Finite elements & 0.43 to 1.69\,h & No & No & Yes & No & No & 70 and 646 queries \\
+Eshaghi et al.\ 2026~\cite{eshaghi2026} & Poisson, Darcy, three others & Warm start; data and physics & CG without multigrid & 0.14 to 7.35\,h (Poisson) & Not stated & Yes & Yes & No & No & 14 to 434 solves$^{*}$ \\
 \midrule
-\textbf{This work (plan)} & LU, CG & Yes & Yes & Yes & Yes & To measure \\
+\textbf{This work (planned)} & 3D-chip heat & Parametric PINN, warm start & LU, CG with multigrid or ILU & 0.47\,h (W0, 15 runs) & Yes & Yes & Yes & Yes & Yes & In joules and in seconds \\
 \bottomrule
-\multicolumn{7}{@{}l}{$^{*}$ Poisson and Darcy, same resolution.}
+\multicolumn{11}{@{}l}{$^{*}$ Poisson and Darcy at the same resolution, in runtime. --: does not apply.}
 \end{tabularx}
-\end{table}
+\end{sidewaystable}

@@ -50,8 +50,7 @@ Two of the removed papers changed gap wording. Tandale and Stoffel 2024 was the 
 
 The files before this change are at commit `7e5f28c`.
 
-- `tables/design-choices.tex`: the reasons are in the text of Sec. 3 and the risks are in Table 10. Its source on small networks (Urbán et al.) is now cited in Sec. 3.2.
-- `tables/energy-setup.tex`: the setup is in the text of Secs. 3.3 and 4.1. The new Table 4 (`tables/costs.tex`) shows where each cost is counted.
-- Table 1: the review by McGreivy and Hakim and the PINNacle benchmark, because neither compares a PINN with a classical solver. Both are still discussed in Sec. 2. Also the columns for task, model and same hardware.
+- `tables/design-choices.tex`: the reasons are in the text of Sec. 3 and the risks are in Table 10. Its source on small networks (Urbán et al.) is now cited in Sec. 3.1.
+- `tables/energy-setup.tex`: the setup is in the text of Secs. 3.1, 3.2 and 4.1. The new Table 4 (`tables/costs.tex`) shows where each cost is counted.
 - Table 3: the column with file names. Table 5: the gap and "rejected if" columns; rows 1 to 8 are H1 to H8. Table 10: idle draw, drift, open cost items, rule choice and literature search, which are in the text.
 - Tables 8 and 9 are now both written by `figures/src/make_results.py`.
