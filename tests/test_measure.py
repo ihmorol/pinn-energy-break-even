@@ -423,6 +423,12 @@ class RunTest(Case):
         self.assertEqual(sorted(r["status"] for r in records(self.root)), ["completed", "failed"])
 
 
+class GitTest(unittest.TestCase):
+    def test_failed_git_call_shows_what_git_said(self):
+        with self.assertRaisesRegex(RuntimeError, "no-such-ref"):
+            measure._git("log", "no-such-ref")
+
+
 class ThreadsTest(unittest.TestCase):
     def test_fix_threads_sets_variables_torch_and_record(self):
         root = make_root(Path(self.enterContext(tempfile.TemporaryDirectory())))

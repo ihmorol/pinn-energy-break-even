@@ -2,7 +2,8 @@
 
 Tuning and training records are charged to S_P whatever their status. A training record passes when a completed PINN
 gate record at its target holds its model_sha256 and passes. Trial records give e_P, e_C and S_C only when completed.
-Gate records are not charged. Failed and stopped records are listed in analysis.json.
+Gate records are not charged. A target that a method missed at the gate has no trials for it, so its cell names the
+method in gate_missed and quotes no N*. Failed and stopped records are listed in analysis.json.
 """
 
 import argparse
@@ -97,10 +98,17 @@ def analyze(recs, a):
         if r["run_kind"] == "gate" and r["method"] == "pinn" and r["status"] == "completed"
         and r["accuracy"]["passes"] is True and r["model_sha256"] is not None
     }
+    gates = [r for r in recs if r["run_kind"] == "gate" and r["status"] == "completed"]
+    judged = {(target(r), r["method"]) for r in gates}
+    missed = judged - {(target(r), r["method"]) for r in gates if r["accuracy"]["passes"] is True}
     cells = []
-    for t in sorted({target(r) for r in trials}):
+    for t in sorted({target(r) for r in trials} | {t for t, _ in missed}):
         attempts = [r for r in recs if r["run_kind"] == "training" and target(r) == t]
         by = {m: [r for r in trials if target(r) == t and r["method"] == m] for m in ("pinn", "classical")}
+        gate_missed = [m for m in by if (t, m) in missed and not by[m]]
+        if gate_missed:
+            cells.append({"target": t, "gate_missed": gate_missed})
+            continue
         if not (attempts and by["pinn"] and by["classical"]):
             raise ValueError(f"target {t}: needs training attempts and completed pinn and classical trials")
         # An attempt without a passing gate record, a diverged one included, counts as not passed.
