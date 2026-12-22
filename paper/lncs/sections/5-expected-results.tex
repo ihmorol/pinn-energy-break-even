@@ -1,6 +1,6 @@
 \section{Results}\label{sec:results}
 
-The results come from the W0 pilot and from the runs that prepare W1. The W1 query trials have not run, so we give no measured break-even point. We mark every estimate.
+This section reports the W0 pilot. The W1 results will be added after its main trials have run, so we give no measured break-even point here.
 
 \subsection{W0 Pilot}\label{sec:r-w0}
 
@@ -50,39 +50,3 @@ W0 has no break-even point, because the pilot PINN missed its gate. The records 
 Figure~\ref{fig:w0-bound} shows this bound with the measured W0 costs. The model sent to the gate used 5.5\,kJ in training. All 15 attempts used 84.8\,kJ, which is 15 times as much. A classical query at $10^{-2}$ used 16.6\,mJ over the CPU package and the GPU board. With the attempt sent to the gate alone, the bound is 0.33 million queries. With the full search it is 5.1 million. In runtime the two bounds are 0.28 and 4.4 million. Leaving out the search would therefore change the answer by a factor of about 15, which is the effect that the second hypothesis tests on W1. These values are not break-even points, and they lie beyond the 40{,}000 queries we measured.
 
 The true count would be higher than the bound, and it may not exist. In a validation run that also includes the error computation, the PINN took 0.57\,ms per query, against 0.38\,ms for the classical solver. The one-dimensional solve is so cheap that the network has almost nothing to save. This does not carry over to W1, where a classical query costs far more.
-
-\subsection{W1 Preparation Runs}\label{sec:r-w1}
-
-\input{tables/w1-terms}
-
-The W1 reference fields passed their check. Their estimated error is $2.4\times10^{-5}$, about 42 times below the $10^{-3}$ target, and the observed order was 2.09 for all 32 pairs.
-
-The first sweep ran 40 classical settings. CG with a reused AMG hierarchy was the cheapest passing setting at both targets, in energy and in runtime. It used $25\times25\times11$ cells for $10^{-2}$, with a worst validation error of $2.07\times10^{-3}$, and $25\times25\times22$ cells for $10^{-3}$, with $8.68\times10^{-4}$. The second value is close to its target, so the held-out gate may still reject this setting. CG with ILU reached its limit of 1000 iterations on every grid. We skipped LU on the two largest grids because of its cost.
-
-These classical costs will change. At $10^{-3}$, 69.7 of the 79.1\,ms go into interpolating the solution to the 571{,}256 points of $G$. The solve itself takes only 8.5\,ms. The code finds the interpolation weights again in every query. In an unrecorded test, weights built once gave the same values in 2.9\,ms instead of 71\,ms. With this change a query would take about 12\,ms. We will make this change and repeat the sweep before any trial. Without it, the comparison would favour the PINN.
-
-\begin{figure}[!tb]
-\centering
-\includegraphics[width=\textwidth]{figures/w1-query.pdf}
-\caption{Early estimates of the cost of one W1 query.}\label{fig:w1-query}
-\end{figure}
-
-Table~\ref{tab:w1-terms} and Fig.~\ref{fig:w1-query} compare one query. The PINNs had only 200 Adam steps, so this compares cost and not accuracy. Their values also include the error computation, so they are upper estimates. The fastest and cheapest PINN was the network of width 32 on the GPU. It took 34\,ms, less than half the time of the classical query. But it used 5.8\,J, about the same as the classical solver, which needs 5.8 and 6.3\,J at the two targets once we add an idle GPU board. The other three PINN cases used about 2 to 5 times the energy of a classical query. Training shows a different order: one Adam step used less energy on the CPU than on the GPU at both widths, so W1 trains on the CPU.
-
-If these values hold in the trials, only the small network on the GPU could break even in energy, and the faster interpolation would remove even that. The setup cost is also large. We estimate 40 to 45\,kJ for one full training attempt, and the 12 validation references add 20.9\,kJ. At 5.8\,J per classical query, 40\,kJ needs at least about 7{,}000 queries by Eq.~(\ref{eq:bound}). So no break-even is a likely outcome for W1, but it is not a result yet.
-
-\subsection{Discussion}\label{sec:r-discussion}
-
-The early results give three points for the main question. First, accuracy comes before energy. The pilot PINN used 84.8\,kJ and gave no model that could enter the comparison, while the classical solver passed both targets. Longer training did not help. The boundary weights and the split at the faces of the heat layer did. Second, the setup cost is mostly the search. A break-even count based only on the attempt sent to the gate would hide more than 90\% of the W0 training energy. Third, a faster query is not always a cheaper one. The W1 timing runs show a network that is about twice as fast as the provisional classical query at about the same energy.
-
-These points explain why the trials must count every attempt and report joules and seconds separately. They do not show that a PINN cannot pay back its training. The W0 solve is unusually cheap, the W1 networks are not yet trained, and the W1 solver cost will change. A measured break-even point on W1 would tell a designer after how many cooling settings the training pays back. If there is none, the designer should not train a PINN for this use case.
-
-\begin{figure}[!tb]
-\centering
-\includegraphics[width=\textwidth]{figures/study-energy.pdf}
-\caption{Energy used by all recorded runs up to 12 December 2026.}\label{fig:ledger}
-\end{figure}
-
-The study itself also uses energy (Fig.~\ref{fig:ledger}). The recorded runs used 273.5\,kJ, or about 0.08\,kWh. The W1 references and the classical sweep took 53\% of it, so an error-matched comparison has a cost of its own, which we report apart from the methods. The true total is higher, because the GPU board was not metered in the sweeps, the reference solves and the gates.
-
-The records also show a problem to solve before the trials. During the full CPU training attempts the package drew 36 to 39\,W on 9~December and 88\,W on 12~December, for similar work and the same thread count. We have not found the cause. For this reason we do not combine the energy of the split network with the classical query cost of the pilot, and both methods must be metered in the same power state.

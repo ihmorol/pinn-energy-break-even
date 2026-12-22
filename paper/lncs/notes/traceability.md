@@ -16,7 +16,7 @@ All result figures and tables are made from committed records. None holds a W1 b
 
 | Item in the paper | Made by | Data |
 |---|---|---|
-| Table 1 (literature) | By hand | `docs/literature/evidence-table.csv` and `references/`. DeepOHeat rows checked on 2026-12-22 in arXiv 2302.12949v1 (Secs. V-A, V-B: about 2 min per Celsius 3D run, 1200x on the same CPU, about 2 h of training) and arXiv 2504.03955v2 (Tables I to III). "About 60 simulations" in Sec. 1 is our own division, 2 h by 2 min. 0.47 h for W0 is the 1692 s of the 15 training windows |
+| Table 1 (literature) | By hand | `docs/literature/evidence-table.csv` and `references/`. DeepOHeat rows checked on 2026-12-22 in arXiv 2302.12949v1 (Secs. V-A, V-B: about 2 min per Celsius 3D run, 1200x on the same CPU, about 2 h of training) and arXiv 2504.03955v2 (Tables I to III; Sec. VI-C2 and Table III: 1,000 layout steps, 4.94 h with the classical solver). "About 60 simulations" in Sec. 1 is our own division, 2 h by 2 min. 0.47 h for W0 is the 1692 s of the 15 training windows |
 | Fig. 1 (protocol) | `figures/src/method-overview.html` | The team's own diagram as committed on 2026-12-03. It shows the plan; the text of Sec. 3 names the two points that changed (Windows Energy Meter, 12 validation pairs for W1) |
 | Figs. 2 to 4 (W1 chip, heat flow, cooling) | `figures/src/make_chip.py` | Classical solves on 100 x 100 x 55 cells through `docs/figures/chip-heat-animation/compute_fields.py`; corner peaks checked against its `checks.json`, heat out checked against 13 mW. Illustration only, no run record |
 | Fig. 5 (states of an attempt) | `figures/attempt-states.tex` | Drawn by hand from `pinn.train`, `train_pinn.py`, `gate.py` and `run_trials.py` |

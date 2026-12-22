@@ -11,6 +11,8 @@ Short printable sheets that explain the current method from the project's own co
 | [5-sources.pdf](5-sources.pdf) ([markdown](5-sources.md)) | 9 | Where each idea comes from: 37 sources with their type (journal, conference, preprint, thesis) and a cite verdict, one card per source (what we took, where used, how to defend it), standard methods with references, software, what to cite instead of each preprint idea, and our own choices |
 | [6-defense-answers.md](6-defense-answers.md) | file | Short referenced answers: why this research, is it useful and publishable, is the process right, what is missing, and why each equation, architecture, value and choice |
 | [7-defense-questions.pdf](7-defense-questions.pdf) | 7 | 75 deeper questions that test each part of the method (question and gap, physics, classical baseline, PINN, gate and energy, cost model and statistics, limits), each with a short answer and an evidence line, and a table of numbers to know |
+| [9-feedback-and-diagrams.pdf](9-feedback-and-diagrams.pdf) | 5 | What changed in the paper after the marks on the printed draft, how the text follows Fig. 1, and what each figure means and how it was made. Printed from the HTML file with Chrome |
+| [10-algorithms-explained.pdf](10-algorithms-explained.pdf) | 5 | Both algorithms of the paper in plain words, line by line, with an example made by [10-algorithms-example.py](10-algorithms-example.py) |
 
 [print-pack.pdf](print-pack.pdf) joins sheets 1, 2, 3, 4 and 7 (13 A4 landscape pages) for printing in one go.
 
