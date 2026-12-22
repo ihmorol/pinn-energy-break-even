@@ -1,22 +1,21 @@
-\begin{table}[!tbp]
-\caption{Planned runs, in order. None has been run.}\label{tab:matrix}
+\begin{table}[!tb]
+\caption{State of the runs on 22 December 2026.}\label{tab:matrix}
 \centering
-\scriptsize
-\setlength{\tabcolsep}{2.5pt}
-\renewcommand{\arraystretch}{1.08}
-\begin{tabularx}{\textwidth}{@{}P{1.0cm}P{2.3cm}LP{1.6cm}P{1.8cm}@{}}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}P{3.7cm}P{4.6cm}L@{}}
 \toprule
-Stage & Run & Methods & Device & Seeds, repeats \\
+Run & W0 & W1 \\
 \midrule
-1, W0 & Counter and solver checks & Counter resolution, wrap and idle power; observed order; references & CPU, GPU & 6 idle windows \\
-1, W0 & Error-matching sweep & LU; CG+AMG; CG+ILU; 3 grids; 2 tolerances & CPU & 8 validation pairs \\
-1, W0 & End-to-end pilot & PINN step cost (float64, float32); training; gate; trials & CPU, GPU & $\ge 3$ seeds \\
-1, W1 & References and sweep & As for W0 & CPU & 8 + 20 pairs \\
-1, W1 & Tuning and predictor & Tuning search fixed in advance; short pilot runs & CPU, GPU & Count fixed in advance \\
-1, W1 & Training and gate & PINN per target; both methods gated & CPU, GPU & $\ge 3$ seeds per target \\
-1, W1 & Metered trials & PINN and classical solver per target & PINN: CPU, GPU; solver: CPU & $1+R$ blocks of $K$ \\
-1, W1 & Warm start & CG+AMG from the PINN guess and from zero & CPU & $1+R$ blocks of $K$ \\
-2 & Map and second machine & W1b ($m=2,5,10$); W2 (transient); W3 (optional); second machine if approved & As Stage~1 & $\ge 3$ seeds \\
+Solver check and references & Done & Done \\
+Classical sweep & Done & Done once, to be repeated \\
+Short timing runs & Done & Done \\
+PINN tuning search & Done, 13 recipes & Not run \\
+Training with three seeds & Done & Not run \\
+Accuracy gate & Classical passed, PINN missed & Not run \\
+Query trials & Classical only & Not run \\
+Predictor and warm start & -- & Not run \\
 \bottomrule
 \end{tabularx}
 \end{table}

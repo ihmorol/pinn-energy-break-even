@@ -24,6 +24,7 @@ The break-even formula and decision rules for choosing a solver already exist in
 | [docs/research-plan.md](docs/research-plan.md) | Goal, scope, stages, approvals, open decisions |
 | [docs/methodology.md](docs/methodology.md) | The detailed protocol |
 | [docs/figures/chip-heat-animation/](docs/figures/chip-heat-animation/README.md) | The chip heat video, its scene-by-scene guide, a voice-over script, and the interactive 3D page |
+| [docs/figures/visual-guide/](docs/figures/visual-guide/README.md) | Ten diagrams of the study: the break-even idea, the training states, the accuracy gate and the current results |
 | [docs/methodology-sheets/](docs/methodology-sheets/README.md) | One-page methodology overview and printable sheets on the equations, symbols, and common questions |
 | [docs/methodology-steps/](docs/methodology-steps/README.md) | Detailed start-to-publish flowchart (83 steps) with a short note per step; ★ marks where the novelty is made |
 | [docs/model-equations.md](docs/model-equations.md) | Equations, inputs, and loss for the chip workloads W0, W1, and W1b |

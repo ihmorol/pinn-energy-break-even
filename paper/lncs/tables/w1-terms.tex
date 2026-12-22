@@ -1,0 +1,23 @@
+% Made by figures/src/make_results.py from the W1 step-cost records and docs/research-plan.md Sec. 8; do not edit.
+\begin{table}[!tb]
+\caption{Early W1 cost estimates.}\label{tab:w1-terms}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}Lrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{One query} & \multicolumn{2}{c}{One Adam step} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Method & Time (ms) & Energy (J) & Time (ms) & Energy (J) \\
+\midrule
+Classical, target $10^{-2}$ & 74 & 4.6$^{*}$ & -- & -- \\
+Classical, target $10^{-3}$ & 79 & 5.1$^{*}$ & -- & -- \\
+PINN, CPU, width 64 & 256 & 26.6 & 107 & 11.0 \\
+PINN, CPU, width 32 & 114 & 12.0 & 63 & 6.5 \\
+PINN, GPU, width 64 & 81 & 13.7 & 103 & 13.7 \\
+PINN, GPU, width 32 & 34 & 5.8 & 80 & 10.5 \\
+\bottomrule
+\multicolumn{5}{@{}l}{$^{*}$ CPU package only.}
+\end{tabularx}
+\end{table}

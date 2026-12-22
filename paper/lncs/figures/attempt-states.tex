@@ -1,0 +1,37 @@
+% States of one training attempt, from pinn.train, scripts/train_pinn.py, scripts/gate.py and scripts/run_trials.py.
+\begin{tikzpicture}[
+  font=\scriptsize, >={Stealth[length=1.6mm]}, line width=0.5pt,
+  box/.style={draw=black!70, fill=white, rounded corners=1pt, align=center, inner sep=2.5pt, minimum height=8.5mm},
+  stop/.style={box, text width=19mm, fill=black!4},
+  group/.style={draw=black!45, dashed, rounded corners=2pt, inner sep=5pt},
+  tag/.style={font=\scriptsize\itshape, text=black!65}]
+\definecolor{pinn}{HTML}{0072B2}
+\definecolor{clas}{HTML}{D55E00}
+
+\node[box, text width=22mm] (cfg) at (1.2,0) {Configuration, seed\\and commit fixed};
+\node[box, text width=30mm, fill=pinn!10] (adam) at (5.35,0) {Adam\\new random points each step};
+\node[box, text width=33mm, fill=pinn!10] (lbfgs) at (9.95,0) {L-BFGS on fixed Sobol points\\keep lowest validation error};
+\node[group, fit=(adam)(lbfgs)] (train) {};
+\draw[->] (cfg) -- (train.west |- cfg);
+\draw[->] (adam) -- (lbfgs);
+
+\node[stop] (s1) at (1.05,-1.85) {Planned steps\\used};
+\node[stop] (s2) at (3.55,-1.85) {Time cap\\reached};
+\node[stop] (s3) at (6.05,-1.85) {Gradient below\\tolerance};
+\node[stop] (s4) at (8.55,-1.85) {Optimizer\\stalled};
+\node[stop, draw=clas] (s5) at (11.05,-1.85) {Diverged,\\no model kept};
+\node[group, fit=(s1)(s5)] (stops) {};
+\draw[->] (train.south) -- (train.south |- stops.north) node[midway, right, tag] {one stop label};
+
+\node[box, text width=112mm] (rec) at (6.05,-3.4) {Run record: energy and time of the setup, training and validation windows, stop label, hashes\\Every attempt counts in $S_{\mathrm{P}}$, whatever its label};
+\draw[->] (stops.south) -- (stops.south |- rec.north);
+
+\node[box, text width=33mm] (sel) at (1.75,-5.15) {Choose recipe, then seed,\\on the validation pairs only};
+\node[box, text width=26mm, fill=black!8, line width=0.9pt] (gate) at (6.05,-5.15) {Held-out gate:\\all 20 errors $\le\varepsilon^{*}$?};
+\node[box, text width=30mm] (yes) at (10.5,-4.75) {Metered query blocks give $e_{\mathrm{P}}$};
+\node[box, text width=30mm, draw=clas] (no) at (10.5,-5.85) {Report errors and cost;\\no query blocks};
+\draw[->] (sel.north |- rec.south) -- (sel.north);
+\draw[->] (sel) -- (gate);
+\draw[->] (gate.east) -- ++(0.55,0) |- (yes.west) node[pos=0.75, above, tag] {yes};
+\draw[->] (gate.east) -- ++(0.55,0) |- (no.west) node[pos=0.75, above, tag] {no};
+\end{tikzpicture}

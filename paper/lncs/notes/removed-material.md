@@ -40,3 +40,27 @@ Two of the removed papers changed gap wording. Tandale and Stoffel 2024 was the 
 - The "Walking through the protocol" subsection was cut to a short overview; the figure caption carries the rest.
 - "What each outcome would mean" (Sec. 5.4) was cut; one sentence in the conclusion keeps the point.
 - Repeated explanations of the boundary, the warm start and the predictor in Sec. 4 were cut; Sec. 4 now points back to Sec. 3.
+
+## Removed on 2026-12-22, when the results were written
+
+- The two empty W1 tables (`tables/results-tbd.tex`) and the empty cost-line figure (`figures/cost-lines-placeholder.pdf`). Table 10 now lists the W1 terms and marks those that are not run. Both files stay in the repository for the W1 trials.
+- The section title is now "Results" instead of "Expected Results". The file name is unchanged.
+
+## Removed on 2026-12-22, after the pre-submission review
+
+The files before this change are at commit `7e5f28c`.
+
+- `tables/design-choices.tex`: the reasons are in the text of Sec. 3 and the risks are in Table 10. Its source on small networks (Urbán et al.) is now cited in Sec. 3.1.
+- `tables/energy-setup.tex`: the setup is in the text of Secs. 3.1, 3.2 and 4.1. The new Table 4 (`tables/costs.tex`) shows where each cost is counted.
+- Table 3: the column with file names. Table 5: the gap and "rejected if" columns; rows 1 to 8 are H1 to H8. Table 10: idle draw, drift, open cost items, rule choice and literature search, which are in the text.
+- Tables 8 and 9 are now both written by `figures/src/make_results.py`.
+
+## Set aside on 2026-12-23 for the class version
+
+Full version: commit `56e9c2c`.
+
+- `sections/later/4-implementation.tex`: the Implementation section, with the attempt-states figure and the settings and run tables. It comes back later.
+- `sections/later/5-results-w1.tex`: Secs. 5.2 and 5.3 (W1 preparation runs, discussion), with the W1 query and study energy figures and the W1 cost table.
+- Section 4 stays in the paper as a short note that it will be written later. To bring the full text back, replace that file with the one in `later/`, append the W1 results, and restore the three sentences in the introduction and conclusion that point to them. The figure and table files did not move.
+- Numbers in `traceability.md` refer to the full version.
+- The introduction was shortened from about 1,500 to about 1,000 words. The longer text is `sections/1-introduction.tex` at `56e9c2c`.

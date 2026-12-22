@@ -1,18 +1,18 @@
-% Made by figures/src/make_w0_pilot.py from the W0 pilot records (issue #2, PR #62); do not edit by hand.
-\begin{table}[!tbp]
-\caption{W0 pilot on the pilot machine (issue \#2). Errors are relative L2 errors over the 20 held-out parameter sets, and a target passes only if the worst one meets it. Query costs are means over 10 blocks of 4000 queries. The whole boundary adds the idle GPU board to the CPU package. The PINN missed its gate, so it has no query blocks. Its 15 training attempts used 84.8~kJ in their training windows (CPU package plus GPU board).}\label{tab:w0-pilot}
+% Made by figures/src/make_results.py from the W0 gate and trial records; do not edit.
+\begin{table}[!tb]
+\caption{W0 accuracy and query cost.}\label{tab:w0-pilot}
 \centering
-\scriptsize
-\setlength{\tabcolsep}{2.5pt}
-\renewcommand{\arraystretch}{1.06}
-\begin{tabularx}{\textwidth}{@{}P{1.0cm}LP{0.7cm}P{1.35cm}P{1.35cm}P{0.8cm}P{1.0cm}P{1.15cm}P{1.15cm}@{}}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}Llllrr@{}}
 \toprule
-Method & Setting & Target & Worst error & Mean error & Gate & ms per query & Package mJ per query & Whole boundary mJ per query \\
+Model & Worst error & Mean error & Gate & Time (ms) & Energy (mJ) \\
 \midrule
-Classical & LU, 22 cells & $10^{-2}$ & $1.56\times 10^{-3}$ & $1.26\times 10^{-3}$ & passed & 0.384 & 11.7 & 16.6 \\
-Classical & LU, 44 cells & $10^{-3}$ & $3.68\times 10^{-4}$ & $2.97\times 10^{-4}$ & passed & 0.389 & 11.8 & 17.0 \\
-PINN & weight 1000, 4000 points, width 64, seed 0 & $10^{-2}$ & $4.82\times 10^{-2}$ & $1.33\times 10^{-2}$ & missed & -- & -- & -- \\
-PINN & weight 1000, 4000 points, width 64, seed 0 & $10^{-3}$ & $4.82\times 10^{-2}$ & $1.33\times 10^{-2}$ & missed & -- & -- & -- \\
+Classical, 22 cells & $1.56\times10^{-3}$ & $1.26\times10^{-3}$ & Passed $10^{-2}$ & 0.384 & 16.6 \\
+Classical, 44 cells & $3.68\times10^{-4}$ & $2.97\times10^{-4}$ & Passed $10^{-3}$ & 0.389 & 17.0 \\
+PINN, pilot & $4.82\times10^{-2}$ & $1.33\times10^{-2}$ & Missed both & -- & -- \\
+PINN, split (later) & $3.64\times10^{-3}$ & $1.06\times10^{-3}$ & Passed $10^{-2}$ only & -- & -- \\
 \bottomrule
 \end{tabularx}
 \end{table}

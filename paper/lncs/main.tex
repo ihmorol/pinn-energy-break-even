@@ -13,13 +13,16 @@
 \usepackage{multirow}
 \usepackage{threeparttable}
 \usepackage{array}
-\usepackage{rotating}
+\usepackage[figuresright]{rotating}
 \usepackage{xcolor}
 \usepackage[hidelinks]{hyperref}
 \renewcommand\UrlFont{\color{blue}\rmfamily}
 \urlstyle{rm}
 \usepackage{microtype}
 \usepackage{placeins}
+\usepackage{algpseudocode}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,fit}
 % Let floats fill more of a page, so tables pack without large blank areas.
 \renewcommand{\topfraction}{0.9}
 \renewcommand{\bottomfraction}{0.8}
@@ -42,13 +45,19 @@
 \newcommand{\TBD}{\textit{TBD}}
 \newcolumntype{L}{>{\raggedright\arraybackslash}X}
 \newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\spnewtheorem{studyalgorithm}{Algorithm}{\bfseries}{\rmfamily}
+\algrenewcommand\algorithmicrequire{\textbf{Input:}}
+\algrenewcommand\algorithmicensure{\textbf{Output:}}
 
+% Algorithm boxes cannot split across pages; keep the leftover space at the foot of the page.
+\raggedbottom
 \begin{document}
+\renewcommand\labelitemi{\textbullet}
 %
 \title{Reaching the energy and computational break-even point between PINNs, and classical solvers}
 \titlerunning{Energy break-even between PINNs and classical solvers}
 %
-\author{Ikramul Hasan Moral \and Samiur Rahman Omlan \and Nahid Hassan}
+\author{Ikramul Hasan Moral \and Samiur Rahman Omlan \and Nahid Hassan \and Md. Motaharul Islam}
 \authorrunning{I. H. Moral et al.}
 \institute{Department of Computer Science and Engineering,\\ United International University, Dhaka, Bangladesh}
 %
@@ -65,7 +74,7 @@
 \input{sections/6-conclusion}
 
 \begin{credits}
-\subsubsection{\ackname} This draft was prepared with AI assistance (Claude Code) from the project's plans, code and notes. The authors must check every statement before submission.
+\subsubsection{\ackname} This draft was prepared with AI assistance (Claude Code and Codex) from the project's plans, code and notes. The authors must check every statement before submission.
 
 \subsubsection{\discintname} To be completed by the authors.
 \end{credits}

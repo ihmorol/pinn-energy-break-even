@@ -282,9 +282,10 @@ def idle_power(c, seconds):
 
 def _git(*args):
     folder = str(Path(__file__).parent)
-    return subprocess.run(
-        ["git", "--no-optional-locks", "-C", folder, *args], check=True, capture_output=True, text=True
-    ).stdout.strip()
+    done = subprocess.run(["git", "--no-optional-locks", "-C", folder, *args], capture_output=True, text=True)
+    if done.returncode:
+        raise RuntimeError(f"git {args[0]} exited with {done.returncode}: {done.stderr.strip()}")
+    return done.stdout.strip()
 
 
 def _utc_now():

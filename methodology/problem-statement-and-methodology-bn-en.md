@@ -6,7 +6,7 @@
 
 **Status:** the proposal is submitted. Solver implementation and experiments have not started. Nothing here is a measured result. The equation and parameter values shown are working candidates; the pilot freezes them.
 
-**Sources:** the submitted proposal PDF, `docs/research-plan.md`, `docs/problem-definition.md`, `docs/model-equations.md`, `docs/reference-solution.md`, `Break-Even Methodology.md`, and the flowchart PDF in this folder.
+**Sources:** the submitted proposal PDF, `docs/research-plan.md`, `docs/problem-definition.md` and `docs/reference-solution.md` (both removed in #13; see `docs/methodology.md`, Sec. 2 and 3), `docs/model-equations.md`, `Break-Even Methodology.md`, and the flowchart PDF in this folder.
 
 **Note:** AI-assisted draft; team review pending.
 

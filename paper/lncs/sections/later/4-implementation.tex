@@ -1,0 +1,31 @@
+\section{Implementation}\label{sec:impl}
+
+This section describes the code, the energy readings, the settings of both workloads and the state of each run.
+
+\subsection{Code and Energy Readings}\label{sec:i-code}
+
+The code is a small Python package. The classical solver is built on SciPy and PyAMG, and the PINN is built on PyTorch. One shared function computes Eq.~(\ref{eq:error}) for every method. Each script reads one configuration file and runs inside one metered window. It writes a record with the settings, the energy, the time, the code version and the package versions. The record also stores hashes of the problem, the parameter sets and the grid. The energy of each run is added to the total of the study, if the run completes and also if it fails.
+
+The code makes sure that the run order of Fig.~\ref{fig:overview} is followed. The trial script needs two records before it starts. The first is a solver check with observed orders of at least 1.9. The second is a passing gate record for the same setting, problem and model file. The analysis script adds every tuning and training record to $\SP$, and it counts an attempt as passed only when a gate record with the same model passes. The repository includes end-to-end tests of the run scripts on synthetic data. The analysis of warm-start break-even and the Stage~2 workloads are still pending.
+
+\begin{figure}[!tb]
+\centering
+\resizebox{\textwidth}{!}{\input{figures/attempt-states}}
+\caption{How one PINN training attempt can end.}\label{fig:attempt}
+\end{figure}
+
+Figure~\ref{fig:attempt} shows what can happen to one training attempt. Adam draws new points at every step. L-BFGS then works on one fixed point set, and the code keeps the L-BFGS state with the lowest validation error. The attempt can stop because its planned steps are used, its time cap is reached, the gradient falls below its tolerance, the optimizer stalls or the loss is no longer finite. In each case the attempt keeps its record and its cost. The label does not say if the model is accurate, because only the held-out gate decides that. All 27 training runs so far, including the short timing runs, ended with ``planned steps used''.
+
+The pilot machine has an AMD Ryzen~7 7700 CPU with 8 cores, an NVIDIA RTX~3070 GPU limited to 100\,W, and Windows~11. A metered window first waits for the GPU to finish its work and reads all counters. At the end it does the same again. A counter that cannot be read, runs backwards or leaves its range stops the run.
+
+We checked the counters before the pilot. The two CPU counters updated about every 3\,ms and the GPU counter every 0.1\,s. At idle, the package drew 29.1\,W and the GPU board 14.1\,W. A window shorter than one GPU update can read 0\,J for the GPU. For this reason W1 uses sweep windows of at least 1\,s and trial blocks of at least 5\,s.
+
+\subsection{Settings and Runs}\label{sec:i-settings}
+
+\input{tables/config}
+
+Table~\ref{tab:config} lists the main settings. The W0 column gives the PINN recipe that was picked. The W1 column gives the starting recipe, and the tuning search may still change it. All runs use Python 3.12 or newer, NumPy 2.5.3, SciPy 1.18.1, PyAMG 5.4.1, PyTorch 2.15.0 and nvidia-ml-py 13.615.71. The code, the configuration files and the records will be released as open source.
+
+\input{tables/experiment-matrix}
+
+Table~\ref{tab:matrix} shows which runs exist. The W0 pilot is complete. For W1 we have the reference fields, a first classical sweep and four short timing runs. The W1 tuning search, the gate, the query trials and the warm start have not run.

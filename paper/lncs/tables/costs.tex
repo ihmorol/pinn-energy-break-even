@@ -1,0 +1,25 @@
+\begin{table}[!tb]
+\caption{Where each cost is counted.}\label{tab:costs}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}P{2.9cm}L@{}}
+\toprule
+Counted in & Work \\
+\midrule
+PINN setup, $\SP$ & Tuning search, every training attempt, validation references$^{*}$ \\
+PINN query, $\eP$ & One forward pass over $G$ \\
+\addlinespace
+Classical setup, $\SC$ & Grid and other work that later queries reuse \\
+Classical query, $\eC$ & Remaining assembly, solve, values on $G$ \\
+\addlinespace
+Warm-start setup, $\SW$ & Training of the network that gives the guess \\
+Warm-start query, $\eW$ & One forward pass and the CG solve from that guess \\
+\addlinespace
+Reported apart & Classical sweep, and its effect on $\Nstar$ \\
+Study total only & Held-out references, gate runs, warm-up, debugging \\
+\bottomrule
+\multicolumn{2}{@{}l}{$^{*}$ W1 only; $\Nstar$ is also reported without them.}
+\end{tabularx}
+\end{table}

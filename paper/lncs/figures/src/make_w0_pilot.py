@@ -1,4 +1,4 @@
-"""W0 pilot figures and table for the LNCS paper, from the run records of issue #2 (PR #62 on main).
+"""W0 pilot figures for the LNCS paper, from the run records of issue #2 (PR #62 on main).
 
 Every value comes from a committed record in experiments/records/ or from a raw output in outputs/<run-id>/ whose
 SHA-256 matches the one in its record; the script stops on any mismatch. Raw outputs are git-ignored and stay on the
@@ -7,7 +7,7 @@ pilot machine, so <repo> must be a checkout that holds the records of #62 and th
 Run from the scientific-visualization skill folder so its style and export helpers import:
   uv run --isolated --no-project --python 3.13 --with "matplotlib==3.11.2" --with "numpy==2.5.3" \
     --with "pillow==13.0.0" python <paper-repo>/paper/lncs/figures/src/make_w0_pilot.py <repo> <paper-repo>/paper/lncs
-It writes figures/w0-pilot-recipes.{pdf,png}, figures/w0-pilot-heldout.{pdf,png} and tables/w0-pilot.tex.
+It writes figures/w0-pilot-recipes.{pdf,png} and figures/w0-pilot-heldout.{pdf,png}. make_results.py writes the W0 table.
 """
 
 import hashlib
@@ -61,7 +61,6 @@ GATES = {
     ("pinn", 1e-2): "20261209T184632Z-gate-pinn",
     ("pinn", 1e-3): "20261209T184638Z-gate-pinn",
 }
-TRIALS = {1e-2: "20261209T185210Z-trial-classical", 1e-3: "20261209T185313Z-trial-classical"}
 
 
 def record(run_id, config=None):
@@ -89,11 +88,6 @@ def best_val(run_id, config):
     return json.loads(raw(run_id, "history.json"))["val_error"]
 
 
-def training_j(run_id):
-    e = record(run_id)["measurement"]["training"]["energy_j"]
-    return e["package-0"] + e["gpu-0"]
-
-
 def exponent(target):
     return int(round(np.log10(target)))
 
@@ -101,10 +95,6 @@ def exponent(target):
 def gate(method, target):
     record(GATES[method, target], f"w0-gate-{method}-1e{exponent(target)}")
     return json.loads(raw(GATES[method, target], "gate.json"))
-
-
-def trial(target):
-    return record(TRIALS[target], f"w0-trials-classical-1e{exponent(target)}")
 
 
 def recipes():
@@ -204,58 +194,6 @@ def heldout():
     return fig
 
 
-def sci(x):
-    """x in LaTeX scientific notation with three significant digits."""
-    mantissa, exponent = f"{x:.2e}".split("e")
-    return f"${mantissa}\\times 10^{{{int(exponent)}}}$"
-
-
-def table():
-    attempts = [run_id for _, items in RECIPES for run_id, _, _ in items] + PICKED_SEEDS
-    total_kj = sum(training_j(run_id) for run_id in attempts) / 1e3
-    rows = []
-    for (method, target), run_id in GATES.items():
-        g = gate(method, target)
-        e = np.array(g["errors"])
-        if method == "classical":
-            setting = f"LU, {g['setting']['n_cells'][2]} cells"
-            blocks = trial(target)["measurement"]["query_blocks"]
-            k = sum(b["query_count"] for b in blocks)
-            ms = sum(b["elapsed_s"] for b in blocks) / k * 1e3
-            pkg = sum(b["energy_j"]["package-0"] for b in blocks) / k * 1e3
-            whole = sum(b["energy_j"]["package-0"] + b["energy_j"]["gpu-0"] for b in blocks) / k * 1e3
-            cost = f"{ms:.3f} & {pkg:.1f} & {whole:.1f}"
-        else:
-            setting = "weight 1000, 4000 points, width 64, seed 0"
-            cost = "-- & -- & --"
-        label = "passed" if g["passes"] else "missed"
-        rows.append(f"{method.capitalize() if method == 'classical' else 'PINN'} & {setting} & "
-                    f"$10^{{{exponent(target)}}}$ & {sci(e.max())} & {sci(e.mean())} & {label} & {cost} \\\\")
-    return "\n".join([
-        "% Made by figures/src/make_w0_pilot.py from the W0 pilot records (issue #2, PR #62); do not edit by hand.",
-        "\\begin{table}[!tbp]",
-        "\\caption{W0 pilot on the pilot machine (issue \\#2). Errors are relative L2 errors over the 20 held-out "
-        "parameter sets, and a target passes only if the worst one meets it. Query costs are means over 10 blocks of "
-        "4000 queries. The whole boundary adds the idle GPU board to the CPU package. The PINN missed its gate, so it "
-        f"has no query blocks. Its 15 training attempts used {total_kj:.1f}~kJ in their training windows (CPU package "
-        "plus GPU board).}\\label{tab:w0-pilot}",
-        "\\centering",
-        "\\scriptsize",
-        "\\setlength{\\tabcolsep}{2.5pt}",
-        "\\renewcommand{\\arraystretch}{1.06}",
-        "\\begin{tabularx}{\\textwidth}{@{}P{1.0cm}LP{0.7cm}P{1.35cm}P{1.35cm}P{0.8cm}P{1.0cm}P{1.15cm}P{1.15cm}@{}}",
-        "\\toprule",
-        "Method & Setting & Target & Worst error & Mean error & Gate & ms per query & Package mJ per query & "
-        "Whole boundary mJ per query \\\\",
-        "\\midrule",
-        *rows,
-        "\\bottomrule",
-        "\\end{tabularx}",
-        "\\end{table}",
-        "",
-    ])
-
-
 if __name__ == "__main__":
     provenance = {
         "raw_data": "experiments/records and outputs of the W0 pilot runs (issue #2, PR #62), SHA-256 checked",
@@ -268,4 +206,3 @@ if __name__ == "__main__":
             export_figure(fig, PAPER / "figures" / name, formats=["pdf", "png"], dpi=600, overwrite=True,
                           provenance=provenance)
             plt.close(fig)
-    (PAPER / "tables" / "w0-pilot.tex").write_text(table(), encoding="utf-8", newline="\n")

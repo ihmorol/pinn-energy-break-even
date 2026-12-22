@@ -151,6 +151,23 @@ class AnalyzeTest(unittest.TestCase):
         # Two passing attempts out of three.
         self.assertAlmostEqual(p_pass["with"], 2 / 3, delta=1e-12)
 
+    def test_target_missed_at_the_gate_is_reported_and_leaves_the_other_target(self):
+        # The W0 pilot case: classical trials exist at B, but the PINN missed the gate there, so it has no trials.
+        recs = [r for r in study() if r["run_id"] not in ("gate-train-b1", "gate-train-b2", "gate-a4-b", "pinn-b1", "pinn-b2")]
+        missed = record("gate-b1", "gate", target=B, passes=False, model="model-train-b1")
+        root = self.new_root()
+        done = run_analyze(root, [*recs, missed])
+        self.assertEqual(done.returncode, 0, done.stderr)
+        cells = json.loads(next(root.glob("outputs/*/analysis.json")).read_text(encoding="utf-8"))["cells"]
+        self.assertEqual([c for c in cells if c["target"] == B], [{"target": B, "gate_missed": ["pinn"]}])
+        self.assertEqual({c["pinn_placement"] for c in cells if c["target"] == A}, {"cpu", "gpu"})
+
+    def test_missing_trials_without_a_missed_gate_are_refused(self):
+        root = self.new_root()
+        done = run_analyze(root, [r for r in study() if r["run_id"] not in ("pinn-b1", "pinn-b2")])
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn(f"target {B}: needs training attempts", done.stderr)
+
     def test_records_with_different_hashes_are_refused(self):
         for key in ("problem_sha256", "protocol.commit"):
             with self.subTest(key):

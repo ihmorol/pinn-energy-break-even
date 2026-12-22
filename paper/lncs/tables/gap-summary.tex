@@ -1,18 +1,18 @@
-\begin{table}[!htb]
-\caption{The five gaps, the evidence for each in Table~\ref{tab:lit}, and where this paper addresses it.}\label{tab:gaps}
+\begin{table}[!tb]
+\caption{The five gaps and how we address them.}\label{tab:gaps}
 \centering
-\scriptsize
-\setlength{\tabcolsep}{3pt}
-\renewcommand{\arraystretch}{1.1}
-\begin{tabularx}{\textwidth}{@{}P{2.0cm}LLP{0.9cm}@{}}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}P{2.0cm}LLL@{}}
 \toprule
-Gap & Evidence & How we address it & Section \\
+Gap & Past work & Why it matters & What we do \\
 \midrule
-G1 Energy of both methods & Energy is ``Not reported'' in every row & Counter-measured joules for both methods over one boundary, at matched accuracy (C1) & \ref{sec:m-energy} \\
-G2 Physics-trained break-even with full cost & The two break-even rows use data in training~\cite{winkler2026,eshaghi2026}. Neither counts tuning or failed runs & $\SP$ includes every tuning trial and training attempt; error-matched baseline; same machine (C1) & \ref{sec:m-cost}, \ref{sec:m-pinn} \\
-G3 Break-even map & No physics-trained row reports a break-even, so none varies target, parameters or device & $\Nstar$ per target and device on W1; parameters and PDE type in Stage~2 (C2) & \ref{sec:m-map} \\
-G4 Checked predictor & No row predicts $\Nstar$ before measuring it & Pilot recipe fixed before the trials, then compared with the measured $\Nstar$ (C3) & \ref{sec:m-predict} \\
-G5 Physics-trained warm start with cost counted & The one warm start uses data, no multigrid and runtime only~\cite{eshaghi2026} & PINN guess for the same CG with AMG, training cost counted, in energy (C4) & \ref{sec:m-warm} \\
+Energy of both methods & Reports runtime only~\cite{markidis2021,grossmann2024} & A faster query may draw more power & Measure joules for both methods \\
+Full training cost & Leaves out tuning and failed runs~\cite{winkler2026,eshaghi2026} & The PINN looks cheaper than it is & Count every training attempt \\
+Break-even map & Covers data-trained models and one warm start~\cite{winkler2026,eshaghi2026} & One count may not hold for another target & Vary the target and the device \\
+Early prediction & Gives a formula or a count, not a checked prediction~\cite{mcgreivy2024,winkler2026} & A short run could save a full training & Predict first, then check \\
+Warm-start energy & Reports runtime only~\cite{eshaghi2026,yu2026deepoheatv1} & Fewer iterations may not repay the training & Run the same solver with and without the PINN guess \\
 \bottomrule
 \end{tabularx}
 \end{table}

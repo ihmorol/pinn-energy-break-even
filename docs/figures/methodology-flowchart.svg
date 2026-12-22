@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 1058" font-family="'STIX Two Text', 'Times New Roman', Times, serif" role="img" aria-label="Methodology flowchart: problem setup; PINN training loop per seed with online query; finite-difference setup with online query; accuracy gate; energy trials; cost lines; break-even point N* = (S_P - S_C)/(e_C - e_P); outcome.">
+<defs><marker id="mk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3a4250"/></marker><marker id="mkg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1F6B47"/></marker></defs>
+<rect width="1500" height="1058" fill="#ffffff"/>
+<rect id="s1" data-kind="rect" x="20" y="14" width="1460" height="108" rx="8" fill="#FDF0E6" stroke="#C2602B" stroke-width="1.6"/>
+<circle cx="46" cy="40" r="15" fill="#B6491B"/>
+<text x="46.0" y="46.0" font-size="17" font-weight="700" fill="#ffffff" text-anchor="middle" data-in="free" data-num="1">1</text>
+<text x="750.0" y="46.0" font-size="21" font-weight="700" fill="#1b1f27" text-anchor="middle" data-in="s1">Problem setup</text>
+<text x="750.0" y="72.0" font-size="19" font-weight="400" fill="#1b1f27" text-anchor="middle" data-in="s1">steady diffusion <tspan font-style="italic">−∇·(k∇u) = 1</tspan> on the unit square,  <tspan font-style="italic">u = 0</tspan> on the edges,  conductivity <tspan font-style="italic">k = 1 + μ<tspan dy="5" font-size="0.72em">1</tspan><tspan dy="-5">​</tspan>x + μ<tspan dy="5" font-size="0.72em">2</tspan><tspan dy="-5">​</tspan>y</tspan>,  <tspan font-style="italic">μ<tspan dy="5" font-size="0.72em">1</tspan><tspan dy="-5">​</tspan>, μ<tspan dy="5" font-size="0.72em">2</tspan><tspan dy="-5">​</tspan></tspan> between <tspan font-style="italic">−¼</tspan> and <tspan font-style="italic">¼</tspan></text>
+<text x="750.0" y="98.0" font-size="19" font-weight="400" fill="#1b1f27" text-anchor="middle" data-in="s1">separate training and test parameters  ·  same output grid for both methods  ·  error targets 1% and 0.1%</text>
+<rect id="s2" data-kind="rect" x="64" y="196" width="792" height="136" rx="8" fill="#EAF1FC" stroke="#3A62B3" stroke-width="1.6"/>
+<circle cx="90" cy="222" r="15" fill="#24449B"/>
+<text x="90.0" y="228.0" font-size="17" font-weight="700" fill="#ffffff" text-anchor="middle" data-in="free" data-num="1">2</text>
+<text x="460.0" y="228.0" font-size="21" font-weight="700" fill="#1b1f27" text-anchor="middle" data-in="s2">Parametric PINN</text>
+<rect id="s3" data-kind="rect" x="87" y="244" width="140" height="76" rx="6" fill="#ffffff" stroke="#3A62B3" stroke-width="1.3"/>
+<text x="157.0" y="276.0" font-size="19" font-weight="700" fill="#1b1f27" text-anchor="middle" data-in="s3">Input</text>
+<text x="157.0" y="304.0" font-size="18" font-weight="400" fill="#1b1f27" text-anchor="middle" data-in="s3"><tspan font-style="italic">x, y, μ<tspan dy="5" font-size="0.72em">1</tspan><tspan dy="-5">​</tspan>, μ<tspan dy="5" font-size="0.72em">2</tspan><tspan dy="-5">​</tspan></tspan></text>
+<rect id="s4" data-kind="rect" x="257" y="244" width="140" height="76" rx="6" fill="#ffffff" stroke="#3A62B3" stroke-width="1.3"/>
+<text x="327.0" y="276.0" font-size="19" font-weight="700" fill="#1b1f27" text-anchor="middle" data-in="s4">Hidden</text>
+<text x="327.0" y="304.0" font-size="18" font-weight="400" fill="#1b1f27" text-anchor="middle" data-in="s4">tanh layers</text>
+<rect id="s5" data-kind="rect" x="427" y="244" width="140" height="76" rx="6" fill="#ffffff" stroke="#3A62B3" stroke-width="1.3"/>
+<text x="497.0" y="276.0" font-size="19" font-weight="700" fill="#1b1f27" text-anchor="middle" data-in="s5">Output</text>
+<text x="497.0" y="304.0" font-size="18" font-weight="400" fill="#1b1f27" text-anchor="middle" data-in="s5"><tspan font-style="italic">v</tspan></text>
+<rect id="s6" data-kind="rect" x="597" y="244" width="236" height="76" rx="6" fill="#ffffff" stroke="#3A62B3" stroke-width="1.3"/>
+<text x="715.0" y="276.0" font-size="19" font-weight="700" fill="#1b1f27" text-anchor="middle" data-in="s6">Boundary</text>
+<text x="715.0" y="304.0" font-size="18" font-weight="400" fill="#1b1f27" text-anchor="middle" data-in="s6">zero on edges by design</text>
+<polyline class="conn" points="229.0,282.0 254.0,282.0" fill="none" stroke="#3a4250" stroke-width="1.8" marker-end="url(#mk)"/>
+<polyline class="conn" points="399.0,282.0 424.0,282.0" fill="none" stroke="#3a4250" stroke-width="1.8" marker-end="url(#mk)"/>
+<polyline class="conn" points="569.0,282.0 594.0,282.0" fill="none" stroke="#3a4250" stroke-width="1.8" marker-end="url(#mk)"/>
+<rect id="s7" data-kind="rect" x="64" y="356" width="380.0" height="108" rx="8" fill="#F2EEFC" stroke="#6A4BC4" stroke-width="1.6"/>
+<circle cx="90" cy="382" r="15" fill="#5634B8"/>
+<text x="90.0" y="388.0" font-size="17" font-weight="700" fill="#ffffff" text-anchor="middle" data-in="free" data-num="1">3</text>
+<text x="254.0" y="388.0" font-size="21" font-weight="700" fill="#1b1f27" text-anchor="middle" data-in="s7">Equation error</text>
+<text x="254.0" y="414.0" font-size="19" font-weight="400" fill="#1b1f27" text-anchor="middle" data-in="s7">how far <tspan font-style="italic">û</tspan> is from solving the PDE</text>
+<text x="254.0" y="440.0" font-size="19" font-weight="400" fill="#1b1f27" text-anchor="middle" data-in="s7">derivatives: automatic differentiation</text>
+<rect id="s8" data-kind="rect" x="476.0" y="356" width="380.0" height="108" rx="8" fill="#E7F6F2" stroke="#2B8A78" stroke-width="1.6"/>
+<circle cx="502.0" cy="382" r="15" fill="#1E7A68"/>
+<text x="502.0" y="388.0" font-size="17" font-weight="700" fill="#ffffff" text-anchor="middle" data-in="free" data-num="1">4</text>
+<text x="666.0" y="388.0" font-size="21" font-weight="700" fill="#1b1f27" text-anchor="middle" data-in="s8">Loss and training step</text>
+<text x="666.0" y="414.0" font-size="19" font-weight="400" fill="#1b1f27" text-anchor="middle" data-in="s8">mean squared equation error</text>
+<text x="666.0" y="440.0" font-size="19" font-weight="400" fill="#1b1f27" text-anchor="middle" data-in="s8">Adam, then L-BFGS optimizer</text>
+<polyline class="conn" points="254.0,332.0 254.0,353.0" fill="none" stroke="#3a4250" stroke-width="1.8" marker-end="url(#mk)"/>
+<polyline class="conn" points="444.0,410.0 473.0,410.0" fill="none" stroke="#3a4250" stroke-width="1.8" marker-end="url(#mk)"/>
+<polygon id="s9" data-kind="diamond" data-cx="666.0" data-cy="536.0" data-hw="165.0" data-hh="52.0" points="666.0,484.0 831.0,536.0 666.0,588.0 501.0,536.0" fill="#FDF8DA" stroke="#B39A2A" stroke-width="1.6"/>
+<text x="666.0" y="529.5" font-size="19" font-weight="700" fill="#1b1f27" text-anchor="middle" data-in="s9">Budget used?</text>
+<text x="666.0" y="554.5" font-size="18" font-weight="400" fill="#1b1f27" text-anchor="middle" data-in="s9">fixed number of steps</text>
+<polygon id="s10" data-kind="diamond" data-cx="254.0" data-cy="536.0" data-hw="165.0" data-hh="52.0" points="254.0,484.0 419.0,536.0 254.0,588.0 89.0,536.0" fill="#FDF8DA" stroke="#B39A2A" stroke-width="1.6"/>
+<text x="254.0" y="529.5" font-size="19" font-weight="700" fill="#1b1f27" text-anchor="middle" data-in="s10">All runs done?</text>
+<text x="254.0" y="554.5" font-size="18" font-weight="400" fill="#1b1f27" text-anchor="middle" data-in="s10">3 training runs</text>
+<polyline class="conn" points="666.0,464.0 666.0,481.0" fill="none" stroke="#3a4250" stroke-width="1.8" marker-end="url(#mk)"/>
+<polyline class="conn" points="501.0,536.0 422.0,536.0" fill="none" stroke="#3a4250" stroke-width="1.8" marker-end="url(#mk)"/>
+<text x="460.0" y="524.0" font-size="18" font-weight="700" fill="#1b1f27" text-anchor="middle" data-in="free">YES</text>
+<text x="460.0" y="562.0" font-size="16" font-weight="400" fill="#4b5563" text-anchor="middle" data-in="free">save run</text>
+<rect x="20" y="162" width="880" height="458.0" rx="10" fill="none" stroke="#1F6B47" stroke-width="1.5" stroke-dasharray="6 5"/>
+<rect id="s11" data-kind="rect" x="38" y="144" width="320" height="36" rx="18" fill="#1F5E3B"/>
+<text x="198.0" y="168.0" font-size="17" font-weight="700" fill="#ffffff" text-anchor="middle" data-in="s11" letter-spacing="0.6">REPEAT FOR 3 TRAINING RUNS</text>
+<polyline class="conn" points="831.0,536.0 884.0,536.0 884.0,264.0 859.0,264.0" fill="none" stroke="#3a4250" stroke-width="1.8" marker-end="url(#mk)"/>
+<text x="857.5" y="524.0" font-size="18" font-weight="700" fill="#1b1f27" text-anchor="middle" data-in="free">NO</text>
+<text x="868.0" y="408.0" font-size="16" font-weight="400" fill="#4b5563" text-anchor="middle" data-in="free" transform="rotate(-90 868 408.0)">next step</text>
+<polyline class="conn" points="89.0,536.0 36.0,536.0 36.0,264.0 61.0,264.0" fill="none" stroke="#1F6B47" stroke-width="1.8" stroke-dasharray="7 5" marker-end="url(#mkg)"/>
+<text x="62.5" y="524.0" font-size="18" font-weight="700" fill="#1b1f27" text-anchor="middle" data-in="free">NO</text>
+<text x="52.0" y="408.0" font-size="16" font-weight="700" fill="#1F6B47" text-anchor="middle" data-in="free" transform="rotate(-90 52 408.0)">next run</text>
+<rect id="s12" data-kind="rect" x="64" y="638.0" width="792" height="108" rx="8" fill="#EAF1FC" stroke="#3A62B3" stroke-width="1.6"/>
+<circle cx="90" cy="664.0" r="15" fill="#24449B"/>
+<text x="90.0" y="670.0" font-size="17" font-weight="700" fill="#ffffff" text-anchor="middle" data-in="free" data-num="1">5</text>
+<text x="460.0" y="670.0" font-size="21" font-weight="700" fill="#1b1f27" text-anchor="middle" data-in="s12">New parameter query</text>
+<text x="460.0" y="696.0" font-size="19" font-weight="400" fill="#1b1f27" text-anchor="middle" data-in="s12">one pass through the trained network gives <tspan font-style="italic">û</tspan> on the output grid</text>
+<text x="460.0" y="722.0" font-size="19" font-weight="400" fill="#1b1f27" text-anchor="middle" data-in="s12">measured: training energy <tspan font-style="italic">S<tspan dy="5" font-size="0.72em">P</tspan><tspan dy="-5">​</tspan></tspan> (all runs), energy per query <tspan font-style="italic">e<tspan dy="5" font-size="0.72em">P</tspan><tspan dy="-5">​</tspan></tspan></text>
+<polyline class="conn" points="254.0,588.0 254.0,635.0" fill="none" stroke="#3a4250" stroke-width="1.8" marker-end="url(#mk)"/>
+<text x="242.0" y="611.0" font-size="18" font-weight="700" fill="#1b1f27" text-anchor="end" data-in="free">YES</text>
+<rect x="924" y="162" width="556" height="458.0" rx="10" fill="none" stroke="#1F6B47" stroke-width="1.5" stroke-dasharray="6 5"/>
+<rect id="s13" data-kind="rect" x="942" y="144" width="170" height="36" rx="18" fill="#1F5E3B"/>
+<text x="1027.0" y="168.0" font-size="17" font-weight="700" fill="#ffffff" text-anchor="middle" data-in="s13" letter-spacing="0.6">SET UP ONCE</text>
+<rect id="s14" data-kind="rect" x="948" y="196" width="508" height="108" rx="8" fill="#E8F3F8" stroke="#2C7FA3" stroke-width="1.6"/>
+<circle cx="974" cy="222" r="15" fill="#1D6E92"/>
+<text x="974.0" y="228.0" font-size="17" font-weight="700" fill="#ffffff" text-anchor="middle" data-in="free" data-num="1">6</text>
+<text x="1202.0" y="228.0" font-size="21" font-weight="700" fill="#1b1f27" text-anchor="middle" data-in="s14">Grid</text>
+<text x="1202.0" y="254.0" font-size="19" font-weight="400" fill="#1b1f27" text-anchor="middle" data-in="s14">uniform grid with spacing <tspan font-style="italic">h</tspan></text>
+<text x="1202.0" y="280.0" font-size="19" font-weight="400" fill="#1b1f27" text-anchor="middle" data-in="s14">each point linked to its 4 neighbours</text>
+<rect id="s15" data-kind="rect" x="948" y="344.0" width="508" height="108" rx="8" fill="#E8F3F8" stroke="#2C7FA3" stroke-width="1.6"/>
+<circle cx="974" cy="370.0" r="15" fill="#1D6E92"/>
+<text x="974.0" y="376.0" font-size="17" font-weight="700" fill="#ffffff" text-anchor="middle" data-in="free" data-num="1">7</text>
+<text x="1202.0" y="376.0" font-size="21" font-weight="700" fill="#1b1f27" text-anchor="middle" data-in="s15">Matrix setup</text>
+<text x="1202.0" y="402.0" font-size="19" font-weight="400" fill="#1b1f27" text-anchor="middle" data-in="s15">matrix split into 3 parts, built once</text>
+<text x="1202.0" y="428.0" font-size="19" font-weight="400" fill="#1b1f27" text-anchor="middle" data-in="s15">new parameters only rescale the parts</text>
+<rect id="s16" data-kind="rect" x="948" y="492.0" width="508" height="108" rx="8" fill="#E8F3F8" stroke="#2C7FA3" stroke-width="1.6"/>
+<circle cx="974" cy="518.0" r="15" fill="#1D6E92"/>
+<text x="974.0" y="524.0" font-size="17" font-weight="700" fill="#ffffff" text-anchor="middle" data-in="free" data-num="1">8</text>
+<text x="1202.0" y="524.0" font-size="21" font-weight="700" fill="#1b1f27" text-anchor="middle" data-in="s16">Reference answer</text>
+<text x="1202.0" y="550.0" font-size="19" font-weight="400" fill="#1b1f27" text-anchor="middle" data-in="s16">same solver on finer grids</text>
+<text x="1202.0" y="576.0" font-size="19" font-weight="400" fill="#1b1f27" text-anchor="middle" data-in="s16">used only to check accuracy</text>
+<polyline class="conn" points="1202.0,304.0 1202.0,341.0" fill="none" stroke="#3a4250" stroke-width="1.8" marker-end="url(#mk)"/>
+<polyline class="conn" points="1202.0,452.0 1202.0,489.0" fill="none" stroke="#3a4250" stroke-width="1.8" marker-end="url(#mk)"/>
+<rect id="s17" data-kind="rect" x="948" y="638.0" width="508" height="108" rx="8" fill="#E8F3F8" stroke="#2C7FA3" stroke-width="1.6"/>
+<circle cx="974" cy="664.0" r="15" fill="#1D6E92"/>
+<text x="974.0" y="670.0" font-size="17" font-weight="700" fill="#ffffff" text-anchor="middle" data-in="free" data-num="1">9</text>
+<text x="1202.0" y="670.0" font-size="21" font-weight="700" fill="#1b1f27" text-anchor="middle" data-in="s17">New parameter query</text>
+<text x="1202.0" y="696.0" font-size="19" font-weight="400" fill="#1b1f27" text-anchor="middle" data-in="s17">combine the 3 parts, solve the linear system</text>
+<text x="1202.0" y="722.0" font-size="19" font-weight="400" fill="#1b1f27" text-anchor="middle" data-in="s17">measured: setup energy <tspan font-style="italic">S<tspan dy="5" font-size="0.72em">C</tspan><tspan dy="-5">​</tspan></tspan>, energy per query <tspan font-style="italic">e<tspan dy="5" font-size="0.72em">C</tspan><tspan dy="-5">​</tspan></tspan></text>
+<polyline class="conn" points="1420.0,620.0 1420.0,635.0" fill="none" stroke="#3a4250" stroke-width="1.8" marker-end="url(#mk)"/>
+<polyline class="conn" points="640.0,122.0 640.0,193.0" fill="none" stroke="#3a4250" stroke-width="1.8" marker-end="url(#mk)"/>
+<polyline class="conn" points="1320.0,122.0 1320.0,193.0" fill="none" stroke="#3a4250" stroke-width="1.8" marker-end="url(#mk)"/>
+<polyline class="conn" points="190.0,746.0 190.0,796.0" fill="none" stroke="#3a4250" stroke-width="1.8" marker-end="url(#mk)"/>
+<polyline class="conn" points="1202.0,746.0 1202.0,780.0 192.0,780.0" fill="none" stroke="#3a4250" stroke-width="1.8" marker-end="url(#mk)"/>
+<text x="202.0" y="766.0" font-size="17" font-weight="400" fill="#1b1f27" text-anchor="start" data-in="free">PINN answer and costs</text>
+<text x="1214.0" y="766.0" font-size="17" font-weight="400" fill="#1b1f27" text-anchor="start" data-in="free">FD answer and costs</text>
+<polygon id="s18" data-kind="diamond" data-cx="190" data-cy="870.0" data-hw="160.0" data-hh="70.0" points="190,800.0 350.0,870.0 190,940.0 30.0,870.0" fill="#FDF8DA" stroke="#B39A2A" stroke-width="1.6"/>
+<text x="190.0" y="851.0" font-size="19" font-weight="700" fill="#1b1f27" text-anchor="middle" data-in="s18">Accuracy check</text>
+<text x="190.0" y="876.0" font-size="18" font-weight="400" fill="#1b1f27" text-anchor="middle" data-in="s18">error within target</text>
+<text x="190.0" y="901.0" font-size="18" font-weight="400" fill="#1b1f27" text-anchor="middle" data-in="s18">for both methods</text>
+<rect id="s19" data-kind="rect" x="400" y="803.0" width="336.0" height="134" rx="8" fill="#F5F6F8" stroke="#4A5563" stroke-width="1.6"/>
+<circle cx="426" cy="829.0" r="15" fill="#374151"/>
+<text x="426.0" y="835.0" font-size="17" font-weight="700" fill="#ffffff" text-anchor="middle" data-in="free" data-num="1">10</text>
+<text x="568.0" y="835.0" font-size="21" font-weight="700" fill="#1b1f27" text-anchor="middle" data-in="s19">Energy trials</text>
+<text x="568.0" y="861.0" font-size="19" font-weight="400" fill="#1b1f27" text-anchor="middle" data-in="s19">repeated blocks of queries</text>
+<text x="568.0" y="887.0" font-size="19" font-weight="400" fill="#1b1f27" text-anchor="middle" data-in="s19">meters: CPU, memory, GPU</text>
+<text x="568.0" y="913.0" font-size="19" font-weight="400" fill="#1b1f27" text-anchor="middle" data-in="s19">energy and run time</text>
+<rect id="s20" data-kind="rect" x="772.0" y="803.0" width="336.0" height="134" rx="8" fill="#F5F6F8" stroke="#4A5563" stroke-width="1.6"/>
+<circle cx="798.0" cy="829.0" r="15" fill="#374151"/>
+<text x="798.0" y="835.0" font-size="17" font-weight="700" fill="#ffffff" text-anchor="middle" data-in="free" data-num="1">11</text>
+<text x="940.0" y="835.0" font-size="21" font-weight="700" fill="#1b1f27" text-anchor="middle" data-in="s20">Total cost</text>
+<text x="940.0" y="861.0" font-size="19" font-weight="400" fill="#1b1f27" text-anchor="middle" data-in="s20">PINN: <tspan font-style="italic">E<tspan dy="5" font-size="0.72em">P</tspan><tspan dy="-5">​</tspan> = S<tspan dy="5" font-size="0.72em">P</tspan><tspan dy="-5">​</tspan> + N·e<tspan dy="5" font-size="0.72em">P</tspan><tspan dy="-5">​</tspan></tspan></text>
+<text x="940.0" y="887.0" font-size="19" font-weight="400" fill="#1b1f27" text-anchor="middle" data-in="s20">FD: <tspan font-style="italic">E<tspan dy="5" font-size="0.72em">C</tspan><tspan dy="-5">​</tspan> = S<tspan dy="5" font-size="0.72em">C</tspan><tspan dy="-5">​</tspan> + N·e<tspan dy="5" font-size="0.72em">C</tspan><tspan dy="-5">​</tspan></tspan></text>
+<text x="940.0" y="913.0" font-size="19" font-weight="400" fill="#1b1f27" text-anchor="middle" data-in="s20">same form for run time</text>
+<rect id="s21" data-kind="rect" x="1144.0" y="803.0" width="336.0" height="134" rx="8" fill="#FFF4E5" stroke="#C7781A" stroke-width="2.6"/>
+<circle cx="1170.0" cy="829.0" r="15" fill="#B4650B"/>
+<text x="1170.0" y="835.0" font-size="17" font-weight="700" fill="#ffffff" text-anchor="middle" data-in="free" data-num="1">12</text>
+<text x="1312.0" y="835.0" font-size="21" font-weight="700" fill="#1b1f27" text-anchor="middle" data-in="s21">Break-even point</text>
+<text x="1312.0" y="861.0" font-size="19" font-weight="400" fill="#1b1f27" text-anchor="middle" data-in="s21">both totals are equal after</text>
+<text x="1312.0" y="887.0" font-size="19" font-weight="400" fill="#1b1f27" text-anchor="middle" data-in="s21"><tspan font-style="italic">N* = (S<tspan dy="5" font-size="0.72em">P</tspan><tspan dy="-5">​</tspan> − S<tspan dy="5" font-size="0.72em">C</tspan><tspan dy="-5">​</tspan>) / (e<tspan dy="5" font-size="0.72em">C</tspan><tspan dy="-5">​</tspan> − e<tspan dy="5" font-size="0.72em">P</tspan><tspan dy="-5">​</tspan>)</tspan></text>
+<text x="1312.0" y="913.0" font-size="19" font-weight="400" fill="#1b1f27" text-anchor="middle" data-in="s21">queries, if a PINN query is cheaper</text>
+<polyline class="conn" points="350.0,870.0 397.0,870.0" fill="none" stroke="#3a4250" stroke-width="1.8" marker-end="url(#mk)"/>
+<text x="375.0" y="858.0" font-size="18" font-weight="700" fill="#1b1f27" text-anchor="middle" data-in="free">YES</text>
+<polyline class="conn" points="736.0,870.0 769.0,870.0" fill="none" stroke="#3a4250" stroke-width="1.8" marker-end="url(#mk)"/>
+<polyline class="conn" points="1108.0,870.0 1141.0,870.0" fill="none" stroke="#3a4250" stroke-width="1.8" marker-end="url(#mk)"/>
+<rect id="s22" data-kind="rect" x="772.0" y="962.0" width="708.0" height="82" rx="8" fill="#FFF4E5" stroke="#C7781A" stroke-width="1.6"/>
+<circle cx="798.0" cy="988.0" r="15" fill="#B4650B"/>
+<text x="798.0" y="994.0" font-size="17" font-weight="700" fill="#ffffff" text-anchor="middle" data-in="free" data-num="1">13</text>
+<text x="1126.0" y="994.0" font-size="21" font-weight="700" fill="#1b1f27" text-anchor="middle" data-in="s22">Result for each accuracy target</text>
+<text x="1126.0" y="1020.0" font-size="19" font-weight="400" fill="#1b1f27" text-anchor="middle" data-in="s22"><tspan font-style="italic">N*</tspan> for energy and for run time with an uncertainty range, or none</text>
+<polyline class="conn" points="1312.0,937.0 1312.0,959.0" fill="none" stroke="#3a4250" stroke-width="1.8" marker-end="url(#mk)"/>
+<rect id="s23" data-kind="rect" x="30" y="962.0" width="320" height="82" rx="8" fill="#FBEDE8" stroke="#B5532E" stroke-width="1.6"/>
+<text x="190.0" y="994.0" font-size="21" font-weight="700" fill="#1b1f27" text-anchor="middle" data-in="s23">Not accurate enough</text>
+<text x="190.0" y="1020.0" font-size="19" font-weight="400" fill="#1b1f27" text-anchor="middle" data-in="s23">recorded, no <tspan font-style="italic">N*</tspan> for this target</text>
+<polyline class="conn" points="190.0,940.0 190.0,959.0" fill="none" stroke="#3a4250" stroke-width="1.8" marker-end="url(#mk)"/>
+<text x="202.0" y="956.0" font-size="18" font-weight="700" fill="#1b1f27" text-anchor="start" data-in="free">NO</text>
+<polyline class="conn" points="350.0,1003.0 769.0,1003.0" fill="none" stroke="#3a4250" stroke-width="1.8" marker-end="url(#mk)"/>
+<text x="561.0" y="991.0" font-size="16" font-weight="400" fill="#4b5563" text-anchor="middle" data-in="free">reported</text>
+</svg>
