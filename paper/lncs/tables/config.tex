@@ -1,29 +1,30 @@
 % Values copied from configs/w0-*.toml and configs/w1-*.toml at commit 88678d1.
-\begin{table}[!tbp]
-\caption{Settings of the two workloads, copied from the files in \texttt{configs/}. W0 values are pilot settings. W1 network and training values are the starting recipe of the tuning search. The short W1 timing runs used 200 Adam steps and at most 20 L-BFGS iterations.}\label{tab:config}
+\begin{table}[!tb]
+\caption{Main settings of the two workloads.}\label{tab:config}
 \centering
-\scriptsize
-\setlength{\tabcolsep}{3pt}
-\renewcommand{\arraystretch}{1.06}
-\begin{tabularx}{\textwidth}{@{}P{1.75cm}LL@{}}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}P{2.3cm}LL@{}}
 \toprule
-Item & W0 (one-dimensional pilot) & W1 (three-layer chip) \\
+Setting & W0 & W1 \\
 \midrule
-Chip & $1\times1\times0.55$\,mm; $k=0.1$\,W/(m\,K) & Same size; layers end at 0.10, 0.15 and 0.55\,mm with $k=20$, 1 and 1\,W/(m\,K) \\
-Heat source & $1.25\times10^{7}$\,W/m$^3$ in $0.25\le z\le0.30$\,mm & Ten blocks in the middle layer, $2.5\times10^{8}$ to $10^{9}$\,W/m$^3$ \\
-Parameter sets & 8 validation and 20 held-out pairs; seeds 1 and 2 & 12 validation pairs (4 near the corners) and 20 held-out pairs; seeds 3 and 4 \\
-Output grid $G$ & $1\times1\times56$ points & $101\times101\times56=571{,}256$ points \\
-References & 44, 88 and 176 cells in $z$ & $50\times50\times44$, $100\times100\times88$ and $200\times200\times176$ cells \\
-Sweep grids & 11, 22 and 44 cells in $z$ & Six grids from $25\times25\times11$ to $100\times100\times88$ cells \\
-Sweep solvers & LU; CG+AMG, reused or rebuilt; CG+ILU; rtol $10^{-3}$ and $10^{-6}$ & Same; LU only up to 110,000 cells; windows of at least 1\,s \\
-Network & tanh, 3 hidden layers; width 32, picked 64; float64 & One such network per layer; width 64; float64 \\
-Adam & 2000 steps; rate $10^{-3}$, times 0.9 every 1000 steps & Same \\
-Points per Adam step & 2000 interior and 200 per face; picked 4000 and 400 & 1334 per layer; 400 per cooled face, interface and pair of sides \\
-L-BFGS & At most 2000 iterations on 4000 interior and 400 points per face & At most 2000 iterations; same points as one Adam step \\
-Loss weights & PDE 1; Robin 1, picked 1000 & PDE 1; all other terms 1000 \\
-Gate & Worst held-out error at $10^{-2}$ and $10^{-3}$ & Same \\
-Trials & $K=4000$, $R=10$, gaps 1--5\,s & $R=10$; $K$ set for blocks of at least 5\,s \\
-Analysis & None, since the PINN missed the gate & 9999 resamples at 95\%; drift limit 0.01 per block; $f=2$ \\
+\multicolumn{3}{@{}l}{\textit{Problem}} \\
+Heat source & $1.25\times10^{7}$\,W/m$^3$ for $0.25\le z\le0.30$\,mm & Ten blocks, $2.5\times10^{8}$ to $10^{9}$\,W/m$^3$ \\
+Chip layers & One & Three, ending at 0.10, 0.15 and 0.55\,mm \\
+Output grid $G$ & 56 points in $z$ & $101\times101\times56$ points \\
+\addlinespace
+\multicolumn{3}{@{}l}{\textit{Classical solver}} \\
+Reference grids & 44, 88 and 176 cells in $z$ & $50\times50\times44$ to $200\times200\times176$ cells \\
+Sweep grids & 11, 22 and 44 cells in $z$ & $25\times25\times11$ to $100\times100\times88$ cells \\
+CG tolerance & \multicolumn{2}{l@{}}{$10^{-3}$ and $10^{-6}$} \\
+\addlinespace
+\multicolumn{3}{@{}l}{\textit{PINN}} \\
+Network & 3 hidden layers of width 64 & One such network per chip layer \\
+Adam & \multicolumn{2}{l@{}}{2000 steps at rate $10^{-3}$, times 0.9 every 1000 steps} \\
+L-BFGS & \multicolumn{2}{l@{}}{At most 2000 iterations} \\
+Points per step & 4000 inside, 400 per face & 1334 per layer, 400 per face group \\
+Loss weights & 1 inside, 1000 on cooled faces & 1 inside, 1000 on all other terms \\
 \bottomrule
 \end{tabularx}
 \end{table}

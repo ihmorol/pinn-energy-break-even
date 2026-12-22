@@ -1,4 +1,4 @@
-"""Result figures and the W1 cost-term table for the LNCS paper, from the committed run records.
+"""Result figures and the W0 and W1 result tables for the LNCS paper, from the committed run records.
 
 Costs and gate errors are read from experiments/records/. The W1 sweep values and the validation errors are only in
 raw outputs on the pilot machine, so they are typed below from docs/research-plan.md Sec. 8, which states them.
@@ -6,7 +6,7 @@ raw outputs on the pilot machine, so they are typed below from docs/research-pla
 Run from the repository root:
   uv run --isolated --no-project --python 3.13 --with "matplotlib==3.11.2" --with "numpy==2.5.3" \
     python paper/lncs/figures/src/make_results.py
-It writes figures/{w0-setup-bound,w0-gates,w1-query,study-energy}.{pdf,png} and tables/w1-terms.tex, and prints the
+It writes figures/{w0-setup-bound,w0-gates,w1-query,study-energy}.{pdf,png} and tables/{w0-pilot,w1-terms}.tex, and prints the
 derived numbers that the text of Sections 5 and 6 uses.
 """
 
@@ -235,34 +235,40 @@ def study_energy():
     return fig
 
 
-def terms_table():
+def latex_table(name, source, caption, columns, head, rows, note=()):
+    text = "\n".join([
+        f"% Made by figures/src/make_results.py from {source}; do not edit.", "\\begin{table}[!tb]",
+        f"\\caption{{{caption}}}\\label{{tab:{name}}}", "\\centering", "\\footnotesize", "\\setlength{\\tabcolsep}{4pt}",
+        "\\renewcommand{\\arraystretch}{1.15}", f"\\begin{{tabularx}}{{\\textwidth}}{{@{{}}{columns}@{{}}}}", "\\toprule",
+        *head, "\\midrule", *rows, "\\bottomrule", *note, "\\end{tabularx}", "\\end{table}", ""])
+    (PAPER / "tables" / f"{name}.tex").write_text(text, encoding="utf-8", newline="\n")
+
+
+def tables():
+    def sci(x):
+        mantissa, exponent = f"{x:.2e}".split("e")
+        return f"${mantissa}\\times10^{{{int(exponent)}}}$"
+
     rows = []
-    for t, (grid, s, j) in SWEEP.items():
-        rows.append(f"$\\eC$ at $10^{{{round(np.log10(t))}}}$ & CG+AMG, ${grid.replace(' × ', chr(92) + 'times')}$ cells & "
-                    f"{s * 1e3:.1f}\\,ms & {j:.2f}\\,J (package) & Provisional \\\\")
-    for (d, w), c in STEPS.items():
-        rows.append(f"$\\eP$, {d} & Width {w}, validation window & {c['q_s'] * 1e3:.0f}\\,ms & {c['q_J']:.1f}\\,J & "
-                    "Upper estimate \\\\")
-    rows.append("\\addlinespace")
-    for (d, w), c in STEPS.items():
-        rows.append(f"Adam step, {d} & Width {w}, mean of 200 steps & {c['step_s'] * 1e3:.0f}\\,ms & {c['step_J']:.1f}\\,J & "
-                    "Measured \\\\")
-    s, j = W1_VAL_REFERENCES
-    rows += [f"Part of $\\SP$ & 12 validation reference solves & {s:.0f}\\,s & {j / 1e3:.1f}\\,kJ (package) & Measured \\\\",
-             "\\addlinespace",
-             "$\\SC$ & Setup of the selected solver & -- & -- & After the sweep is rerun \\\\",
-             "$T_{\\mathrm{tune}}$, $T_{\\mathrm{att}}$, $\\ppass$ & Tuning search, three seeds, gate & -- & -- & Not run \\\\",
-             "$\\NJ$, $\\Ns$ & Metered trials & -- & -- & Not run \\\\"]
-    return "\n".join([
-        "% Made by figures/src/make_results.py from the W1 estimate records and docs/research-plan.md Sec. 8; do not edit.",
-        "\\begin{table}[!tbp]",
-        "\\caption{W1 cost terms after the estimate runs. Energies cover the CPU package plus the GPU board unless marked "
-        "``package''. The PINNs in this table had 200 Adam steps and a short L-BFGS phase, so their query cost is known "
-        "but their accuracy is not. The Adam-step values include three validation passes. No break-even count follows from this table.}\\label{tab:w1-terms}",
-        "\\centering", "\\scriptsize", "\\setlength{\\tabcolsep}{2.5pt}", "\\renewcommand{\\arraystretch}{1.06}",
-        "\\begin{tabularx}{\\textwidth}{@{}P{2.2cm}LP{1.3cm}P{2.3cm}P{2.6cm}@{}}", "\\toprule",
-        "Term & Setting & Time & Energy & Status \\\\", "\\midrule", *rows, "\\bottomrule", "\\end{tabularx}",
-        "\\end{table}", ""])
+    for name, run, target, result in (
+            ("Classical, 22 cells", "20261209T184622Z", 1e-2, "Passed $10^{-2}$"),
+            ("Classical, 44 cells", "20261209T184625Z", 1e-3, "Passed $10^{-3}$"),
+            ("PINN, pilot", "20261209T184632Z", None, "Missed both"),
+            ("PINN, split (later)", "20261212T142737Z", None, "Passed $10^{-2}$ only")):
+        c = classical(target) if target else None
+        cost = f"{c['e_s'] * 1e3:.3f} & {c['e_J'] * 1e3:.1f}" if c else "-- & --"
+        rows.append(f"{name} & {' & '.join(map(sci, gate_notes(run)))} & {result} & {cost} \\\\")
+    latex_table("w0-pilot", "the W0 gate and trial records", "W0 accuracy and query cost.", "Llllrr",
+                ["Model & Worst error & Mean error & Gate & Time (ms) & Energy (mJ) \\\\"], rows)
+
+    rows = [f"Classical, target $10^{{{round(np.log10(t))}}}$ & {s * 1e3:.0f} & {j:.1f}$^{{*}}$ & -- & -- \\\\"
+            for t, (_, s, j) in SWEEP.items()]
+    rows += [f"PINN, {d}, width {w} & {c['q_s'] * 1e3:.0f} & {c['q_J']:.1f} & {c['step_s'] * 1e3:.0f} & {c['step_J']:.1f} \\\\"
+             for (d, w), c in STEPS.items()]
+    latex_table("w1-terms", "the W1 step-cost records and docs/research-plan.md Sec. 8", "Early W1 cost estimates.", "Lrrrr",
+                [" & \\multicolumn{2}{c}{One query} & \\multicolumn{2}{c}{One Adam step} \\\\",
+                 "\\cmidrule(lr){2-3}\\cmidrule(l){4-5}", "Method & Time (ms) & Energy (J) & Time (ms) & Energy (J) \\\\"],
+                rows, ["\\multicolumn{5}{@{}l}{$^{*}$ CPU package only.}"])
 
 
 if __name__ == "__main__":
@@ -275,7 +281,7 @@ if __name__ == "__main__":
         for ext in ("pdf", "png"):
             fig.savefig(PAPER / "figures" / f"{name}.{ext}", dpi=300, metadata={"CreationDate": None} if ext == "pdf" else None)
         plt.close(fig)
-    (PAPER / "tables" / "w1-terms.tex").write_text(terms_table(), encoding="utf-8", newline="\n")
+    tables()
 
     print(f"W0 setup: all {setup_j.sum():.1f} J, {setup_s.sum():.1f} s; final {setup_j[FINAL]:.1f} J, {setup_s[FINAL]:.1f} s; "
           f"ratio {setup_j.sum() / setup_j[FINAL]:.2f} in J, {setup_s.sum() / setup_s[FINAL]:.2f} in s")

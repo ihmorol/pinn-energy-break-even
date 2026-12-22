@@ -1,24 +1,21 @@
-\begin{table}[!tbp]
-\caption{Runs of the study, in order, and their state on 22 December 2026.}\label{tab:matrix}
+\begin{table}[!tb]
+\caption{State of the runs on 22 December 2026.}\label{tab:matrix}
 \centering
-\scriptsize
-\setlength{\tabcolsep}{2.5pt}
-\renewcommand{\arraystretch}{1.08}
-\begin{tabularx}{\textwidth}{@{}P{0.85cm}P{2.3cm}LP{1.9cm}P{3.1cm}@{}}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}P{3.7cm}P{4.6cm}L@{}}
 \toprule
-Stage & Run & Methods and repeats & Device & State \\
+Run & W0 & W1 \\
 \midrule
-1, W0 & Counter and solver checks & Counter resolution and idle power; observed order; references & CPU, GPU & Done \\
-1, W0 & Error-matching sweep & LU; CG+AMG; CG+ILU; 3 grids; 2 tolerances & CPU & Done \\
-1, W0 & End-to-end pilot & 13 recipes on seed 0; seeds 1 and 2 of the picked recipe; gate; classical trials & CPU & Done; classical solver passed, PINN missed \\
-1, W0 & Split-network check & Two widths, seed 0; gate & CPU & Done; passed $10^{-2}$, missed $10^{-3}$ \\
-1, W1 & References and sweep & As for W0; 12 and 20 pairs & CPU & References done; sweep to be repeated \\
-1, W1 & Step cost and query timing & Widths 32 and 64; 200 Adam steps & CPU, GPU & Done \\
-1, W1 & Tuning and predictor & Tuning search fixed in advance; short pilot runs & CPU & Not run; budget cap awaits approval \\
-1, W1 & Training and gate & Three seeds of the picked recipe; both methods gated & CPU & Not run \\
-1, W1 & Metered trials & PINN and classical solver per target; $1+R$ blocks of $K$ & PINN: CPU, GPU; solver: CPU & Not run \\
-1, W1 & Warm start & CG+AMG from the PINN guess and from zero & CPU & Not run \\
-2 & Map and second machine & W1b ($m=2,5,10$); W2 (transient); W3 (optional); second machine if approved & As Stage~1 & Not run \\
+Solver check and references & Done & Done \\
+Classical sweep & Done & Done once, to be repeated \\
+Short timing runs & Done & Done \\
+PINN tuning search & Done, 13 recipes & Not run \\
+Training with three seeds & Done & Not run \\
+Accuracy gate & Classical passed, PINN missed & Not run \\
+Query trials & Classical only & Not run \\
+Predictor and warm start & -- & Not run \\
 \bottomrule
 \end{tabularx}
 \end{table}

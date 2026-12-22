@@ -1,18 +1,18 @@
-\begin{table}[!htb]
-\caption{Gaps in the reviewed work and the planned comparisons.}\label{tab:gaps}
+\begin{table}[!tb]
+\caption{The five gaps and how we address them.}\label{tab:gaps}
 \centering
-\scriptsize
-\setlength{\tabcolsep}{3pt}
-\renewcommand{\arraystretch}{1.1}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.2}
 \begin{tabularx}{\textwidth}{@{}P{2.0cm}LLL@{}}
 \toprule
 Gap & Past work & Why it matters & What we do \\
 \midrule
-Energy for both methods & Direct PINN comparisons report runtime~\cite{markidis2021,grossmann2024}. & Runtime alone cannot show how much energy each method uses. & Compare joules over one boundary at matched accuracy. \\
-Full-cost break-even at matched accuracy & The break-even examples use training data and omit tuning and failures from the cost~\cite{winkler2026,eshaghi2026}. & Setup costs and accuracy affect which method is cheaper at a given query count. & Charge tuning and all training attempts. Use an error-matched baseline on the same machine. \\
-Break-even map & The published break-even rows cover data-trained flow models and a warm start~\cite{winkler2026,eshaghi2026}. & A count for one setting may not apply when the error target or workload changes. & Compare targets and devices on W1. Vary parameter count and PDE type in Stage~2. \\
-Checked pilot prediction & The examples give a cost formula or report break-even counts~\cite{mcgreivy2024,winkler2026}. & A short run could help decide whether full training is worth the cost. & Record a pilot prediction and check it against the trial outcome. \\
-Full-cost warm-start energy & NOWS reports runtime. DeepOHeat-v1 reports thermal optimisation time with GMRES refinement~\cite{eshaghi2026,yu2026deepoheatv1}. & A reduction in solver iterations leaves the energy cost of using the learned guess open. & Compare CG with AMG with and without a PINN guess, charging training. \\
+Energy of both methods & Reports runtime only~\cite{markidis2021,grossmann2024} & A faster query may draw more power & Measure joules for both methods \\
+Full training cost & Leaves out tuning and failed runs~\cite{winkler2026,eshaghi2026} & The PINN looks cheaper than it is & Count every training attempt \\
+Break-even map & Covers data-trained models and one warm start~\cite{winkler2026,eshaghi2026} & One count may not hold for another target & Vary the target and the device \\
+Early prediction & Gives a formula or a count, not a checked prediction~\cite{mcgreivy2024,winkler2026} & A short run could save a full training & Predict first, then check \\
+Warm-start energy & Reports runtime only~\cite{eshaghi2026,yu2026deepoheatv1} & Fewer iterations may not repay the training & Run the same solver with and without the PINN guess \\
 \bottomrule
 \end{tabularx}
 \end{table}

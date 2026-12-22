@@ -23,7 +23,7 @@
 \node[group, fit=(s1)(s5)] (stops) {};
 \draw[->] (train.south) -- (train.south |- stops.north) node[midway, right, tag] {one stop label};
 
-\node[box, text width=112mm] (rec) at (6.05,-3.4) {Run record and ledger row: energy and time of the setup, training and validation windows, stop label, hashes\\Every attempt is charged to $S_{\mathrm{P}}$, whatever its label};
+\node[box, text width=112mm] (rec) at (6.05,-3.4) {Run record: energy and time of the setup, training and validation windows, stop label, hashes\\Every attempt counts in $S_{\mathrm{P}}$, whatever its label};
 \draw[->] (stops.south) -- (stops.south |- rec.north);
 
 \node[box, text width=33mm] (sel) at (1.75,-5.15) {Choose recipe, then seed,\\on the validation pairs only};

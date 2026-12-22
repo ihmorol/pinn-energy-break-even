@@ -1,100 +1,101 @@
 \section{Results}\label{sec:results}
 
-The results so far come from the W0 pilot and from the runs that prepare W1. They show how the two methods behave under the gate, what the training search cost and what one query costs. The metered W1 trials have not run. So this section gives no measured break-even count, and each early reading below is marked as an estimate.
-
-\subsection{Hypotheses}\label{sec:r-hyp}
-
-\input{tables/hypotheses}
-
-Table~\ref{tab:hyp} lists eight hypotheses, each linked to a gap. H1 tests if energy and runtime give different answers. H2 tests if the full training cost matters. To do so, it recomputes $\Nstar$ from the final attempt alone. H3 asks if W1 breaks even within the measured queries. H4 to H6 describe the map, and H5 needs Stage~2. H7 checks the predictor, and H8 checks the warm start. We do not assume that any hypothesis is true. All eight need the W1 trials or Stage~2, so none has been tested yet.
+The results come from the W0 pilot and from the runs that prepare W1. The W1 query trials have not run, so we give no measured break-even point. We mark every estimate.
 
 \subsection{W0 Pilot}\label{sec:r-w0}
 
 \input{tables/w0-pilot}
-\begin{figure}[!tbp]
+
+W0 has an exact solution, so it tests the code, the counters and the gate. We fixed the rules of Section~\ref{sec:m-solvers} before any training. Each attempt had a fixed budget and no attempt was repeated. Table~\ref{tab:w0-pilot} gives the result.
+
+The classical solver passed both targets. The sweep chose sparse LU with 22 cells in $z$ for $10^{-2}$ and 44 cells for $10^{-3}$. One query took less than 0.4\,ms and about 17\,mJ. The idle GPU board adds about 5\,mJ of this. Most of the CPU energy is idle draw as well: the package drew 30.4\,W during the blocks and 26.7 to 26.9\,W at idle. Each block had 4000 queries and lasted about 1.5\,s, and the values changed by 2\% to 3\% between blocks. The sweep windows had only 8 solves, so the energy ranking of the grids is within the counter noise. W1 uses longer windows for this reason.
+
+\begin{figure}[!tb]
 \centering
 \includegraphics[width=\textwidth]{figures/w0-pilot-recipes.pdf}
-\caption{Best validation error of the 15 W0 training attempts, on a log scale. The error of a model is its largest relative L2 error over the 8 validation sets. Each label names how the recipe differs from the base recipe: 2000 Adam steps, then at most 2000 L-BFGS iterations, width 32 and Robin weight 1. All attempts ran in float64 on the CPU and stopped at their fixed budget. No recipe met $10^{-2}$ on the validation set, so the rule picked the one with the lowest error.}\label{fig:w0-recipes}
+\caption{Best validation error of the 15 W0 training attempts.}\label{fig:w0-recipes}
 \end{figure}
-\begin{figure}[!tbp]
+
+The PINN missed both targets. Figure~\ref{fig:w0-recipes} shows its 13 recipes and the two extra seeds. The base recipe has 2000 Adam steps, at most 2000 L-BFGS iterations, width 32 and weight 1 on the cooled faces (the Robin weight). Each label names what changed. With weight 1, all seven recipes ended between 0.099 and 0.152. Longer training lowered the loss but raised the validation error. The reason is that the exact $\theta''$ jumps by $s=125$ at the edges of the heat layer. A smooth network leaves a large residual there, and this residual hides the terms of the cooled faces. A weight of 1000 cut the error from 0.129 to 0.020 at the same budget. No recipe met $10^{-2}$ on the validation pairs, so the rule picked the one with the lowest error. Its three seeds reached 0.0135, 0.0233 and 0.0192.
+
+\begin{figure}[!tb]
 \centering
 \includegraphics[width=\textwidth]{figures/w0-pilot-heldout.pdf}
-\caption{W0 gate on the 20 held-out parameter sets. (a) Errors of the two classical settings and of the picked PINN (seed 0). Points in a row are spread by rank only to keep them apart. Dashed lines mark the targets. (b) PINN error at each held-out set. Squares are the 8 validation sets, and the dotted square is the parameter box. The two worst errors lie at corners of the box, outside the region the validation sets cover.}\label{fig:w0-heldout}
+\caption{W0 held-out errors (a) by method and (b) over the cooling range.}\label{fig:w0-heldout}
 \end{figure}
 
-We ran the W0 accuracy gates and metered the classical queries that passed. W0 has an exact solution, so the pilot tests the code and the counters. It gives no break-even. The pilot machine ran Windows~11. So the CPU counters came from the Windows energy meter, which reports the RAPL package and core values, and not from Linux powercap. The GPU counter was NVML. Before any training, we fixed four rules for W0. The gate uses the worst held-out error. Each attempt stops at a fixed budget. One recipe trains seeds 0, 1 and 2 with no retries, and the gate judges the seed with the lowest validation error. The recipe is the one with the lowest training energy among those that meet the target on the validation set. If none does, it is the one with the lowest validation error. The held-out set is never used to choose. Every run has a record in the repository. Table~\ref{tab:w0-pilot} gives the result.
+Figure~\ref{fig:w0-heldout} shows the gate. The best seed met $10^{-2}$ on 12 of the 20 held-out pairs, but its worst error was $4.82\times10^{-2}$. The two worst errors lie at the corners $(333,333)$ and $(1000,333)$\,W/(m$^2$\,K). The validation pairs, shown as squares, do not reach these corners. They cover only 362 to 949 for $h_{\mathrm{top}}$ and 416 to 959 for $h_{\mathrm{bot}}$. So the choice of recipe could not see this problem. The PINN has no query trials, and W0 gives no $\eP$. Its 15 attempts used 84.8\,kJ, with the idle GPU board included, and all of it counts in $\SP$.
 
-The sweep on the validation set chose sparse LU, with 22 cells in $z$ for $10^{-2}$ and 44 cells for $10^{-3}$. Both settings passed their gates with a wide margin. Each sweep window held only 8 solves, or 4 to 5\,ms. So the energy ranking of the grids lies within the counter noise, and W1 needs longer sweep windows. For the query blocks we set $K=4000$ instead of the placeholder 100, so each block lasted about 1.5\,s. Between blocks, the time and the package energy per query varied by 2\% to 3\%. Most of the package energy is idle draw: the package drew 30.4\,W during the blocks and 26.7 to 26.9\,W at idle. The idle GPU board adds about 5\,mJ per query to the whole boundary.
-
-Figure~\ref{fig:w0-recipes} shows the 13 recipes we tried on seed 0. At Robin weight 1, all seven ended between 0.099 and 0.152. Longer Adam and L-BFGS phases lowered the loss but raised the validation error. The cause is the strong-form loss. The exact $\theta''$ jumps by $s=125$ at the edges of the heat layer. A smooth network leaves a large residual there, and at weight 1 this residual swamps the Robin terms. Setting $\lambda_{\mathrm{top}}=\lambda_{\mathrm{bot}}=1000$ cut the validation error from 0.129 to 0.020 at the same budget. No recipe met $10^{-2}$ on the validation set. So the rule picked the lowest error: Robin weight 1000, 4000 points per Adam step and width 64. Its seeds 0, 1 and 2 reached 0.0135, 0.0233 and 0.0192.
-
-Figure~\ref{fig:w0-heldout} shows the gate. The seed-0 model met $10^{-2}$ on 12 of the 20 held-out sets. But its worst error was $4.82\times10^{-2}$, so it missed both targets. Its two worst errors lie at corners of the parameter box, $(h_{\mathrm{top}},h_{\mathrm{bot}})=(333,333)$ and $(1000,333)$\,W/(m$^2$\,K). The validation sets span 362 to 949\,W/(m$^2$\,K) for $h_{\mathrm{top}}$ and 416 to 959 for $h_{\mathrm{bot}}$. So the choice of recipe could not see these corners, and the W1 validation set should include them. By the retry rule, this miss is the W0 result. The PINN therefore has no query blocks, and W0 gives no $\eP$. Its 15 training attempts used 84.8\,kJ in their training windows, all of which count in $\SP$. During the CPU training the GPU board stayed at its idle draw of 12.7 to 13.5\,W, which is part of that value.
-
-\subsection{W0 Split-Network Check}\label{sec:r-split}
-
-\begin{figure}[!tbp]
+\begin{figure}[!tb]
 \centering
 \includegraphics[width=\textwidth]{figures/w0-gates.pdf}
-\caption{W0 gate results of all four models. A model passes a target only if its filled point lies left of the dashed line. The number is the worst held-out error. For both PINNs the worst held-out error is about three times the worst validation error.}\label{fig:w0-gates}
+\caption{Mean and worst errors of the four W0 models.}\label{fig:w0-gates}
 \end{figure}
 
-After the pilot we tested one possible fix on W0. We split the network at the two faces of the heat layer, where $\theta''$ jumps, and trained seed 0 only. At width 64 the validation error fell from 0.0135 to $1.34\times10^{-3}$. This model passed the gate at $10^{-2}$ with a worst held-out error of $3.64\times10^{-3}$ and a mean of $1.06\times10^{-3}$. It missed $10^{-3}$. Its two worst errors were again at low-cooling corners. We ran no query blocks for it. The check does not replace the W0 result in Table~\ref{tab:w0-pilot}, and its training cost counts in the W1 tuning ledger. It is one seed on a one-dimensional problem, so it can guide the W1 search but does not show that a PINN will pass there.
+After the pilot we tested one fix. We split the network at the two edges of the heat layer and trained it with seed 0 only. Its validation error fell from 0.0135 to $1.34\times10^{-3}$. It passed $10^{-2}$ with a worst held-out error of $3.64\times10^{-3}$ and missed $10^{-3}$. This is one seed on a one-dimensional problem. It guides the W1 search but does not replace the pilot result, and we ran no query trials for it.
 
-Figure~\ref{fig:w0-gates} puts the four models side by side. The mean error hides the problem. The split network has a mean just above $10^{-3}$, but its worst error is more than three times larger. For both PINNs the validation pairs were also too optimistic: the worst held-out error was 3.6 times the worst validation error for the pilot recipe and 2.7 times for the split network. For W1 we therefore added four validation pairs near the corners. The classical errors stay within a factor of 1.3 of their mean.
+Figure~\ref{fig:w0-gates} shows why the worst error matters. The mean error of the split network is just above $10^{-3}$, but its worst error is more than three times larger. The validation pairs were also too optimistic. The worst held-out error was 3.6 times the worst validation error for the pilot PINN and 2.7 times for the split network. So we added four W1 validation pairs near the corners.
 
-\subsection{What the Pilot Says About Break-Even}\label{sec:r-bound}
-
-\begin{figure}[!tbp]
+\begin{figure}[!tb]
 \centering
 \includegraphics[width=\textwidth]{figures/w0-setup-bound.pdf}
-\caption{Setup cost of the W0 PINN against the measured cost of the classical solver at $10^{-2}$. (a) Training energy added up over the 15 attempts. (b) Classical cost line from the metered blocks, extended beyond the 40,000 measured queries, and two setup levels of the PINN. The dots mark where the classical solver has used as much energy as the PINN setup alone. They are lower bounds for a PINN with this setup cost, not break-even counts, because this PINN missed its gate and its query cost is set to zero.}\label{fig:w0-bound}
+\caption{(a) Training energy of the W0 PINN and (b) the queries needed to match it.}\label{fig:w0-bound}
 \end{figure}
 
-W0 has no break-even count. The PINN missed its gate, so $\ppass=0$ and Eq.~(\ref{eq:setup}) gives no finite setup cost. The records still answer a simpler question. How many queries would be needed if a PINN with this training cost had passed and its queries used no energy at all? Since $\eP\ge0$ and $\SP>\SC$, Eq.~(\ref{eq:nstar}) gives
+W0 has no break-even point, because the pilot PINN missed its gate. But we can ask a simpler question. How many queries would repay this training if the PINN had passed and its queries used no energy? Since $\eP\ge0$ and $\SP>\SC$, Eq.~(\ref{eq:nstar}) gives
 \begin{equation}
 \Nstar \ge \frac{\SP-\SC}{\eC}\quad\text{whenever } \eC>\eP .
 \label{eq:bound}
 \end{equation}
+One classical query at $10^{-2}$ used 16.6\,mJ. Figure~\ref{fig:w0-bound} shows the two cases:
 
-Figure~\ref{fig:w0-bound} shows this bound with the measured W0 costs. The model sent to the gate used 5.5\,kJ in training. All 15 attempts used 84.8\,kJ, which is 15 times as much. A classical query at $10^{-2}$ used 16.6\,mJ over the whole boundary. With the final attempt alone, the bound is 0.33 million queries. With the full search it is 5.1 million. In runtime the two bounds are 0.28 and 4.4 million. The bound grows by the same factor as the setup cost, so leaving out the search would change the answer by a factor of 15. This is the effect that H2 tests on W1.
+\begin{itemize}
+\item \textbf{Only the attempt sent to the gate:} 5.5\,kJ of training needs at least 0.33 million queries.
+\item \textbf{All 15 attempts:} 84.8\,kJ of training needs at least 5.1 million queries.
+\end{itemize}
 
-The true count would be higher than the bound, and it may not exist. The validation window of the gated model gives a rough upper value for its query time, since it also includes the error computation. It is 0.57\,ms per query, against 0.38\,ms for the classical solver. The one-dimensional solve is so cheap that the network has almost nothing to save. This does not carry over to W1, where a classical query costs far more.
+In runtime the two values are 0.28 and 4.4 million. So leaving out the search would change the answer by a factor of about 15. These are lower bounds and not break-even points, and they go beyond the 40{,}000 queries we measured. The true number would be higher, or there may be none. In a validation run that also computes the error, the PINN took 0.57\,ms per query, against 0.38\,ms for the classical solver. The one-dimensional solve is so cheap that a network has almost nothing to save. W1 is different, because its classical query costs far more.
 
 \subsection{W1 Preparation Runs}\label{sec:r-w1}
 
 \input{tables/w1-terms}
-\begin{figure}[!tbp]
+
+The W1 reference fields passed their check. Their estimated error is $2.4\times10^{-5}$, about 42 times below the $10^{-3}$ target, and the observed order was 2.09 for all 32 pairs.
+
+The first sweep ran 40 classical settings. CG with a reused AMG hierarchy was the cheapest passing setting at both targets, in energy and in runtime. Its worst validation errors were $2.07\times10^{-3}$ at the first target and $8.68\times10^{-4}$ at the second. The second value is close to its target, so the held-out gate may still reject this setting. CG with ILU reached its limit of 1000 iterations on every grid. We skipped LU on the two largest grids because of its cost.
+
+These classical costs will change. At $10^{-3}$, 69.7 of the 79.1\,ms go into interpolating the solution to the 571{,}256 points of $G$. The solve itself takes only 8.5\,ms. The code finds the interpolation weights again in every query. In an unrecorded test, weights built once gave the same values in 2.9\,ms instead of 71\,ms. With this change a query would take about 12\,ms. We will make it and repeat the sweep before any trial. Without it, the comparison would favour the PINN.
+
+\begin{figure}[!tb]
 \centering
 \includegraphics[width=\textwidth]{figures/w1-query.pdf}
-\caption{Early cost of one W1 query on the output grid $G$. Classical values come from the provisional sweep, which metered only the CPU package. The hatched part adds an idle GPU board at 16\,W. PINN values come from one validation window of 12 queries per setting and include the error computation. The interpolation share was read only for the $10^{-3}$ grid. The networks are not trained to a target, so this figure compares query costs and not equal accuracy.}\label{fig:w1-query}
+\caption{Early estimates of the cost of one W1 query.}\label{fig:w1-query}
 \end{figure}
 
-The W1 references passed their check. The estimated reference error on $G$ is $2.4\times10^{-5}$, about 42 times below the tighter target. The observed order was 2.09 for all 32 pairs.
+Table~\ref{tab:w1-terms} and Fig.~\ref{fig:w1-query} compare one query. The PINNs had only 200 Adam steps, so this compares cost and not accuracy. Their values also include the error computation, so they are upper estimates. The best PINN was the network of width 32 on the GPU. It took 34\,ms, less than half the time of the classical query. But it used 5.8\,J, about the same as the classical solver, which needs 5.8 and 6.3\,J at the two targets once we add an idle GPU board. The other three PINN cases used about 2 to 5 times the energy of a classical query. Training shows a different order: one Adam step used less energy on the CPU than on the GPU at both widths. So W1 trains on the CPU.
 
-The first W1 sweep ran 40 classical settings. LU was skipped on the two largest grids because of its cost. CG with incomplete LU reached its limit of 1000 iterations on every grid. CG with a fixed AMG hierarchy was the cheapest passing setting for both targets, in energy and in runtime. It used $25\times25\times11$ cells for $10^{-2}$, with a worst validation error of $2.07\times10^{-3}$. It used $25\times25\times22$ cells for $10^{-3}$, with $8.68\times10^{-4}$. The second value is close to its target, so the held-out gate may still reject it.
+If these values hold in the trials, only the small network on the GPU could break even in energy, and the faster interpolation would remove even that. The setup cost is also large. We estimate 40 to 45\,kJ for one full training attempt, and the 12 validation references add 20.9\,kJ. At 5.8\,J per classical query, 40\,kJ needs at least about 7{,}000 queries by Eq.~(\ref{eq:bound}). So no break-even is a likely outcome for W1, but it is not a result yet.
 
-These query costs are provisional. At the $10^{-3}$ setting, 69.7 of the 79.1\,ms go into interpolating the solution to the 571,256 points of $G$. The linear solve takes 8.5\,ms. The code finds the interpolation weights again in every query, while the PINN prepares its input points once. In an unrecorded test, weights built once at setup gave the same values in 2.9\,ms instead of 71\,ms. With that change a classical query would take about 12\,ms. We will make the change and repeat the sweep before the predictor and the trials use $\eC$. Without it, the comparison would favour the PINN.
+\subsection{Discussion and Limits}\label{sec:r-discussion}
 
-Table~\ref{tab:w1-terms} and Fig.~\ref{fig:w1-query} give the PINN side. An Adam step used less energy on the CPU than on the GPU at both widths, so W1 trains on the CPU. For queries the order is different. The GPU at width 32 was the fastest and cheapest PINN placement. It took 34\,ms per query, less than half the time of the provisional classical query. Its energy was 5.8\,J, about the same as the estimated 5.8 and 6.3\,J of the classical solver. The GPU answers sooner but draws more power while it does so. This is the kind of difference between runtime and energy that H1 tests. The other three placements used about 2 to 5 times the energy of a classical query.
+The early results give three lessons:
 
-If these readings held in the trials, only the width-32 network on the GPU could reach a crossing in energy, and the planned interpolation change would remove even that. The PINN values are upper estimates, so the trials may give lower ones. We therefore treat ``no crossing'' as a likely outcome for W1 but not as a result.
+\begin{itemize}
+\item \textbf{Accuracy comes first.} The pilot PINN used 84.8\,kJ and gave no model that could be compared. Longer training did not help, but a higher boundary weight and a split network did.
+\item \textbf{The search is most of the cost.} Counting only the attempt sent to the gate would hide more than 90\% of the W0 training energy.
+\item \textbf{Faster is not always cheaper.} One W1 network answers about twice as fast as the classical solver at about the same energy.
+\end{itemize}
 
-The setup side is also large. We estimate 40 to 45\,kJ for one full W1 training attempt at width 64. The 12 validation reference solves add 20.9\,kJ. At the provisional 5.8\,J per classical query, one attempt of 40\,kJ alone sets a bound of about 7,000 queries by Eq.~(\ref{eq:bound}). A cheaper classical query raises this bound.
+They do not show that a PINN cannot repay its training. The W0 solve is unusually cheap, the W1 networks are not trained yet, and the W1 classical cost will change.
 
-\subsection{Energy Used by the Study}\label{sec:r-ledger}
-
-\begin{figure}[!tbp]
+\begin{figure}[!tb]
 \centering
 \includegraphics[width=\textwidth]{figures/study-energy.pdf}
-\caption{Metered energy of all recorded runs up to 12 December 2026, by activity. The GPU board was not metered in the sweeps, the reference solves and the gates, so the total is a lower value. Run windows include loading and saving, so the W0 training bar is slightly above the 84.8\,kJ of the training windows.}\label{fig:ledger}
+\caption{Energy used by all recorded runs up to 12 December 2026.}\label{fig:ledger}
 \end{figure}
 
-The recorded runs used 273.5\,kJ, or about 0.08\,kWh (Fig.~\ref{fig:ledger}). The W1 references and the classical sweep took 53\% of it. They do not enter the main break-even count, except for the validation references. So an error-matched comparison has a cost of its own, which we report apart from the methods. The W1 cap proposed for approval is 6,890\,kJ, which is 25 times the energy used so far.
+The study itself also uses energy (Fig.~\ref{fig:ledger}). All recorded runs used 273.5\,kJ, or about 0.08\,kWh. The W1 references and the classical sweep took 53\% of it, so a fair comparison has a cost of its own. The true total is higher, because the GPU board was not metered in the sweeps, the reference solves and the gates.
 
-The records also show a problem to solve before the trials. During the full CPU training attempts the package drew 36 to 39\,W on 9~December and 88\,W on 12~December, for similar work and the same thread count. No machine or software detail stored in the records differs between the two days, and we have not found the cause. For this reason we do not combine the energy of the split network with the classical query cost of the pilot. Both methods must be metered in the same power state, and the W0 energy values hold for the state of 9~December.
+One problem is still open. During full CPU training the package drew 36 to 39\,W on 9~December and 88\,W on 12~December, for similar work. We have not found the cause. So we do not combine energy values from the two days, and both methods must be metered in the same power state. Table~\ref{tab:threats} lists the other limits.
 
-\subsection{Discussion}\label{sec:r-discussion}
-
-The early results give three points for the main question. First, accuracy comes before energy. The pilot PINN used 84.8\,kJ and gave no model that could enter the comparison, while the classical solver passed both targets. Longer training did not help. The boundary weights and the split at the faces of the heat layer did. Second, the setup cost is mostly the search. A break-even count based on the last training run would hide more than 90\% of the W0 training energy. Third, a faster query is not always a cheaper one. The W1 timing runs show a network that is about twice as fast as the provisional classical query at about the same energy.
-
-These points explain why the trials must count every attempt and report joules and seconds separately. They do not show that a PINN cannot pay back its training. The W0 solve is unusually cheap, the W1 networks are not yet trained, and the W1 solver cost will change. A measured crossing on W1 would tell a designer after how many cooling settings the training pays back. A measured absence of one would tell them not to train for this use case.
+\input{tables/threats}

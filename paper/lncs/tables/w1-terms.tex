@@ -1,30 +1,23 @@
-% Made by figures/src/make_results.py from the W1 estimate records and docs/research-plan.md Sec. 8; do not edit.
-\begin{table}[!tbp]
-\caption{W1 cost terms after the estimate runs. Energies cover the CPU package plus the GPU board unless marked ``package''. The PINNs in this table had 200 Adam steps and a short L-BFGS phase, so their query cost is known but their accuracy is not. The Adam-step values include three validation passes. No break-even count follows from this table.}\label{tab:w1-terms}
+% Made by figures/src/make_results.py from the W1 step-cost records and docs/research-plan.md Sec. 8; do not edit.
+\begin{table}[!tb]
+\caption{Early W1 cost estimates.}\label{tab:w1-terms}
 \centering
-\scriptsize
-\setlength{\tabcolsep}{2.5pt}
-\renewcommand{\arraystretch}{1.06}
-\begin{tabularx}{\textwidth}{@{}P{2.2cm}LP{1.3cm}P{2.3cm}P{2.6cm}@{}}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}Lrrrr@{}}
 \toprule
-Term & Setting & Time & Energy & Status \\
+ & \multicolumn{2}{c}{One query} & \multicolumn{2}{c}{One Adam step} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Method & Time (ms) & Energy (J) & Time (ms) & Energy (J) \\
 \midrule
-$\eC$ at $10^{-2}$ & CG+AMG, $25\times25\times11$ cells & 73.8\,ms & 4.57\,J (package) & Provisional \\
-$\eC$ at $10^{-3}$ & CG+AMG, $25\times25\times22$ cells & 79.1\,ms & 5.07\,J (package) & Provisional \\
-$\eP$, CPU & Width 64, validation window & 256\,ms & 26.6\,J & Upper estimate \\
-$\eP$, CPU & Width 32, validation window & 114\,ms & 12.0\,J & Upper estimate \\
-$\eP$, GPU & Width 64, validation window & 81\,ms & 13.7\,J & Upper estimate \\
-$\eP$, GPU & Width 32, validation window & 34\,ms & 5.8\,J & Upper estimate \\
-\addlinespace
-Adam step, CPU & Width 64, mean of 200 steps & 107\,ms & 11.0\,J & Measured \\
-Adam step, CPU & Width 32, mean of 200 steps & 63\,ms & 6.5\,J & Measured \\
-Adam step, GPU & Width 64, mean of 200 steps & 103\,ms & 13.7\,J & Measured \\
-Adam step, GPU & Width 32, mean of 200 steps & 80\,ms & 10.5\,J & Measured \\
-Part of $\SP$ & 12 validation reference solves & 326\,s & 20.9\,kJ (package) & Measured \\
-\addlinespace
-$\SC$ & Setup of the selected solver & -- & -- & After the sweep is rerun \\
-$T_{\mathrm{tune}}$, $T_{\mathrm{att}}$, $\ppass$ & Tuning search, three seeds, gate & -- & -- & Not run \\
-$\NJ$, $\Ns$ & Metered trials & -- & -- & Not run \\
+Classical, target $10^{-2}$ & 74 & 4.6$^{*}$ & -- & -- \\
+Classical, target $10^{-3}$ & 79 & 5.1$^{*}$ & -- & -- \\
+PINN, CPU, width 64 & 256 & 26.6 & 107 & 11.0 \\
+PINN, CPU, width 32 & 114 & 12.0 & 63 & 6.5 \\
+PINN, GPU, width 64 & 81 & 13.7 & 103 & 13.7 \\
+PINN, GPU, width 32 & 34 & 5.8 & 80 & 10.5 \\
 \bottomrule
+\multicolumn{5}{@{}l}{$^{*}$ CPU package only.}
 \end{tabularx}
 \end{table}
