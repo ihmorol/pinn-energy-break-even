@@ -1,102 +1,174 @@
-\section{Method}\label{sec:method}
-
-In this section, we build a measurement plan from the five gaps. Table~\ref{tab:notation} gives the notation. Fig.~\ref{fig:overview} shows the whole protocol. Table~\ref{tab:design}, at the end of the section, gives the reason and the known risk of each design choice.
-
-\input{tables/notation}
+\section{Methodology}\label{sec:method}
 
 \begin{figure}[p]
 \centering
 \includegraphics[width=0.95\textwidth]{figures/method-overview.pdf}
-\caption{The measurement protocol. The classical solver (group 2) and the PINN (group 3) are built and checked separately. Both must then pass the same accuracy gate on held-out cooling pairs. Only then do the metered trials start (group 4). These trials give the setup and per-query costs in joules and in seconds. The break-even point $\Nstar$ follows from these costs.}\label{fig:overview}
+\caption{Measurement protocol from workload definition to break-even analysis. The classical and PINN paths come together at the held-out accuracy gate. Comparative trials follow only for targets that both methods meet. The diagram shows the protocol as planned. On the pilot machine the CPU package was read with the Windows Energy Meter instead of RAPL, and W1 uses 12 validation pairs instead of 8.}\label{fig:overview}
 \end{figure}
 
-\subsection{Overview}\label{sec:m-overview}
+\input{tables/notation}
 
-The protocol has four stages (Fig.~\ref{fig:overview}). First, we fix the problem, the parameter sets and the energy counters. We then run the whole chain once on the pilot problem W0. Second, we verify the classical solver and compute reference solutions. We also choose the cheapest solver setting for each accuracy target. Third, we fix the PINN tuning search in advance and record a predicted break-even point. We then train at least three seeds and log every attempt. Fourth, both methods must pass the same accuracy gate. A method that passes is metered, that is, measured with the energy counters. A method that fails is reported with its errors and its full cost.
-
-\subsection{Cost Model}\label{sec:m-cost}
-
-For one problem, accuracy target, machine and device, the cost of answering $N$ new queries is
-\begin{equation}
-E_{\mathrm{P}}(N) = \SP + N\eP,\qquad E_{\mathrm{C}}(N) = \SC + N\eC,\qquad E_{\mathrm{W}}(N) = \SW + N\eW,
-\label{eq:costlines}
-\end{equation}
-for the PINN, the classical solver and the warm start. A query is one new parameter pair, answered on the whole output grid $G$. When $\eC>\eP$, the PINN line and the classical line cross at
-\begin{equation}
-\Nstar = \frac{\SP - \SC}{\eC - \eP}.
-\label{eq:nstar}
-\end{equation}
-This cost formula comes from earlier work~\cite{mcgreivy2024,winkler2026}. We measure every term twice, once in joules and once in seconds. This gives $\NJ$ and $\Ns$. We report the two side by side and never combine them.
-
-The PINN setup cost includes the whole training cost. This covers the tuning search, every training attempt, the failed attempts and the final run. If the retry rule is fixed, its expected value is
-\begin{equation}
-\SP = T_{\mathrm{tune}} + \frac{T_{\mathrm{att}}}{\ppass},
-\label{eq:setup}
-\end{equation}
-where $T_{\mathrm{att}}$ is the mean cost of one attempt and $\ppass$ is the fraction of attempts that pass the gate. For example, with $\ppass = 0.5$ a user needs two attempts on average.
-
-The classical setup cost $\SC$ includes only work that stays valid for a new query. Examples are the grid and the matrix parts that do not depend on the cooling pair. In W1, a new cooling pair changes the matrix. So a factorization is rebuilt for every query. An AMG preconditioner built once may still be reused. This is allowed because CG still solves each query's own matrix to the same tolerance. The sweep measures both options. Gate runs, held-out reference solves and debugging are not part of $S$ or $e$. They count only in the study's own electricity record. Two items are still open: the validation reference solves and the classical sweep. We have not yet decided if they count as setup. So we will report $\Nstar$ with and without them.
-
-Equation~(\ref{eq:costlines}) assumes that every query costs about the same. We check this assumption with a drift test. The test takes the slope of the per-query cost over the block index and divides it by the mean cost. If the slope is above a limit fixed before the trials, we do not report a single $\Nstar$. Each result gets one of five outcome classes: a crossing within the measured queries; a crossing that needs extrapolation; no crossing; the PINN cheaper from the start; or a crossing that the interval cannot separate from no crossing.
-
-\subsection{Energy Measurement}\label{sec:m-energy}
-
-Energy comes from hardware counters. RAPL covers the CPU package, and NVML covers the GPU board. Each value is the difference of a cumulative counter over a metered window. On Intel CPUs, RAPL values were within a few percent of wall power after about two minutes of warm-up~\cite{khan2018}. Its counter also wraps, so long windows must count the wraps~\cite{khan2018}. On some GPUs, the NVIDIA sensor samples only part of the runtime~\cite{yang2024}. So we size GPU blocks on the pilot so that each block lasts at least 5\,s. We also leave random gaps between blocks. On a shared machine, RAPL also counts the energy of other jobs~\cite{henderson2020}. So no other job runs during a trial.
-
-Both methods are measured over one boundary: the CPU package plus the GPU board. We report two values. The first is the energy of the devices that the method uses. The second is the energy of the whole boundary, which includes the idle draw of the unused device. A GPU-only boundary~\cite{chung2025} would not include the CPU work of the classical solver. Idle power is recorded with each trial but is not subtracted. Queries are metered in blocks. One uncounted warm-up block comes first. It is followed by $R$ blocks of $K$ queries. The per-query cost is the block energy divided by $K$~\cite{chung2025}. The PINN is measured on the CPU and on the GPU. The classical solver is measured on the CPU only. We have no well-tuned GPU solver, and a solver that is not tuned would be a weak baseline.
-
-\subsection{Test Problems and Accuracy}\label{sec:m-gate}
-
-The problems are steady heat conduction in a chip. The top and bottom faces are cooled, and the sides are insulated~\cite{liu2023deepoheat}:
+The first group in Fig.~\ref{fig:overview} defines what each query asks the solver to do. We model steady heat conduction in a rectangular chip of size $1\times1\times0.55$\,mm. Heat originates inside the chip and leaves through its top and bottom faces. The four side faces are insulated. If $T$ is temperature, $k(z)$ is the conductivity of a layer, and $q_V$ is the rate of heat generation per unit volume, the model is~\cite{liu2023deepoheat}:
 \begin{equation}
 \nabla\cdot\bigl(k(z)\nabla T\bigr) + q_V = 0,\qquad -k\,\frac{\partial T}{\partial n} = h\,(T - T_{\mathrm{amb}})\ \text{on top and bottom}.
 \label{eq:heat}
 \end{equation}
-We solve for the rise $\theta=(T-T_{\mathrm{amb}})/\Delta T_{\mathrm{ref}}$, with lengths in millimetres. Each cooled face then has the condition $\theta \pm p\,\partial\theta/\partial z = 0$ with $p=k/h$. This scaled form gives the same solution as Eq.~(\ref{eq:heat}).
+The boundary condition relates the outward heat flux to the temperature rise at the cooled face. The coefficient $h$ sets the strength of cooling. We assign $h_{\mathrm{top}}$ and $h_{\mathrm{bot}}$ independently within $[333.33,1000]$\,W/(m$^2$\,K) and hold the ambient temperature fixed. We solve for the scaled rise $\theta=(T-T_{\mathrm{amb}})/\Delta T_{\mathrm{ref}}$, with lengths expressed in millimetres in the PINN. On the cooled faces the boundary condition becomes $\theta \pm p\,\partial\theta/\partial z=0$, where $p=k/h$ is expressed in the same length unit. A query supplies one cooling pair and returns the rise at every point on the common output grid $G$.
 
-The pilot W0 is the DeepOHeat cooling case~\cite{liu2023deepoheat}. It is a $1\times1\times0.55$\,mm chip with $k=0.1$\,W/(m\,K). A heat layer covers the whole area. Both heat transfer coefficients range from 333.33 to 1000\,W/(m$^2$\,K). The solution depends only on height and has an exact formula. So W0 tests the code and the counters, but it gives no useful break-even. The main Stage~1 problem W1 is our own test chip. It has three layers with conductivities 20, 1 and 1\,W/(m\,K). Ten fixed heat sources are in the middle layer. The two cooling parameters are the same as in W0. The conductivity jump makes a sharp bend (a kink) in $\theta$. A single smooth network cannot fit this kink, so W1 is a hard test for the PINN.
+In W0, the heat comes from a uniform layer spanning the chip, and the conductivity is $0.1$\,W/(m\,K) everywhere. Temperature depends only on height, so we can check both solvers against an exact profile from the DeepOHeat cooling problem~\cite{liu2023deepoheat}. W1 uses the three-layer chip of DeepOHeat-v1 with one fixed layout selected from its test maps~\cite{yu2026deepoheatv1}. The layer conductivities from bottom to top are 20, 1 and 1\,W/(m\,K). The middle layer contains the ten sources. Their prescribed powers sum to 13\,mW, with overlapping sources added where they occupy the same region. Each source stays in the same position as cooling varies. The field depends on all three coordinates, and the temperature gradient can change sharply across the boundary between layers with different conductivities. This is the main test of whether a parametric PINN can produce a field accurate enough to compare costs.
 
-Accuracy is the relative L2 error of the rise on the shared grid $G$:
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/chip-model.pdf}
+\caption{The W1 chip. (a) The three layers and ten sources, drawn to scale and pulled apart. The sources sit inside the power layer and are lifted here so that they can be seen. Conductivity $k$ is in W/(m\,K) and $h$ in W/(m$^2$\,K). (b) Temperature rise above ambient with $h_{\mathrm{top}}=h_{\mathrm{bot}}=666.67$, with the chip cut at its hottest point. Lines on the cut are 0.5\,K apart.}\label{fig:chip-model}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/chip-heat.pdf}
+\caption{Heat flow with $h_{\mathrm{top}}=h_{\mathrm{bot}}=666.67$\,W/(m$^2$\,K). (a) W1 at the height of the hottest point (circle). White boxes are the sources and the dashed line marks the cut in (b). (b) White lines follow the part of the heat flux that lies in the cut. They show direction only, so their spacing does not give the amount of heat. Dashed lines are layer boundaries. (c) W1 rise along the columns with the highest and the lowest peak. (d) The exact W0 profile, on its own temperature scale.}\label{fig:chip-heat}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/chip-cooling.pdf}
+\caption{The cut of Fig.~\ref{fig:chip-heat}(b) at the four corners of the cooling range, with $h$ in W/(m$^2$\,K). Arrow width is proportional to the heat leaving each face, and the two values add up to 13\,mW. Solid lines are 0.5\,K apart, dashed lines are layer boundaries, and the circle marks the hottest point.}\label{fig:chip-cooling}
+\end{figure}
+
+Figures~\ref{fig:chip-model} to~\ref{fig:chip-cooling} show how W1 behaves. We solved Eq.~(\ref{eq:heat}) for them with the classical solver of this study on $100\times100\times55$ cells. In each solve the heat leaving the two cooled faces matches the 13\,mW put in. These fields explain the problem. They are not PINN outputs, no energy was measured for them, and they are not used as references.
+
+With both cooling coefficients in the middle of the range, the hottest point is 12.1\,K above ambient. It lies in the power layer where two sources overlap (Fig.~\ref{fig:chip-heat}(a)). Heat spreads sideways in the bottom layer because its conductivity is 20 times that of the layers above. Even the coolest column therefore reaches 10.5\,K. The bottom face carries 56\% of the heat, since the way down is short and conducts well while the way up crosses 0.40\,mm of the less conductive material. At $z=0.10$\,mm the temperature is continuous but its slope changes sharply (Fig.~\ref{fig:chip-heat}(c)). A smooth network has to reproduce this bend. W0 has one peak of 1.3\,K and no change of material (Fig.~\ref{fig:chip-heat}(d)), so passing W0 would not show that a network can handle W1.
+
+Cooling changes both the size of the rise and the direction of the heat (Fig.~\ref{fig:chip-cooling}). The peak falls from 21.9\,K with weak cooling on both faces to 8.8\,K with strong cooling on both. Strong cooling on the bottom alone gives 11.3\,K, and on the top alone 13.6\,K. The share of heat leaving through the top ranges from 23\% to 68\% over these four cases. The hottest point stays in the same grid cell. Each cooling pair thus needs its own field, and these are the repeated queries whose cost we compare.
+
+The parameter sets have different jobs. Training can sample inside the cooling range. Validation pairs guide the choice of classical settings and PINN checkpoints. W0 uses eight validation pairs. W1 adds four points near the corners to its eight Sobol validation pairs because W0's largest PINN errors occurred at corners outside the region covered by its validation set. For each workload, the 20 held-out pairs include the four exact corners, which remain outside the selection process. We compare both methods on $G$ using the relative L2 error of the scaled temperature rise:
 \begin{equation}
 \varepsilon_{\mathrm{rel}} = \lVert\theta - \theta_{\mathrm{ref}}\rVert_2 \,/\, \lVert\theta_{\mathrm{ref}}\rVert_2 .
 \label{eq:error}
 \end{equation}
-We use $\theta$, not $T$, because the rise is small next to the ambient temperature. The targets are $10^{-2}$ and $10^{-3}$. We also use $10^{-4}$ as an extra, harder target. A method passes when its worst error over the held-out pairs meets the target. The alternative is a 95th-percentile rule. We choose between the two rules before the gate runs. The held-out set contains Sobol points and the four corners of the parameter box. We include the corners because PINN error can grow quickly for harder parameter values~\cite{krishnapriyan2021}. Reference solutions come either from the exact W0 formula or from three refined grids with a Richardson error estimate. This estimate must be at least ten times below the smallest target.
+Using the rise prevents a large common ambient offset from obscuring an error in the simulated temperature change. The two primary targets are $10^{-2}$ and $10^{-3}$. We consider $10^{-4}$ as a stretch target if the budget and reference accuracy allow it. A setting passes an accuracy check only if its worst error across the designated parameter set meets the target. Table~\ref{tab:notation} collects the quantities used below.
 
-\subsection{Classical Baseline}\label{sec:m-classical}
+We check the counters on the pilot machine and keep one study boundary for the main comparisons. The pilot machine uses the Windows Energy Meter for the CPU package and NVML for the GPU board. The CPU core readings are a subset of the package and are never added to it. We record the counter coverage and record elapsed time independently. Readings can include work from other jobs, so the trials require a controlled machine~\cite{henderson2020}. Intel RAPL has been compared with wall power after warm-up~\cite{khan2018}. The pilot machine uses an AMD processor, whose package readings are model-based~\cite{jay2023}. DRAM is outside the stated boundary. We use W0 to check solver verification, the accuracy gate and the measurement procedure. In the recorded pilot only the classical solver qualified for query measurements, so W0 provides no PINN slope or break-even estimate.
 
-A weak baseline creates a false break-even~\cite{mcgreivy2024}. So we use cell-centred second-order finite differences with a seven-point stencil. The grid places every layer interface on a cell face. Across an interface, the face conductivity is the harmonic mean of the two cells. The Robin terms keep the matrix symmetric positive definite. We test three solvers: sparse LU, CG with an algebraic multigrid (AMG) preconditioner, and CG with incomplete LU (ILU). For each target, we run a sweep on the validation set. The sweep covers grids, solvers, AMG reuse and tolerances. It keeps the cheapest setting that passes. This choice is made twice, once by joules and once by seconds.
+The left path in Fig.~\ref{fig:overview} builds the classical baseline. The solver integrates the steady heat balance over each cell using a cell-centred seven-point stencil. Across a layer boundary it uses the harmonic mean of the adjacent conductivities for the face term. The convection terms add to the diagonal and preserve a symmetric positive definite system. Before making numerical references, we use known solutions to check the discretization. The verification gate requires observed grid-refinement order of at least 1.9 on the verification cases. For both workloads we refine three grids and estimate the error in the reference with Richardson extrapolation. W0 also has an exact solution, which the verification cases use. The estimate must be at least ten times smaller than the tightest target used in that comparison.
 
-\subsection{PINN and Training Cost}\label{sec:m-pinn}
+We then sweep classical grids, solvers and tolerances on the validation pairs. Candidates include sparse LU and conjugate gradients (CG) with algebraic multigrid (AMG) or incomplete LU. For each target, the eligible settings are those that pass on every validation pair. We pick the lowest per-query cost among those settings separately for joules and seconds, using setup cost to break a tie~\cite{mcgreivy2024}. Grid construction and the fixed parts of the heat balance can be reused. A new pair changes terms in the matrix at the cooled faces, so sparse LU must factor the new matrix. The AMG sweep tests both rebuilding the preconditioner and reusing a fixed hierarchy while solving each query's own system. The W1 estimate sweep is provisional. We will rerun it after making the interpolation weights reusable, before using its per-query costs in the predictor or the main comparison.
 
-The PINN is a parametric network~\cite{sun2020,wang2021deeponet}. Its inputs are a point and the two Robin lengths, and its output is $\theta$. It is trained once over the parameter box from Eq.~(\ref{eq:heat}) alone, with no solver data. The loss is a weighted sum of mean squared residuals~\cite{grossmann2024}:
+The right path builds the parametric PINN. It takes a coordinate and the two Robin lengths as inputs and returns $\theta$ at that coordinate~\cite{sun2020,wang2021deeponet}. Training samples points in the layers, on the cooled and insulated faces, and at interfaces as required by the recipe. At each point we compute the residual, which measures how far the network's output is from satisfying the corresponding equation or condition. The loss sums the mean squared residuals of each type~\cite{grossmann2024}:
 \begin{equation}
 L = \lambda_{r}\,\overline{r^{2}} + \lambda_{\mathrm{top}}\,\overline{r_{\mathrm{top}}^{2}} + \lambda_{\mathrm{bot}}\,\overline{r_{\mathrm{bot}}^{2}} + \lambda_{\mathrm{side}}\,\overline{r_{\mathrm{side}}^{2}} + \lambda_{\mathrm{int}}\,\overline{r_{\mathrm{int}}^{2}}.
 \label{eq:loss}
 \end{equation}
-Here $r=\kappa\,\Delta\theta + s$ is the PDE residual inside each layer. The other terms are the two Robin residuals and the side residuals. If one network is used per layer, interface terms are added. Boundary and PDE terms can work against each other during training~\cite{wang2021gradient,wang2022ntk}. So the weights are part of the tuning search. The insulated sides can also be built into the input map instead of the loss~\cite{sukumar2022}. Training first runs Adam, with points redrawn at each step. It then runs L-BFGS on a fixed Sobol point set~\cite{wu2023}. All training is in float64. Adam followed by L-BFGS works better than either alone~\cite{rathore2024}. In float32, L-BFGS can stop early because of rounding noise~\cite{xu2025}. We keep the checkpoint with the lowest worst-case validation error.
+Here $r=\kappa\,\Delta\theta+s$ inside a layer. The boundary terms check heat loss through the cooled faces and zero flux through the insulated sides. With one network per layer, the interface terms require the temperature and normal heat flux to agree across layer boundaries. A change in conductivity can change the temperature slope without making the temperature discontinuous. This motivates testing a layer-wise network. In the later W0 check, a network split at the faces of the heat layer had a lower error than the single network (Section~\ref{sec:r-w0}). The W1 search also starts from one network per layer. The sampled points supply locations and cooling parameters. Reference temperatures are used for validation and the final accuracy check.
 
-A weak PINN would make the result as unfair as a weak baseline. So the PINN also gets a tuning search, fixed in advance. Its cost is added to $\SP$. Each setting is trained with at least three seeds and a fixed stopping rule. Every attempt ends with one label: passed, missed the target, missed some parameters, optimizer stopped improving, diverged or stopped. All attempts are added to $\SP$ through Eq.~(\ref{eq:setup}). Earlier studies reported failed and selection runs but did not count them in the cost~\cite{chuang2022,mishra2023}.
+Reducing the training loss and reducing the field error on unseen settings are different checks. Boundary residuals and PDE residuals can compete during training~\cite{wang2021gradient,wang2022ntk}. We therefore vary their weights in a declared tuning search and keep the checkpoint selected by validation error. The search can also test encoding the insulated sides in the network inputs~\cite{sukumar2022}. We train in float64, first with Adam and resampled points, then with L-BFGS and a fixed Sobol point set~\cite{wu2023,rathore2024,xu2025}. The W1 search uses seed 0. A recipe must meet the target on every validation pair to qualify for selection by training energy. If no recipe qualifies, we take the recipe with the lowest validation error to the next check.
 
-\subsection{Break-Even Map}\label{sec:m-map}
-
-Results from one problem may not hold for others. PINN error grows with problem difficulty~\cite{krishnapriyan2021}. In a linear model, the training steps needed for a tolerance grow with the condition number and with $\ln(1/\varepsilon)$~\cite{deryck2024}. Stage~1 varies the accuracy target and the PINN device on W1. Stage~2 adds two more factors. The first is the number of parameters, through W1b. In W1b, the inputs are the positions of $m=2$, 5 and 10 heat sources. The second is the PDE type, through W2, the time-dependent form of W1. We report differences between cells as results for the tested cases only, not as general rules.
-
-\subsection{Pilot Predictor}\label{sec:m-predict}
-
-The predictor is fixed before the full trials. The classical sweep gives $\SC$ and $\eC$. A metered block of PINN forward passes gives $\eP$. A few short training runs give the validation error $\varepsilon$ as a function of the training cost $c$. We fit
+The pilot predictor uses the chosen setup and query estimates and a short training budget before the full runs. Short runs estimate the change in validation error as training cost $c$ grows. The proposed fit and the cost needed to reach target $\varepsilon^{*}$ are
 \begin{equation}
 \varepsilon(c) = a\,c^{-b} + c_{0},\qquad T_{\mathrm{att}}(\varepsilon^{*}) = \bigl(a/(\varepsilon^{*}-c_{0})\bigr)^{1/b}.
 \label{eq:predict}
 \end{equation}
-A target at or below $c_{0}$ cannot be reached. Equations~(\ref{eq:setup}) and~(\ref{eq:nstar}) then give the predicted $\Nstar$. After the trials, we compare the predicted and the measured $\Nstar$. The prediction passes if their ratio is within a factor $f$ fixed in advance.
+If the fit fails or the target lies at or below the fitted floor $c_0$, we record that the pilot did not yield a cost prediction for that target. Where the fit and the query costs support a crossing estimate, we record it before full training. The comparison with the trial result is at the end of the protocol.
 
-\subsection{Warm Start}\label{sec:m-warm}
+The selected recipe is trained under the stated budget with seeds 0, 1 and 2. The seed with the lowest validation error is used for the study gate. Every attempt is kept, including divergence, a stop at budget and a completed run that misses the target~\cite{chuang2022,mishra2023}.
 
-The trained PINN predicts $\theta$ at the solver's cell centres. CG with the error-matched preconditioner starts from this guess instead of zero. It then runs to the same tolerance. Neural warm starts already exist~\cite{eshaghi2026}. What we add is the comparison with the same AMG-preconditioned CG started from zero. The PINN training cost is added to $\SW$, and all costs are measured in energy.
+The two paths meet at the held-out gate. The selected classical settings and PINN answer the same 20 new cooling pairs on the same output grid. A method qualifies only if every error computed with Eq.~(\ref{eq:error}) meets the target. The exact corners are included because an average error can hide large errors on particular pairs~\cite{krishnapriyan2021}. We keep the worst, second-largest and mean errors. A failed gate gives a record of the errors and the costs incurred up to that point. It closes the comparative trial path for that target. Algorithm~\ref{alg:gate} describes how validation, selection and the held-out check fit together.
 
-\subsection{Statistical Analysis}\label{sec:m-analysis}
+After qualification we measure the cost of returning the complete field. Each trial has an uncounted warm-up and then $R$ blocks of $K$ queries, with the same held-out pairs used for both methods. We set the W1 block size so the blocks last at least five seconds on both placements, since short windows can be poorly resolved by the GPU power sensor~\cite{yang2024}. The per-query energy is the block's energy divided by $K$, with the same calculation for time~\cite{chung2025}. We report readings for the active devices and for the full CPU-package plus GPU-board boundary. The full boundary includes the idle draw of the unused device. We record idle draw separately and leave it in the total. The classical solver runs on the CPU. We compare it with PINN inference on the CPU and GPU. A GPU-only measure would omit the classical solver's work~\cite{chung2025}.
 
-We report a 95\% percentile bootstrap interval for $\Nstar$. Training attempts give samples of $\SP$. Metered blocks give samples of $\eP$, $\eC$ and $\SC$. Each resample recomputes Eq.~(\ref{eq:nstar}). A resample with no crossing counts as an infinite value. Three quantities then decide the outcome class: the interval, the share of resamples with no crossing, and the number of queries actually metered.
+\noindent\begin{minipage}{\linewidth}
+\begin{studyalgorithm}[Selection and qualification at a shared accuracy target]\label{alg:gate}
+\small
+\begin{algorithmic}[1]
+\Require classical candidates $\mathcal{C}$; PINN recipes $\mathcal{R}$; validation pairs $V$; held-out pairs $H$; reference fields on $G$; targets $\varepsilon^{*}$
+\Ensure for each target, the selected settings and the gate result
+\Statex $\varepsilon_{V}(m)$ and $\varepsilon_{H}(m)$ are the largest errors of $m$ over $V$ and $H$ by Eq.~(\ref{eq:error})
+\ForAll{$c\in\mathcal{C}$}
+  \State solve every pair in $V$; record $\varepsilon_{V}(c)$, setup cost and per-query cost
+\EndFor
+\ForAll{$r\in\mathcal{R}$}
+  \State train $r$ with seed 0 from the residuals; record $\varepsilon_{V}(r)$ and the cost, also if it fails
+\EndFor
+\ForAll{targets $\varepsilon^{*}$}
+  \ForAll{units $u\in\{\mathrm{J},\mathrm{s}\}$}
+    \State $c_{u}\gets$ cheapest $c$ per query in $u$ with $\varepsilon_{V}(c)\le\varepsilon^{*}$; ties go to lower setup cost
+  \EndFor
+  \If{some $r\in\mathcal{R}$ has $\varepsilon_{V}(r)\le\varepsilon^{*}$}
+    \State $r^{*}\gets$ the passing recipe with the lowest training energy
+  \Else
+    \State $r^{*}\gets$ the recipe with the lowest $\varepsilon_{V}(r)$
+  \EndIf
+  \State train $r^{*}$ with seeds 1 and 2; record every attempt
+  \State $m\gets$ the seed of $r^{*}$ with the lowest $\varepsilon_{V}$
+  \If{$\varepsilon_{H}(c_{\mathrm{J}})$, $\varepsilon_{H}(c_{\mathrm{s}})$ and $\varepsilon_{H}(m)$ are all $\le\varepsilon^{*}$}
+    \State allow comparative trials at $\varepsilon^{*}$
+  \Else
+    \State report the errors and the costs so far; run no comparative trial at $\varepsilon^{*}$
+  \EndIf
+\EndFor
+\end{algorithmic}
+\end{studyalgorithm}
+\end{minipage}\par\medskip
+
+We also plan a warm-start trial when the selected comparison uses the iterative baseline. The network predicts the temperature rise at the cell centres. That vector replaces the zero initial guess of the same preconditioned CG solve. The use of a learned initial guess follows earlier neural warm starts and thermal refinements~\cite{eshaghi2026,yu2026deepoheatv1}. The matrix, tolerance and output requirement stay the same. The warm-start cost includes the forward pass and the corrected solve. It also carries the cost of training the network that supplies the guess. The trial tests whether fewer solver iterations are enough to recover those costs.
+
+The last group in Fig.~\ref{fig:overview} turns the records into cost curves. For one workload, accuracy target and device comparison, we model the cost of $N$ new queries as
+\begin{equation}
+E_{\mathrm{P}}(N) = \SP + N\eP,\qquad E_{\mathrm{C}}(N) = \SC + N\eC,\qquad E_{\mathrm{W}}(N) = \SW + N\eW,
+\label{eq:costlines}
+\end{equation}
+for the PINN, classical solver and warm start. We estimate the same form separately in joules and in seconds. Classical setup $\SC$ contains work that can be kept for later queries. The remaining assembly, solve and output-grid work contributes to $\eC$. For the PINN we record the tuning search and every attempt. Under a stated retry model with independent attempts and a nonzero pass probability, the expected setup cost is
+\begin{equation}
+\SP = T_{\mathrm{tune}} + \frac{T_{\mathrm{att}}}{\ppass},
+\label{eq:setup}
+\end{equation}
+where $T_{\mathrm{att}}$ is the mean cost of one attempt and $\ppass$ is the fraction of attempts observed to pass. At $\ppass=0.5$, this model charges two attempts on average. The study itself uses a fixed attempt budget. We keep its actual costs in the study ledger and treat the expected setup cost as a separate deployment estimate. W1's main cost model charges validation references needed for recipe choice to $\SP$ and will also be reported without that charge. Held-out reference solves, gate runs and debugging belong in the study ledger. We report the classical sweep separately and show how charging it to setup changes the comparison.
+
+When the PINN per-query cost is lower than the classical cost, the candidate crossing is~\cite{mcgreivy2024,winkler2026}
+\begin{equation}
+\Nstar = \frac{\SP - \SC}{\eC - \eP}.
+\label{eq:nstar}
+\end{equation}
+We estimate the range of plausible crossings from training attempts and metered blocks. We first check drift by fitting the per-query cost over successive blocks and dividing the slope by the mean. If drift exceeds the declared limit, we report the costs and the failed check. We then compute a 95\% percentile bootstrap interval where the model is supported. Resamples with no forward crossing contribute infinite values, so the interval and the fraction of such resamples show when a finite crossing cannot be distinguished from no crossing. We distinguish a crossing within the measurement range, an extrapolated crossing, a PINN that is cheaper from the start, no crossing, and a crossing that the interval cannot resolve. When the PINN starts cheaper but becomes more expensive later, we report the reverse crossing separately. The energy and runtime estimates, $\NJ$ and $\Ns$, can give different outcomes. Algorithm~\ref{alg:break-even} gives the steps in order.
+
+We will check whether the advance prediction and the trial estimate agree within the declared factor $f$ when both give interpretable break-even counts. The planned stage-one comparison varies the accuracy target and PINN device on the fixed W1 layout. W1b would vary the positions of 2, 5 and 10 sources, and W2 would use a time-dependent form of the heat equation. Changes in problem difficulty can affect PINN error and training cost~\cite{krishnapriyan2021,deryck2024}. Conclusions about those additional cases require their own runs. Table~\ref{tab:design} gives the reasons and limits for the choices used in this protocol.
+
+\noindent\begin{minipage}{\linewidth}
+\begin{studyalgorithm}[Break-even estimate and outcome]\label{alg:break-even}
+\small
+\begin{algorithmic}[1]
+\Require for one target and device: samples of $\SP$, $\SC$ and of $\eP$, $\eC$ per block; drift limit $\delta$; largest query count measured for both methods $N_{\max}$; predicted count $\hat{N}$, if any; factor $f$
+\Ensure outcome in joules and in seconds, with $\Nstar$ and its interval where supported
+\ForAll{units $u\in\{\mathrm{J},\mathrm{s}\}$}
+  \State $d\gets$ slope of per-query cost over the blocks, divided by its mean, for each trial
+  \If{any $|d|>\delta$}
+    \State report the costs and the failed drift check; go to the next unit
+  \EndIf
+  \State $\Nstar\gets(\SP-\SC)/(\eC-\eP)$ if $\eC>\eP$, otherwise none
+  \State resample the costs; a draw with $\eC\le\eP$ counts as $\infty$
+  \State $[\ell,h]\gets$ 95\% percentile interval; $q\gets$ share of draws equal to $\infty$
+  \If{$\Nstar$ is none and $\ell=\infty$}
+    \State outcome $\gets$ no crossing
+  \ElsIf{$\Nstar$ is none or $q>0.025$ or $h=\infty$}
+    \State outcome $\gets$ not resolved by the interval
+  \ElsIf{$h\le 0$}
+    \State outcome $\gets$ PINN cheaper from the start
+  \ElsIf{$h\le N_{\max}$}
+    \State outcome $\gets$ crossing within the measured range
+  \Else
+    \State outcome $\gets$ extrapolated crossing
+  \EndIf
+  \If{$\eP>\eC$ and $(\SC-\SP)/(\eP-\eC)>0$}
+    \State report this value as the reverse crossing
+  \EndIf
+  \If{$\hat{N}$ and $\Nstar$ are both available}
+    \State check $1/f\le\hat{N}/\Nstar\le f$
+  \Else
+    \State report why the prediction could not be checked
+  \EndIf
+\EndFor
+\end{algorithmic}
+\end{studyalgorithm}
+\end{minipage}\par\medskip
 
 \input{tables/design-choices}

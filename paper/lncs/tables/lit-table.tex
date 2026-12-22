@@ -18,8 +18,8 @@ Sun et al.\ 2020~\cite{sun2020} & Parametric pipe and vessel flows & Parametric 
 Wang et al.\ 2021~\cite{wang2021deeponet} & Burgers, diffusion--reaction, Eikonal & Physics-informed DeepONet; physics & Spectral solver (Burgers) & Not reported & Not reported & No & No & No & No \\
 Liu et al.\ 2023~\cite{liu2023deepoheat} & 3D-chip steady heat & DeepONet; physics & Celsius 3D (commercial) & Not reported & Unchecked & No & No & Unchecked & No \\
 McGreivy, Hakim 2024~\cite{mcgreivy2024} & Audit of 82 articles & Review & DG, FV, spectral, LU & Not reported & -- & Yes (rule) & Partial (rule) & -- & Formula only \\
-Winkler, Stoll 2027~\cite{winkler2026} & 3D Stokes film, 2D wake flow & DeepONet variants; data & DOLFINx finite elements & Not reported & No & No & Yes & No & Yes: about 70 and 646 queries \\
-Eshaghi et al.\ 2026~\cite{eshaghi2026} & Poisson, Darcy, elasticity, Burgers, smoke plume & Neural-operator warm start; data and physics & CG, plain or with Jacobi, SSOR, ICC or ILU; no multigrid & Not reported & Not reported & Yes & Yes & No & Yes: 14 to 434 solves (runtime) \\
+Winkler, Stoll 2027~\cite{winkler2026} & 3D Stokes film, 2D wake flow & DeepONet variants; data & DOLFINx finite elements & Not reported & No & No & Yes & No & Yes: about 70 and 646 total queries \\
+Eshaghi et al.\ 2026~\cite{eshaghi2026} & Poisson, Darcy, elasticity, Burgers, smoke plume & Neural-operator warm start; data and physics & CG, plain or with Jacobi, SSOR, ICC or ILU; no multigrid & Not reported & Not reported & Yes & Yes & No & Yes: 14 to 434 solves (Poisson and Darcy, same-resolution runtime) \\
 \midrule
 \textbf{This work (planned)} & 3D-chip steady heat (W0, W1) & Parametric PINN and PINN warm start; physics & Error-matched LU, CG+AMG, CG+ILU & Measured with counters & Yes & Yes & Yes & Yes & In joules and in seconds \\
 \bottomrule

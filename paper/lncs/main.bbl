@@ -165,4 +165,11 @@ Yang, Z., Adamek, K., Armour, W.: Accurate and convenient energy measurements
   SC24: International Conference for High Performance Computing, Networking,
   Storage and Analysis. pp. 1--17 (2024). \doi{10.1109/SC41406.2024.00028}
 
+\bibitem{yu2026deepoheatv1}
+Yu, X., Liu, Z., Li, H., Li, Y., Ai, X., Zeng, Z., Young, I., Zhang, Z.:
+  {DeepOHeat-v1}: Efficient operator learning for fast and trustworthy thermal
+  simulation and optimization in {3D-IC} design. IEEE Transactions on
+  Components, Packaging and Manufacturing Technology  \textbf{16}(1),  82--96
+  (2026). \doi{10.1109/TCPMT.2025.3619906}
+
 \end{thebibliography}

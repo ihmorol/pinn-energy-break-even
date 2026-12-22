@@ -40,3 +40,8 @@ Two of the removed papers changed gap wording. Tandale and Stoffel 2024 was the 
 - The "Walking through the protocol" subsection was cut to a short overview; the figure caption carries the rest.
 - "What each outcome would mean" (Sec. 5.4) was cut; one sentence in the conclusion keeps the point.
 - Repeated explanations of the boundary, the warm start and the predictor in Sec. 4 were cut; Sec. 4 now points back to Sec. 3.
+
+## Removed on 2026-12-22, when the results were written
+
+- The two empty W1 tables (`tables/results-tbd.tex`) and the empty cost-line figure (`figures/cost-lines-placeholder.pdf`). Table 10 now lists the W1 terms and marks those that are not run. Both files stay in the repository for the W1 trials.
+- The section title is now "Results" instead of "Expected Results". The file name is unchanged.

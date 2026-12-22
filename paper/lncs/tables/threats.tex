@@ -16,6 +16,7 @@ I & Few seeds; many cells & Rough intervals; random differences & At least three
 M & AMD RAPL is model-based; no DRAM & CPU energy biased, mostly for the solver & Stated with every result; wall-meter check if a meter is found \\
 M & GPU sensor samples part of the time & Short GPU blocks measured wrongly & Blocks of at least 5\,s, random gaps, warm-up~\cite{yang2024} \\
 M & Idle draw of the unused device & Ranking depends on the boundary & Both values reported; idle power stored, not subtracted \\
+M & Package power differed between run days (Sec.~\ref{sec:r-ledger}) & Energies of different days not comparable & Not solved yet; both methods metered in one power state \\
 M & Cost drifts within a trial & Linear cost model wrong & Warm-up block; drift check before quoting $\Nstar$ \\
 E & One machine, one use case & Results may not transfer & Stated; Stage~2 adds problems and a second machine \\
 E & PINN on GPU, solver on CPU & Cross-device comparison & CPU-against-CPU result always reported \\

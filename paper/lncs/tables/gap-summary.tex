@@ -1,18 +1,18 @@
 \begin{table}[!htb]
-\caption{The five gaps, the evidence for each in Table~\ref{tab:lit}, and where this paper addresses it.}\label{tab:gaps}
+\caption{Gaps in the reviewed work and the planned comparisons.}\label{tab:gaps}
 \centering
 \scriptsize
 \setlength{\tabcolsep}{3pt}
 \renewcommand{\arraystretch}{1.1}
-\begin{tabularx}{\textwidth}{@{}P{2.0cm}LLP{0.9cm}@{}}
+\begin{tabularx}{\textwidth}{@{}P{2.0cm}LLL@{}}
 \toprule
-Gap & Evidence & How we address it & Section \\
+Gap & Past work & Why it matters & What we do \\
 \midrule
-G1 Energy of both methods & Energy is ``Not reported'' in every row & Counter-measured joules for both methods over one boundary, at matched accuracy (C1) & \ref{sec:m-energy} \\
-G2 Physics-trained break-even with full cost & The two break-even rows use data in training~\cite{winkler2026,eshaghi2026}. Neither counts tuning or failed runs & $\SP$ includes every tuning trial and training attempt; error-matched baseline; same machine (C1) & \ref{sec:m-cost}, \ref{sec:m-pinn} \\
-G3 Break-even map & No physics-trained row reports a break-even, so none varies target, parameters or device & $\Nstar$ per target and device on W1; parameters and PDE type in Stage~2 (C2) & \ref{sec:m-map} \\
-G4 Checked predictor & No row predicts $\Nstar$ before measuring it & Pilot recipe fixed before the trials, then compared with the measured $\Nstar$ (C3) & \ref{sec:m-predict} \\
-G5 Physics-trained warm start with cost counted & The one warm start uses data, no multigrid and runtime only~\cite{eshaghi2026} & PINN guess for the same CG with AMG, training cost counted, in energy (C4) & \ref{sec:m-warm} \\
+Energy for both methods & Direct PINN comparisons report runtime~\cite{markidis2021,grossmann2024}. & Runtime alone cannot show how much energy each method uses. & Compare joules over one boundary at matched accuracy. \\
+Full-cost break-even at matched accuracy & The break-even examples use training data and omit tuning and failures from the cost~\cite{winkler2026,eshaghi2026}. & Setup costs and accuracy affect which method is cheaper at a given query count. & Charge tuning and all training attempts. Use an error-matched baseline on the same machine. \\
+Break-even map & The published break-even rows cover data-trained flow models and a warm start~\cite{winkler2026,eshaghi2026}. & A count for one setting may not apply when the error target or workload changes. & Compare targets and devices on W1. Vary parameter count and PDE type in Stage~2. \\
+Checked pilot prediction & The examples give a cost formula or report break-even counts~\cite{mcgreivy2024,winkler2026}. & A short run could help decide whether full training is worth the cost. & Record a pilot prediction and check it against the trial outcome. \\
+Full-cost warm-start energy & NOWS reports runtime. DeepOHeat-v1 reports thermal optimisation time with GMRES refinement~\cite{eshaghi2026,yu2026deepoheatv1}. & A reduction in solver iterations leaves the energy cost of using the learned guess open. & Compare CG with AMG with and without a PINN guess, charging training. \\
 \bottomrule
 \end{tabularx}
 \end{table}
