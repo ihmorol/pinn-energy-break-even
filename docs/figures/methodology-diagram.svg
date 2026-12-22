@@ -1,0 +1,265 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 1691" role="img" aria-label="Methodology in seven phases: define the parametric diffusion problem, pilot and freeze the protocol, build a finite-difference solver and a parametric PINN in parallel, pass an accuracy gate on held-out parameters, measure energy and runtime inside one declared boundary, estimate the break-even query counts with uncertainty, and report. Every run also feeds a separate study electricity ledger.">
+<style>
+:root{--bg:#ffffff;--band:#f3f5f8;--box:#ffffff;--ink:#1b2430;--muted:#5a6675;--line:#7d8a99;--cl:#0072B2;--pn:#D55E00;--key:#1b2430}
+
+text{font-family:Inter,"Helvetica Neue",Arial,sans-serif;fill:var(--ink)}
+.band{fill:var(--band)}
+.bx{fill:var(--box);stroke:var(--line);stroke-width:1.2}
+.bx.cl{stroke:var(--cl);stroke-width:1.6}
+.bx.pn{stroke:var(--pn);stroke-width:1.6}
+.bx.key{stroke:var(--key);stroke-width:2.2}
+.bx.fail{stroke:var(--muted);stroke-dasharray:5 4}
+.lane{stroke:none;fill-opacity:.07}
+.lane.cl{fill:var(--cl)}.lane.pn{fill:var(--pn)}
+.tt{font-size:14px;font-weight:600}
+.tx{font-size:12px}
+.lab{font-size:11.5px;font-style:italic;fill:var(--muted);paint-order:stroke;stroke:var(--band);stroke-width:5px;stroke-linejoin:round}
+.note{font-size:11.5px;fill:var(--muted)}
+.ph{font-size:10.5px;font-weight:600;letter-spacing:.12em;fill:var(--muted)}
+.pn-name{font-size:15px;font-weight:600}
+.lane-lab{font-size:10.5px;font-weight:700;letter-spacing:.08em}
+.lane-lab.cl{fill:var(--cl)}.lane-lab.pn{fill:var(--pn)}
+.ar{fill:none;stroke:var(--ink);stroke-width:1.4}
+.ar.thin{stroke:var(--muted);stroke-width:1.1}
+.ar.dash{stroke:var(--muted);stroke-dasharray:4 3}
+.ar.fail-route{stroke:var(--muted);stroke-dasharray:5 4}
+.mkf{fill:var(--ink)}.mkf-l{fill:var(--muted)}
+.freeze{stroke:var(--key);stroke-width:1.6;stroke-dasharray:8 5}
+.freeze-lab{font-style:normal;font-weight:600;fill:var(--ink);stroke:var(--bg)}
+.boundary{fill:none;stroke:var(--ink);stroke-width:1.3;stroke-dasharray:3 4}
+.bnd-lab{font-size:12px;font-weight:600}
+.rail{fill:var(--box);stroke:var(--muted);stroke-width:1.2;stroke-dasharray:4 3}
+</style>
+<rect width="1240" height="1691" fill="#ffffff"/>
+<defs>
+<marker id="mk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mkf"/></marker>
+<marker id="mk-l" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mkf-l"/></marker>
+</defs>
+<rect x="24" y="20" width="992" height="152" rx="10" class="band"/>
+<text x="40.0" y="50.0" class="ph" text-anchor="start">PHASE 1</text>
+<text x="40.0" y="72.0" class="pn-name" text-anchor="start">Define the</text>
+<text x="40.0" y="91.0" class="pn-name" text-anchor="start">problem</text>
+<rect x="214" y="40" width="243" height="112" rx="7" class="bx neu"/>
+<text x="228.0" y="67.0" class="tt" text-anchor="start">Parametric PDE family</text>
+<text x="228.0" y="87.0" class="tx" text-anchor="start">−∇·(k ∇u) = f  on Ω = (0, 1)²</text>
+<text x="228.0" y="104.0" class="tx" text-anchor="start">u = 0 on ∂Ω,   f = 1</text>
+<text x="228.0" y="121.0" class="tx" text-anchor="start">k(x, y; μ) = 1 + μ₁x + μ₂y</text>
+<text x="228.0" y="138.0" class="tx" text-anchor="start">μ = (μ₁, μ₂) ∈ Θ = [−¼, ¼]²</text>
+<rect x="487" y="40" width="243" height="112" rx="7" class="bx neu"/>
+<text x="501.0" y="67.0" class="tt" text-anchor="start">Parameter sets and query</text>
+<text x="501.0" y="87.0" class="tx" text-anchor="start">Train, validation, held-out μ</text>
+<text x="501.0" y="104.0" class="tx" text-anchor="start">Disjoint sets, fixed seed</text>
+<text x="501.0" y="121.0" class="tx" text-anchor="start">Shared output grid G</text>
+<text x="501.0" y="138.0" class="tx" text-anchor="start">Query: new μ* → u on G</text>
+<rect x="761" y="40" width="243" height="112" rx="7" class="bx neu"/>
+<text x="775.0" y="67.0" class="tt" text-anchor="start">Accuracy targets</text>
+<text x="775.0" y="87.0" class="tx" text-anchor="start">Relative L2 error on G</text>
+<text x="775.0" y="104.0" class="tx" text-anchor="start">Primary: 10⁻² and 10⁻³</text>
+<text x="775.0" y="121.0" class="tx" text-anchor="start">Optional: 10⁻⁴ within budget</text>
+<text x="775.0" y="138.0" class="tx" text-anchor="start">Same target for both methods</text>
+<rect x="24" y="202" width="992" height="135" rx="10" class="band"/>
+<text x="40.0" y="232.0" class="ph" text-anchor="start">PHASE 2</text>
+<text x="40.0" y="254.0" class="pn-name" text-anchor="start">Pilot and</text>
+<text x="40.0" y="273.0" class="pn-name" text-anchor="start">freeze</text>
+<rect x="214" y="222" width="175" height="95" rx="7" class="bx neu"/>
+<text x="228.0" y="249.0" class="tt" text-anchor="start">Telemetry check</text>
+<text x="228.0" y="269.0" class="tx" text-anchor="start">RAPL: CPU + DRAM</text>
+<text x="228.0" y="286.0" class="tx" text-anchor="start">NVML: GPU board</text>
+<text x="228.0" y="303.0" class="tx" text-anchor="start">Idle and noise floor</text>
+<rect x="419" y="222" width="175" height="95" rx="7" class="bx neu"/>
+<text x="433.0" y="249.0" class="tt" text-anchor="start">1D steady pilot</text>
+<text x="433.0" y="269.0" class="tx" text-anchor="start">−(k u′)′ = f, known u</text>
+<text x="433.0" y="286.0" class="tx" text-anchor="start">FD: 2nd-order check</text>
+<text x="433.0" y="303.0" class="tx" text-anchor="start">Small PINN check</text>
+<rect x="624" y="222" width="175" height="95" rx="7" class="bx neu"/>
+<text x="638.0" y="249.0" class="tt" text-anchor="start">Size the trials</text>
+<text x="638.0" y="269.0" class="tx" text-anchor="start">K queries, R repeats</text>
+<text x="638.0" y="286.0" class="tx" text-anchor="start">Compute budget</text>
+<text x="638.0" y="303.0" class="tx" text-anchor="start">Measured N range</text>
+<rect x="829" y="222" width="175" height="95" rx="7" class="bx key"/>
+<text x="843.0" y="249.0" class="tt" text-anchor="start">Freeze protocol</text>
+<text x="843.0" y="269.0" class="tx" text-anchor="start">Equations and bounds</text>
+<text x="843.0" y="286.0" class="tx" text-anchor="start">Network, seeds, budget</text>
+<text x="843.0" y="303.0" class="tx" text-anchor="start">Git tag protocol-v1</text>
+<polyline points="389.0,269.5 417.0,269.5" class="ar" marker-end="url(#mk)"/>
+<polyline points="594.0,269.5 622.0,269.5" class="ar" marker-end="url(#mk)"/>
+<polyline points="799.0,269.5 827.0,269.5" class="ar" marker-end="url(#mk)"/>
+<polyline points="302.0,152.0 302.0,220.0" class="ar" marker-end="url(#mk)"/>
+<text x="310.0" y="191.0" class="lab" text-anchor="start">fixes the workload</text>
+<line x1="24" y1="363" x2="1016" y2="363" class="freeze"/>
+<text x="520.0" y="367.0" class="lab freeze-lab" text-anchor="start">protocol-v1 frozen: any later change is logged with its reason</text>
+<rect x="24" y="389" width="992" height="482" rx="10" class="band"/>
+<text x="40.0" y="419.0" class="ph" text-anchor="start">PHASE 3</text>
+<text x="40.0" y="441.0" class="pn-name" text-anchor="start">Build both</text>
+<text x="40.0" y="460.0" class="pn-name" text-anchor="start">solvers</text>
+<rect x="206" y="401" width="276" height="462" rx="8" class="lane cl"/>
+<text x="218.0" y="421.0" class="lane-lab cl" text-anchor="start">FINITE DIFFERENCES · SciPy · CPU</text>
+<rect x="736" y="401" width="276" height="462" rx="8" class="lane pn"/>
+<text x="748.0" y="421.0" class="lane-lab pn" text-anchor="start">PARAMETRIC PINN · PyTorch · GPU</text>
+<rect x="214" y="435" width="260" height="112" rx="7" class="bx cl"/>
+<text x="228.0" y="462.0" class="tt" text-anchor="start">Finite-difference setup</text>
+<text x="228.0" y="482.0" class="tx" text-anchor="start">5-point stencil, k at cell faces</text>
+<text x="228.0" y="499.0" class="tx" text-anchor="start">Build A₀, A₁, A₂ once</text>
+<text x="228.0" y="516.0" class="tx" text-anchor="start">Sparsity pattern reused</text>
+<text x="228.0" y="533.0" class="tx" text-anchor="start">Setup cost: S<tspan dy="3.5" font-size="0.74em">C</tspan><tspan dy="-3.5">​</tspan></text>
+<rect x="214" y="739" width="260" height="112" rx="7" class="bx cl"/>
+<text x="228.0" y="766.0" class="tt" text-anchor="start">Per-query solve</text>
+<text x="228.0" y="786.0" class="tx" text-anchor="start">A(μ) = A₀ + μ₁A₁ + μ₂A₂</text>
+<text x="228.0" y="803.0" class="tx" text-anchor="start">Sparse direct or PCG solve</text>
+<text x="228.0" y="820.0" class="tx" text-anchor="start">New factorization per μ</text>
+<text x="228.0" y="837.0" class="tx" text-anchor="start">Cost per query: e<tspan dy="3.5" font-size="0.74em">C</tspan><tspan dy="-3.5">​</tspan></text>
+<rect x="504" y="595.5" width="210" height="95" rx="7" class="bx neu"/>
+<text x="518.0" y="622.5" class="tt" text-anchor="start">Reference solution</text>
+<text x="518.0" y="642.5" class="tx" text-anchor="start">Grid refinement</text>
+<text x="518.0" y="659.5" class="tx" text-anchor="start">Richardson error check</text>
+<text x="518.0" y="676.5" class="tx" text-anchor="start">u<tspan dy="3.5" font-size="0.74em">ref</tspan><tspan dy="-3.5">​</tspan> on G, error allowance</text>
+<rect x="744" y="435" width="260" height="112" rx="7" class="bx pn"/>
+<text x="758.0" y="462.0" class="tt" text-anchor="start">Parametric network</text>
+<text x="758.0" y="482.0" class="tx" text-anchor="start">(x, y, μ₁, μ₂) → û(x, y; μ)</text>
+<text x="758.0" y="499.0" class="tx" text-anchor="start">Small tanh MLP</text>
+<text x="758.0" y="516.0" class="tx" text-anchor="start">Hard boundary condition:</text>
+<text x="758.0" y="533.0" class="tx" text-anchor="start">û = x(1−x)y(1−y) · v</text>
+<rect x="744" y="587" width="260" height="112" rx="7" class="bx pn"/>
+<text x="758.0" y="614.0" class="tt" text-anchor="start">Residual training</text>
+<text x="758.0" y="634.0" class="tx" text-anchor="start">Loss: mean r² over Ω × Θ</text>
+<text x="758.0" y="651.0" class="tx" text-anchor="start">Adam, optional L-BFGS polish</text>
+<text x="758.0" y="668.0" class="tx" text-anchor="start">≥ 3 seeds, failed runs kept</text>
+<text x="758.0" y="685.0" class="tx" text-anchor="start">S<tspan dy="3.5" font-size="0.74em">P</tspan><tspan dy="-3.5">​</tspan> = S<tspan dy="3.5" font-size="0.74em">prep</tspan><tspan dy="-3.5">​</tspan> + E<tspan dy="3.5" font-size="0.74em">train</tspan><tspan dy="-3.5">​</tspan> / q</text>
+<rect x="744" y="739" width="260" height="112" rx="7" class="bx pn"/>
+<text x="758.0" y="766.0" class="tt" text-anchor="start">Per-query inference</text>
+<text x="758.0" y="786.0" class="tx" text-anchor="start">Forward pass on grid G</text>
+<text x="758.0" y="803.0" class="tx" text-anchor="start">Fixed batch and device</text>
+<text x="758.0" y="820.0" class="tx" text-anchor="start">No retraining per query</text>
+<text x="758.0" y="837.0" class="tx" text-anchor="start">Cost per query: e<tspan dy="3.5" font-size="0.74em">P</tspan><tspan dy="-3.5">​</tspan></text>
+<polyline points="344.0,547.0 344.0,737.0" class="ar" marker-end="url(#mk)"/>
+<text x="352.0" y="647.0" class="lab" text-anchor="start">each new μ*</text>
+<polyline points="474.0,491.0 609.0,491.0 609.0,593.5" class="ar" marker-end="url(#mk)"/>
+<text x="549.5" y="484.0" class="lab" text-anchor="middle">finer grids</text>
+<polyline points="874.0,547.0 874.0,585.0" class="ar" marker-end="url(#mk)"/>
+<text x="882.0" y="571.0" class="lab" text-anchor="start">collocation points</text>
+<polyline points="874.0,699.0 874.0,737.0" class="ar" marker-end="url(#mk)"/>
+<text x="882.0" y="723.0" class="lab" text-anchor="start">trained weights w</text>
+<polyline points="460.0,369.0 460.0,433.0" class="ar thin" marker-end="url(#mk)"/>
+<polyline points="990.0,369.0 990.0,433.0" class="ar thin" marker-end="url(#mk)"/>
+<rect x="24" y="891" width="992" height="202" rx="10" class="band"/>
+<text x="40.0" y="921.0" class="ph" text-anchor="start">PHASE 4</text>
+<text x="40.0" y="943.0" class="pn-name" text-anchor="start">Accuracy</text>
+<text x="40.0" y="962.0" class="pn-name" text-anchor="start">gate</text>
+<polyline points="344.0,851.0 344.0,913" class="ar"/>
+<text x="352.0" y="873.0" class="lab" text-anchor="start">u<tspan dy="3.5" font-size="0.74em">C</tspan><tspan dy="-3.5">​</tspan>(μ*)</text>
+<polyline points="609.0,690.5 609.0,913" class="ar"/>
+<text x="617.0" y="712.5" class="lab" text-anchor="start">u<tspan dy="3.5" font-size="0.74em">ref</tspan><tspan dy="-3.5">​</tspan></text>
+<polyline points="874.0,851.0 874.0,913" class="ar"/>
+<text x="882.0" y="873.0" class="lab" text-anchor="start">û(μ*)</text>
+<line x1="344.0" y1="913" x2="874.0" y2="913" class="ar"/>
+<polyline points="609.0,913.0 609.0,945.0" class="ar" marker-end="url(#mk)"/>
+<polygon points="609.0,947 744.0,1009.0 609.0,1071 474.0,1009.0" class="bx key"/>
+<text x="609.0" y="1005.0" class="tt" text-anchor="middle">Both methods pass</text>
+<text x="609.0" y="1024.0" class="tx" text-anchor="middle">the target on held-out μ?</text>
+<rect x="214" y="961.5" width="222" height="95" rx="7" class="bx fail"/>
+<text x="228.0" y="988.5" class="tt" text-anchor="start">Accuracy failure</text>
+<text x="228.0" y="1008.5" class="tx" text-anchor="start">Recorded with its cost</text>
+<text x="228.0" y="1025.5" class="tx" text-anchor="start">Kept out of cost comparison</text>
+<text x="228.0" y="1042.5" class="tx" text-anchor="start">Reported as a result</text>
+<polyline points="474.0,1009.0 438.0,1009.0" class="ar" marker-end="url(#mk)"/>
+<text x="455.0" y="1001.0" class="lab" text-anchor="middle">no</text>
+<text x="772.0" y="1005.0" class="note" text-anchor="start">Checked once per target:</text>
+<text x="772.0" y="1023.0" class="note" text-anchor="start">10⁻², 10⁻³, then optional 10⁻⁴</text>
+<rect x="24" y="1113" width="992" height="212" rx="10" class="band"/>
+<text x="40.0" y="1143.0" class="ph" text-anchor="start">PHASE 5</text>
+<text x="40.0" y="1165.0" class="pn-name" text-anchor="start">Measure</text>
+<text x="40.0" y="1184.0" class="pn-name" text-anchor="start">energy and</text>
+<text x="40.0" y="1203.0" class="pn-name" text-anchor="start">runtime</text>
+<polyline points="609.0,1071.0 609.0,1131.0" class="ar" marker-end="url(#mk)"/>
+<text x="617.0" y="1097.0" class="lab" text-anchor="start">yes: qualified target</text>
+<rect x="214" y="1133" width="790" height="172" rx="8" class="boundary"/>
+<text x="230.0" y="1157.0" class="bnd-lab" text-anchor="start">Declared boundary: CPU package + DRAM + GPU board, read for both methods</text>
+<rect x="230" y="1173" width="329" height="112" rx="7" class="bx neu"/>
+<text x="244.0" y="1200.0" class="tt" text-anchor="start">Trial protocol</text>
+<text x="244.0" y="1220.0" class="tx" text-anchor="start">Warm-up block, not counted</text>
+<text x="244.0" y="1237.0" class="tx" text-anchor="start">K queries × R repeats per block</text>
+<text x="244.0" y="1254.0" class="tx" text-anchor="start">≥ 3 training seeds</text>
+<text x="244.0" y="1271.0" class="tx" text-anchor="start">Synchronized timing, fixed clocks</text>
+<rect x="659" y="1173" width="329" height="112" rx="7" class="bx neu"/>
+<text x="673.0" y="1200.0" class="tt" text-anchor="start">Recorded per phase</text>
+<text x="673.0" y="1220.0" class="tx" text-anchor="start">Energy S, e in joules (counters)</text>
+<text x="673.0" y="1237.0" class="tx" text-anchor="start">Runtime T, t in seconds</text>
+<text x="673.0" y="1254.0" class="tx" text-anchor="start">Mean power P̄ = E / t</text>
+<text x="673.0" y="1271.0" class="tx" text-anchor="start">Setup, training, query kept apart</text>
+<polyline points="559.0,1229.0 657.0,1229.0" class="ar" marker-end="url(#mk)"/>
+<text x="609.0" y="1221.0" class="lab" text-anchor="middle">run records</text>
+<rect x="24" y="1345" width="992" height="152" rx="10" class="band"/>
+<text x="40.0" y="1375.0" class="ph" text-anchor="start">PHASE 6</text>
+<text x="40.0" y="1397.0" class="pn-name" text-anchor="start">Estimate</text>
+<text x="40.0" y="1416.0" class="pn-name" text-anchor="start">break-even</text>
+<rect x="214" y="1365" width="243" height="112" rx="7" class="bx neu"/>
+<text x="228.0" y="1392.0" class="tt" text-anchor="start">Fit cost lines</text>
+<text x="228.0" y="1412.0" class="tx" text-anchor="start">E(N) = S + N·e for each method</text>
+<text x="228.0" y="1429.0" class="tx" text-anchor="start">Same model for runtime t</text>
+<text x="228.0" y="1446.0" class="tx" text-anchor="start">Check the slope is stable</text>
+<text x="228.0" y="1463.0" class="tx" text-anchor="start">Fit only on measured N</text>
+<rect x="487" y="1365" width="243" height="112" rx="7" class="bx neu"/>
+<text x="501.0" y="1392.0" class="tt" text-anchor="start">Break-even points</text>
+<text x="501.0" y="1412.0" class="tx" text-anchor="start">N*<tspan dy="3.5" font-size="0.74em">E</tspan><tspan dy="-3.5">​</tspan> = (S<tspan dy="3.5" font-size="0.74em">P</tspan><tspan dy="-3.5">​</tspan> − S<tspan dy="3.5" font-size="0.74em">C</tspan><tspan dy="-3.5">​</tspan>) / (e<tspan dy="3.5" font-size="0.74em">C</tspan><tspan dy="-3.5">​</tspan> − e<tspan dy="3.5" font-size="0.74em">P</tspan><tspan dy="-3.5">​</tspan>)</text>
+<text x="501.0" y="1429.0" class="tx" text-anchor="start">N*<tspan dy="3.5" font-size="0.74em">T</tspan><tspan dy="-3.5">​</tspan> from runtime, separately</text>
+<text x="501.0" y="1446.0" class="tx" text-anchor="start">Bootstrap CI over seeds, trials</text>
+<text x="501.0" y="1463.0" class="tx" text-anchor="start">Compare with Huang et al. prior</text>
+<rect x="761" y="1365" width="243" height="112" rx="7" class="bx neu"/>
+<text x="775.0" y="1392.0" class="tt" text-anchor="start">Classify the outcome</text>
+<text x="775.0" y="1412.0" class="tx" text-anchor="start">No crossing</text>
+<text x="775.0" y="1429.0" class="tx" text-anchor="start">One method cheaper throughout</text>
+<text x="775.0" y="1446.0" class="tx" text-anchor="start">Uncertain crossing</text>
+<text x="775.0" y="1463.0" class="tx" text-anchor="start">Extrapolated beyond measured N</text>
+<polyline points="335.5,1305.0 335.5,1363.0" class="ar" marker-end="url(#mk)"/>
+<text x="343.5" y="1329.0" class="lab" text-anchor="start">S, e, T, t with spread</text>
+<polyline points="457.0,1421.0 485.0,1421.0" class="ar" marker-end="url(#mk)"/>
+<polyline points="730.0,1421.0 759.0,1421.0" class="ar" marker-end="url(#mk)"/>
+<rect x="24" y="1517" width="992" height="118" rx="10" class="band"/>
+<text x="40.0" y="1547.0" class="ph" text-anchor="start">PHASE 7</text>
+<text x="40.0" y="1569.0" class="pn-name" text-anchor="start">Report</text>
+<rect x="214" y="1537" width="243" height="78" rx="7" class="bx neu"/>
+<text x="228.0" y="1564.0" class="tt" text-anchor="start">Comparison table</text>
+<text x="228.0" y="1584.0" class="tx" text-anchor="start">One per accuracy target</text>
+<text x="228.0" y="1601.0" class="tx" text-anchor="start">Qualified runs, failures apart</text>
+<rect x="487" y="1537" width="243" height="78" rx="7" class="bx neu"/>
+<text x="501.0" y="1564.0" class="tt" text-anchor="start">Crossover plots</text>
+<text x="501.0" y="1584.0" class="tx" text-anchor="start">Energy and runtime against N</text>
+<text x="501.0" y="1601.0" class="tx" text-anchor="start">With uncertainty bands</text>
+<rect x="761" y="1537" width="243" height="78" rx="7" class="bx neu"/>
+<text x="775.0" y="1564.0" class="tt" text-anchor="start">Answers to Q1–Q4</text>
+<text x="775.0" y="1584.0" class="tx" text-anchor="start">Existence, coincidence,</text>
+<text x="775.0" y="1601.0" class="tx" text-anchor="start">accuracy effect, variance</text>
+<polyline points="608.5,1477.0 608.5,1535.0" class="ar" marker-end="url(#mk)"/>
+<text x="616.5" y="1511.0" class="lab" text-anchor="start">N* with CI</text>
+<polyline points="882.5,1477.0 882.5,1535.0" class="ar" marker-end="url(#mk)"/>
+<text x="890.5" y="1511.0" class="lab" text-anchor="start">outcome class</text>
+<polyline points="214.0,1009.0 194.0,1009.0 194.0,1576.0 212.0,1576.0" class="ar fail-route" marker-end="url(#mk)"/>
+<rect x="1040" y="20" width="176" height="1595" rx="8" class="rail"/>
+<text x="1128.0" y="48.0" class="tt" text-anchor="middle">Study electricity</text>
+<text x="1128.0" y="66.0" class="tt" text-anchor="middle">ledger</text>
+<text x="1128.0" y="92.0" class="tx" text-anchor="middle">Electricity of the whole</text>
+<text x="1128.0" y="109.0" class="tx" text-anchor="middle">study, from the first</text>
+<text x="1128.0" y="126.0" class="tx" text-anchor="middle">pilot to the last trial</text>
+<text x="1128.0" y="1563.0" class="tx" text-anchor="middle">Reported apart from</text>
+<text x="1128.0" y="1580.0" class="tx" text-anchor="middle">the deployment cost</text>
+<text x="1128.0" y="1597.0" class="tx" text-anchor="middle">model E(N)</text>
+<polyline points="1004.0,269.5 1038.0,269.5" class="ar dash" marker-end="url(#mk-l)"/>
+<text x="1054.0" y="273.5" class="tx" text-anchor="start">Pilot runs</text>
+<text x="1054.0" y="290.5" class="tx" text-anchor="start">and checks</text>
+<polyline points="1004.0,643.0 1038.0,643.0" class="ar dash" marker-end="url(#mk-l)"/>
+<text x="1054.0" y="647.0" class="tx" text-anchor="start">Every training run,</text>
+<text x="1054.0" y="664.0" class="tx" text-anchor="start">tuning and retries</text>
+<polyline points="1004.0,1229.0 1038.0,1229.0" class="ar dash" marker-end="url(#mk-l)"/>
+<text x="1054.0" y="1233.0" class="tx" text-anchor="start">Every trial block,</text>
+<text x="1054.0" y="1250.0" class="tx" text-anchor="start">warm-ups included</text>
+<rect x="24" y="1658" width="22" height="14" rx="3" class="bx cl"/>
+<text x="54.0" y="1669.0" class="tx" text-anchor="start">Classical solver</text>
+<rect x="189.6" y="1658" width="22" height="14" rx="3" class="bx pn"/>
+<text x="219.6" y="1669.0" class="tx" text-anchor="start">Parametric PINN</text>
+<rect x="348.6" y="1658" width="22" height="14" rx="3" class="bx key"/>
+<text x="378.6" y="1669.0" class="tx" text-anchor="start">Decision point</text>
+<line x1="501.0" y1="1665" x2="531.0" y2="1665" class="ar" marker-end="url(#mk)"/>
+<text x="541.0" y="1669.0" class="tx" text-anchor="start">Flow of data or settings</text>
+<line x1="729.4" y1="1665" x2="759.4" y2="1665" class="ar dash" marker-end="url(#mk-l)"/>
+<text x="769.4" y="1669.0" class="tx" text-anchor="start">Energy logged to the study ledger</text>
+</svg>
