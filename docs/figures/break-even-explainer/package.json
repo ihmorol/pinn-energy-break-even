@@ -1,0 +1,17 @@
+{
+  "name": "break-even-explainer",
+  "private": true,
+  "type": "module",
+  "description": "Builds the narrated video and the animated deck from one content file",
+  "dependencies": {
+    "@expo-google-fonts/jetbrains-mono": "^0.4.1",
+    "@expo-google-fonts/poppins": "^0.4.1",
+    "@napi-rs/canvas": "^1.2.1",
+    "@tabler/icons": "^3.61.0",
+    "ffmpeg-static": "^5.3.0",
+    "ffprobe-static": "^3.1.0",
+    "jszip": "^3.10.2",
+    "kokoro-js": "^1.2.1",
+    "pptxgenjs": "^4.0.1"
+  }
+}
