@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>What we changed after the feedback, and what each diagram means</title>
+<style>
+@page { size: A4; margin: 12mm 15mm 12mm; }
+* { box-sizing: border-box; }
+body { font: 10pt/1.42 Georgia, "Times New Roman", serif; color: #1c1c1c; margin: 0; }
+h1 { font-size: 17pt; line-height: 1.2; margin: 0 0 2mm; }
+h2 { font-size: 13pt; margin: 5mm 0 2mm; color: #1d4d3a; border-bottom: 1.2pt solid #1d4d3a; padding-bottom: 1mm; break-after: avoid; }
+h3 { font-size: 10.5pt; margin: 0 0 1mm; }
+p { margin: 0 0 2mm; }
+ul { margin: 0 0 2mm; padding-left: 5mm; }
+li { margin-bottom: .8mm; }
+table { width: 100%; border-collapse: collapse; font-size: 9pt; line-height: 1.35; margin-bottom: 2mm; }
+th { text-align: left; border-bottom: 1pt solid #1c1c1c; padding: 1.2mm 2mm 1.2mm 0; }
+td { vertical-align: top; border-bottom: .5pt solid #ccc; padding: 1.3mm 2mm 1.3mm 0; }
+tr, .fig, .say, .qa { break-inside: avoid; }
+.say { background: #eef4f0; border-left: 2.5pt solid #1d4d3a; padding: 2.2mm 3.5mm; margin: 0 0 3mm; }
+.fig { display: grid; grid-template-columns: 66mm 1fr; gap: 5mm; padding: 2mm 0; border-bottom: .5pt solid #ccc; align-items: start; }
+.fig img { width: 100%; }
+.two { display: grid; grid-template-columns: 70mm 1fr; gap: 5mm; }
+.two img { width: 100%; }
+.stills { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; margin: 2mm 0; break-inside: avoid; }
+.stills img { width: 100%; display: block; }
+.stills span, .small { font-size: 8.5pt; color: #555; }
+.pg { white-space: nowrap; color: #1d4d3a; font-weight: bold; }
+</style>
+</head>
+<body>
+
+<h1>What we changed after the feedback, and what each diagram means</h1>
+<p class="small">For our own preparation. Page numbers refer to the 21-page paper PDF. Made with AI assistance (Claude Code). Every member should read it once before class.</p>
+
+<div class="say"><b>Say this first (30 seconds).</b> A PINN answers a new cooling setting quickly, but it must be trained first, and training uses energy. We measure how many queries it needs before that energy is repaid, compared with a classical solver of the same accuracy. After your feedback we expanded the introduction, removed the codes and extra headings, rebuilt the tables, and made the methodology follow the diagram. We also added the simulation figures and the result of our first pilot, W0.</div>
+
+<h2>1. The supervisor's marks and what we did</h2>
+<table>
+<tr><th style="width:31%">Mark on the printed draft</th><th>What we changed</th><th style="width:15%">Show it on</th></tr>
+<tr><td>"Dr." crossed out in the author line</td><td>Removed. Only names are left.</td><td class="pg">p. 1</td></tr>
+<tr><td>G1 to G5 and C1 to C5 marked</td><td>The codes are gone. Gaps and contributions are two plain bullet lists.</td><td class="pg">p. 2, 3</td></tr>
+<tr><td>Five bold headings crossed out in Related Work</td><td>All removed. It now reads as plain paragraphs in the same order as Table 1.</td><td class="pg">p. 3 to 6</td></tr>
+<tr><td>G codes and the "Section" column crossed out in the gap table</td><td>Both removed. The columns are now: gap, past work, why it matters, what we do.</td><td class="pg">p. 5, Table 2</td></tr>
+<tr><td>"Method" changed to "Methodology"</td><td>Changed.</td><td class="pg">p. 6</td></tr>
+<tr><td>"3.1 Overview" crossed out, with an arrow</td><td>The heading is gone. The overview text now starts directly under "Methodology".</td><td class="pg">p. 6</td></tr>
+<tr><td>Red lines beside "Implementation" and "Results", which both said FUTURE</td><td>Results now has the W0 pilot with real numbers. Implementation keeps its heading, with a short note that we will write it later.</td><td class="pg">p. 14 to 18</td></tr>
+</table>
+
+<h3>Other table changes</h3>
+<ul>
+<li><b>Table 1 (earlier studies):</b> now eleven studies in three groups. We added DeepOHeat-v1 and a column for training time.</li>
+<li><b>Table 3 (symbols):</b> the column with code file names is gone, because it did not help the reader.</li>
+<li><b>Table 4 (costs):</b> new. It shows where each cost is counted, so nobody has to search the text.</li>
+<li><b>Design-choices table:</b> removed, because the text already gives the reasons.</li>
+<li>Every table title is now one short line.</li>
+</ul>
+
+<h2>2. Introduction: does it have all the parts it should?</h2>
+<p>Yes. The printed draft had five short paragraphs. The new one has every part below, in this order. It has about 1,000 words, which is about 14% of the paper.</p>
+<table>
+<tr><th style="width:27%">Part</th><th>What we say</th><th style="width:11%">Page</th></tr>
+<tr><td><b>Motivation</b></td><td>Heat affects the speed, lifetime and safety of a chip. Chip designers simulate it many times. In one published layout search, 1,000 steps each needed a new check.</td><td class="pg">1</td></tr>
+<tr><td><b>Our case</b></td><td>One three-layer chip with ten heat sources. Only the top and bottom cooling change, and each pair gives a new temperature map.</td><td class="pg">2</td></tr>
+<tr><td><b>Classical cost</b></td><td>We trust it, and one solve is cheap. But every new setting needs a new solve, so the total keeps growing.</td><td class="pg">2</td></tr>
+<tr><td><b>PINN cost</b></td><td>Train once, then one forward pass per setting. In DeepOHeat, 2 h of training is as long as about 60 commercial simulations.</td><td class="pg">2</td></tr>
+<tr><td><b>Research question</b></td><td>After how many queries is the training repaid? This is the break-even point <i>N*</i>.</td><td class="pg">2</td></tr>
+<tr><td><b>Why it is still open</b></td><td>In earlier studies, failed runs are not counted, accuracy is often not equal, and energy is not measured.</td><td class="pg">2</td></tr>
+<tr><td><b>Gaps</b></td><td>Five short bullets from the eleven studies.</td><td class="pg">2, 3</td></tr>
+<tr><td><b>Plan</b></td><td>How the method works, step by step. Then the simple case W0 and the harder chip W1.</td><td class="pg">3</td></tr>
+<tr><td><b>Contributions</b></td><td>Five short bullets: the protocol and code, the break-even map, the predictor, the warm start, and the open release.</td><td class="pg">3</td></tr>
+<tr><td><b>Paper outline</b></td><td>One line for each section.</td><td class="pg">3</td></tr>
+</table>
+<div class="say"><b>If asked "what was your strategy?"</b> A reader decides from the abstract and the introduction. So we go from the real problem, to the two ways of solving it, to what each one costs, to what nobody has measured, to what we do. Each step gives the reason for the next one.</div>
+
+<h2>3. Methodology: does the text follow the diagram?</h2>
+<p>Yes. Before, it had ten subsections that did not match the figure. Now it has two, and each paragraph takes the next box. Section 3.1 covers groups 1 to 3, and Section 3.2 covers group 4.</p>
+<div class="two">
+<div><img src="../../paper/lncs/figures/src/method-overview-preview.png" alt="Figure 1, the measurement protocol"><p class="small">Fig. 1 (p. 7). Follow the box numbers.</p></div>
+<table>
+<tr><th style="width:20%">Boxes</th><th>What the text explains</th><th style="width:21%">Page</th></tr>
+<tr><td>1</td><td>The chip and the heat equation (Eq. 1), the workloads W0 and W1, and Figs. 2 to 4</td><td class="pg">6 to 10</td></tr>
+<tr><td>2</td><td>Training, validation and held-out pairs, and the error (Eq. 2)</td><td class="pg">10</td></tr>
+<tr><td>3, 4</td><td>Energy counters, and one full run on W0 first</td><td class="pg">10, 11</td></tr>
+<tr><td>5, 6</td><td>Check the classical solver, then make the reference answers</td><td class="pg">11</td></tr>
+<tr><td>7</td><td>Find the cheapest classical setting that is accurate enough</td><td class="pg">11</td></tr>
+<tr><td>8, 9</td><td>The PINN, its loss (Eq. 3) and the tuning search</td><td class="pg">11, 12</td></tr>
+<tr><td>10, 11</td><td>Predict the break-even point (Eq. 4), then train three seeds</td><td class="pg">12</td></tr>
+<tr><td>Gate</td><td>Both must pass on 20 unseen pairs (Algorithm 1)</td><td class="pg">12</td></tr>
+<tr><td>12, 13</td><td>Measure blocks of queries, then the warm start</td><td class="pg">12, 13</td></tr>
+<tr><td>14</td><td>Setup and query costs (Eqs. 5 and 6, Table 4)</td><td class="pg">13</td></tr>
+<tr><td>15, 16</td><td>Break-even point (Eq. 7), then check the prediction (Algorithm 2)</td><td class="pg">13, 14</td></tr>
+</table>
+</div>
+<ul>
+<li><b>New:</b> Algorithm 1 gives the accuracy gate step by step. Algorithm 2 gives the break-even decision.</li>
+<li><b>Be ready for this:</b> the diagram shows the original plan. Two details changed later, and the text says so on p. 6. Our Windows machine reads the CPU with the Windows Energy Meter instead of RAPL, and W1 uses 12 validation pairs instead of 8.</li>
+</ul>
+
+<h2>4. How we made the diagrams</h2>
+<p><b>From the 3D simulation to the 2D figures.</b> The film and the paper figures use the same solver code.</p>
+<ol>
+<li><b>Solve.</b> Our own Python solver divides the chip into 100 × 100 × 55 = 550,000 small cells and balances the heat in each one. It uses NumPy, SciPy and PyAMG.</li>
+<li><b>Show in 3D.</b> The film and the live page (ihmorol.me/chip) are drawn with three.js. Chrome renders the film frame by frame, and ffmpeg joins the frames.</li>
+<li><b>Turn into 2D.</b> A printed page cannot move. So we solved five fixed cooling settings again and drew them with Matplotlib as Figs. 2 to 4.</li>
+<li><b>Check.</b> The heat leaving the chip equals the 13 mW put in, and the peaks match the film.</li>
+</ol>
+<div class="stills">
+<div><img src="../figures/chip-heat-animation/stills/1-the-chip-t12.5s.jpg" alt="Film frame with the chip layers apart"><span>Film: the layers come apart. In the paper: Fig. 2(a).</span></div>
+<div><img src="../figures/chip-heat-animation/stills/2-inside-hot-spot-t42.5s.jpg" alt="Film frame with the chip cut open"><span>Film: the chip is cut at its hottest point. In the paper: Figs. 2(b) and 3.</span></div>
+</div>
+<table>
+<tr><th style="width:17%">Figure</th><th style="width:36%">Made with</th><th>Data behind it</th></tr>
+<tr><td>Fig. 1</td><td>A Python script that turns a list of boxes and arrows into a vector drawing</td><td>Our protocol. No measured data.</td></tr>
+<tr><td>Figs. 2 to 4</td><td>Our solver, then Matplotlib</td><td>Classical solver output. Not PINN output, and no energy was measured for it.</td></tr>
+<tr><td>Figs. 5 to 8</td><td>Matplotlib</td><td>The saved records of the W0 runs on 9 and 12 December</td></tr>
+</table>
+<div class="say"><b>If asked "did AI make these?"</b> Be open. AI tools helped us write the code and the text, and the paper says so in its acknowledgments. The temperatures come from our solver, and the W0 numbers come from recorded runs on our machine.</div>
+
+<h2>5. What each diagram means</h2>
+
+<div class="fig"><img src="../../paper/lncs/figures/chip-model.png" alt="Figure 2"><div><h3>Fig. 2: the chip (p. 8)</h3>
+<p><b>Shows:</b> (a) the three layers and ten heat sources, pulled apart. (b) The same chip cut open and coloured by temperature.</p>
+<p><b>Meaning:</b> the hottest point is 12.1 K above the surroundings. It lies where two sources overlap.</p></div></div>
+
+<div class="fig"><img src="../../paper/lncs/figures/chip-heat.png" alt="Figure 3"><div><h3>Fig. 3: where the heat goes (p. 9)</h3>
+<p><b>Shows:</b> the chip from above (a) and from the side (b). White lines give the direction of the heat. (c) and (d) show temperature against height for W1 and W0.</p>
+<p><b>Meaning:</b> the curve in (c) bends where the material changes. A PINN has to learn this bend. W0 has no change of material, so W1 is the harder test.</p></div></div>
+
+<div class="fig"><img src="../../paper/lncs/figures/chip-cooling.png" alt="Figure 4"><div><h3>Fig. 4: what cooling does (p. 10)</h3>
+<p><b>Shows:</b> the same cut at the four extreme cooling settings, on one colour scale. A wider arrow means more heat leaves that face.</p>
+<p><b>Meaning:</b> the peak changes from 21.9 K (weak cooling) to 8.8 K (strong cooling). Each setting needs its own map. This is why there are many queries, and why the cost per query matters.</p></div></div>
+
+<div class="fig"><img src="../../paper/lncs/figures/w0-pilot-recipes.png" alt="Figure 5"><div><h3>Fig. 5: the 15 training attempts (p. 16)</h3>
+<p><b>Shows:</b> the best error of each attempt. Further left is better. The dashed lines are the two targets.</p>
+<p><b>Meaning:</b> longer training did not help. A higher weight on the cooled faces did. But no attempt reached the 10<sup>-2</sup> target.</p></div></div>
+
+<div class="fig"><img src="../../paper/lncs/figures/w0-pilot-heldout.png" alt="Figure 6"><div><h3>Fig. 6: the accuracy gate (p. 17)</h3>
+<p><b>Shows:</b> (a) errors on 20 cooling pairs that were never used for choosing. (b) Where in the cooling range the PINN error is large. Darker is worse.</p>
+<p><b>Meaning:</b> the classical solver passed. The PINN passed on 12 of 20 pairs at 10<sup>-2</sup>, but the worst pair decides, so it failed. Its two worst errors are at corners that the validation pairs did not cover.</p></div></div>
+
+<div class="fig"><img src="../../paper/lncs/figures/w0-gates.png" alt="Figure 7"><div><h3>Fig. 7: all four models (p. 17)</h3>
+<p><b>Shows:</b> the mean error (open circle) and the worst error (full circle) of each model.</p>
+<p><b>Meaning:</b> the mean can look fine while the worst case fails. Splitting the network at the heat layer helped: it passed 10<sup>-2</sup> but not 10<sup>-3</sup>.</p></div></div>
+
+<div class="fig"><img src="../../paper/lncs/figures/w0-setup-bound.png" alt="Figure 8"><div><h3>Fig. 8: energy and the lower limit (p. 18)</h3>
+<p><b>Shows:</b> (a) training energy adding up over 15 attempts. (b) How many classical queries use the same energy.</p>
+<p><b>Meaning:</b> training used 84.8 kJ, and one classical query uses 16.6 mJ. So even with free PINN queries, repaying it would take about 5.1 million queries. This is a lower limit, not a break-even point.</p></div></div>
+
+<h2>6. Questions we may be asked</h2>
+<div class="qa"><h3>What is new here? The formula already exists.</h3><p>The measurement is new, not the formula. In the eleven studies we compared, nobody measured energy for both methods at equal accuracy with failed runs counted.</p></div>
+<div class="qa"><h3>Your PINN failed. Is the study a failure?</h3><p>No. W0 was a pilot to test the whole process, and the process worked. The failure also taught us two things for W1: split the network where the material changes, and add validation pairs near the corners.</p></div>
+<div class="qa"><h3>Then what is your break-even point?</h3><p>We do not have one yet. The pilot PINN missed the accuracy gate, so a break-even number would not be fair. The main W1 trials will answer it. "No break-even" is also a valid answer.</p></div>
+<div class="qa"><h3>Why did the PINN fail on such a simple case?</h3><p>The heat source starts and stops suddenly at the edges of the heat layer. A smooth network cannot copy a sudden jump well. The error there was so large that training paid too little attention to the cooled faces.</p></div>
+<div class="qa"><h3>How do you know the simulation is right?</h3><p>We check it against exact solutions. The heat going out also equals the heat put in.</p></div>
+<div class="qa"><h3>Which machine did you use?</h3><p>An AMD Ryzen 7 7700 CPU and an NVIDIA RTX 3070 GPU, on Windows 11. We read the energy from the CPU package and the GPU board. Memory is not covered, and we say so in the limits.</p></div>
+<div class="qa"><h3>Where is the implementation?</h3><p>Section 4 is in the paper (p. 14), but only as a short note for now. We will write it in the next version. It will cover the code, the machine, the energy readings and the settings.</p></div>
+
+<h2>7. What is done and what is not</h2>
+<table>
+<tr><th style="width:50%">Done</th><th>Still to do</th></tr>
+<tr><td>Abstract, introduction, related work, methodology</td><td>Implementation section (only a short note now)</td></tr>
+<tr><td>W0 pilot results and figures</td><td>Main W1 trials and the break-even point</td></tr>
+<tr><td>Limits and conclusion for this stage</td><td>"Disclosure of Interests", which the authors must fill in</td></tr>
+</table>
+
+</body>
+</html>
