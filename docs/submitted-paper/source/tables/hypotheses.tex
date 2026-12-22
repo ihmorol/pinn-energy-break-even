@@ -1,0 +1,24 @@
+\begin{table}[!tbp]
+\caption{Hypotheses, fixed before any run.}\label{tab:hyp}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\textwidth}{@{}P{0.5cm}P{0.6cm}P{2.7cm}LL@{}}
+\toprule
+ID & Gap & Hypothesis & Supported if & Rejected if \\
+\midrule
+H1 & G1 & Energy and runtime give different break-even points & In some cell, $\NJ$ and $\Ns$ differ in outcome class or their intervals do not overlap & Same class and overlapping intervals in every cell \\
+H2 & G2 & Counting tuning and failed runs changes $\Nstar$ & $\Nstar$ from the final attempt alone lies outside the full-cost interval & It lies inside in every cell \\
+H3 & G2 & W1 at $10^{-2}$ has an energy crossing within the measured queries & Outcome class ``crossing within the measured range'' & Any other class \\
+H4 & G3 & A tighter target raises $\NJ$ & Interval at $10^{-3}$ above the one at $10^{-2}$, or only $10^{-2}$ crosses & Overlap, or a lower $\NJ$ \\
+H5 & G3 & $\NJ$ grows with the number of moving sources $m$ (Stage~2) & $\NJ$ rises from $m=2$ to 5 to 10 without overlap & No such order \\
+H6 & G1, G3 & PINN device changes $\NJ$ & CPU and GPU intervals do not overlap & They overlap \\
+H7 & G4 & The pilot predicts $\Nstar$ within factor $f$ & Predicted over measured within $[1/f,f]$ for every target and unit & Outside for any of them \\
+H8 & G5 & The warm start breaks even sooner than the PINN alone & Warm-start interval below the PINN interval, or only the warm start crosses & Otherwise \\
+\bottomrule
+\end{tabularx}
+
+
+\par\smallskip{\raggedright All intervals are 95\% bootstrap intervals. Overlapping intervals count against a hypothesis, but they do not prove that two values are equal. H1 and H6 cover several cells, so support from one cell alone is weak.\par}
+\end{table}

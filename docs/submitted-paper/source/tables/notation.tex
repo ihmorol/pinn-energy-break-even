@@ -1,0 +1,28 @@
+% Values from configs/*.toml and src/pinn_energy_break_even/*.py at commit 95f6be3.
+\begin{table}[!tbp]
+\caption{Notation, with W0 pilot settings and planned W1 values.}\label{tab:notation}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\textwidth}{@{}P{1.5cm}LP{1.0cm}P{2.6cm}P{2.3cm}@{}}
+\toprule
+Symbol & Meaning & Unit & Value or range & Source \\
+\midrule
+$\theta$ & Temperature rise $(T-T_{\mathrm{amb}})/\Delta T_{\mathrm{ref}}$ & -- & $T_{\mathrm{amb}}=298.15$\,K; $\Delta T_{\mathrm{ref}}=1$\,K & \texttt{w0-problem.toml} \\
+$k$, $\kappa$ & Layer conductivity; $\kappa=k/k_{\mathrm{ref}}$ & W/(m\,K) & W0: 0.1; W1: 20, 1, 1 & \texttt{w0-problem.toml} \\
+$q_V$ & Heat source & W/m$^3$ & W0: $1.25\times10^{7}$ in $0.25\le z\le0.30$\,mm & \texttt{w0-problem.toml} \\
+$h_{\mathrm{top}}$, $h_{\mathrm{bot}}$ & Heat transfer coefficients (query parameters) & W/(m$^2$\,K) & $[333.33,\,1000]$ & \texttt{w0-problem.toml} \\
+$p_{\mathrm{top}}$, $p_{\mathrm{bot}}$ & Robin lengths $k/h$ on the cooled faces & mm & W0: $[0.1,\,0.3]$ & \texttt{problems.py} \\
+$G$ & Shared output grid & points & W0: $1\times1\times56$ & \texttt{w0-problem.toml} \\
+$\varepsilon_{\mathrm{rel}}$, $\varepsilon^{*}$ & Relative L2 error on $G$; accuracy target & -- & $\varepsilon^{*}=10^{-2}$, $10^{-3}$ ($10^{-4}$ extra) & \texttt{evaluate.py} \\
+$S_{X}$, $e_{X}$ & Setup cost and per-query cost of method $X$ (P, C or W) & J or s & measured & \texttt{analyze.py} \\
+$\Nstar$; $\NJ$, $\Ns$ & Break-even point; in joules, in seconds & queries & -- & \texttt{crossover.py} \\
+$T_{\mathrm{tune}}$, $T_{\mathrm{att}}$ & Cost of the tuning search; mean cost of one training attempt & J or s & measured & \texttt{crossover.py} \\
+$\ppass$ & Share of training attempts that pass the accuracy gate & -- & $(0,1]$ & \texttt{analyze.py} \\
+$K$, $R$ & Queries per metered block; number of counted blocks & -- & 100; 10 (placeholders) & \texttt{w0-trials.toml} \\
+$a$, $b$, $c_{0}$ & Fitted pilot error curve $\varepsilon=a\,c^{-b}+c_{0}$ & -- & fitted & \texttt{crossover.py} \\
+$f$ & Agreement factor of the pilot predictor & -- & 2 (candidate) & methodology \\
+\bottomrule
+\end{tabularx}
+\end{table}
