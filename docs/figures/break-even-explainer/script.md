@@ -1124,8 +1124,8 @@ This file is made from [content.json](content.json) by `build_script.py`. Edit t
 
 **23.4**
 
-- Narration: If we counted only the last training run, we would get zero point three three million. Leaving out the search makes the answer fifteen times too small.
-- Caption: Count only the last run: 0.33 million. That is 15 times too small.
+- Narration: If we counted only the run we sent to the gate, we would get zero point three three million. Leaving out the search makes the answer fifteen times too small.
+- Caption: Count only the run sent to the gate: 0.33 million. That is 15 times too small.
 - On screen: Two bars: 5.1 and 0.33 million.
 - Source: `paper/lncs/sections/5-expected-results.tex`
 

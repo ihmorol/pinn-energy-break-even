@@ -280,7 +280,7 @@ const draw = {
     s.add("Divide", 3, [T(530, 400, 130, 90, "÷", 70, { font: "b", align: "c" }), T(1085, 400, 110, 90, "≈", 70, { font: "b", align: "c" })], { fx: "fade" });
     s.add("Lower limit", 3, big(1200, 320, 620, 240, "5.1 million", "queries", C.yellow), { d: 0.4, f: 0.55 });
     s.add("All runs bar", 4, [R(110, 680, 1200, 60, C.yellow), T(130, 680, 700, 60, "all 15 runs: 5.1 million", 28, { font: "b" })]);
-    s.add("Last run bar", 4, [R(110, 765, 80, 60, C.coral), T(210, 765, 700, 60, "last run only: 0.33 million", 28, { font: "b" })], { d: 0.3, f: 0.3 });
+    s.add("Last run bar", 4, [R(110, 765, 80, 60, C.coral), T(210, 765, 700, 60, "only the run sent to the gate: 0.33 million", 28, { font: "b" })], { d: 0.3, f: 0.3 });
     s.add("Lower limit stamp", 5, stamp(1590, 750, "Lower limit only", C.coral), { rot: -2 });
   },
   "24"(s) {
