@@ -32,6 +32,7 @@ The break-even formula and decision rules for choosing a solver already exist in
 | [docs/literature/](docs/literature/README.md) | Literature review, evidence table, gap analysis, gap evidence |
 | [docs/reviews/](docs/reviews/README.md) | Records of the two documented literature searches |
 | [docs/proposal/](docs/proposal/manifest.json) | The original submitted proposal, kept unchanged as a record |
+| [docs/submitted-paper/](docs/submitted-paper/README.md) | The final submitted LNCS paper source (zip and unpacked), kept for analysis |
 | [docs/writing-style.md](docs/writing-style.md), [docs/coding-rules.md](docs/coding-rules.md) | Writing and coding rules |
 | [references/](references/README.md) | One note per paper, with what was read and where |
 | [experiments/](experiments/README.md) | Run records and the study electricity ledger |

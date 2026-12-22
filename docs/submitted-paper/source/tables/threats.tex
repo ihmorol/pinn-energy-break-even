@@ -1,0 +1,25 @@
+\begin{table}[!tbp]
+\caption{Threats to validity: internal (I), measurement (M) and external (E).}\label{tab:threats}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\textwidth}{@{}P{0.3cm}P{3.0cm}P{2.8cm}L@{}}
+\toprule
+ & Threat & Possible effect & How we reduce it or why we accept it \\
+\midrule
+I & Classical solver runs from Python & Early break-even that helps the PINN & Cheapest of three error-matched solvers; no compiled-solver check yet, stated as a limit \\
+I & Weak PINN training & Late or no break-even against the PINN & Adam then L-BFGS in float64; tuning search fixed in advance and counted \\
+I & Rules or seeds chosen after seeing results & Biased $\Nstar$ or predictor & Rules and predictor fixed before the trials; all seeds and attempts reported \\
+I & Open cost items (validation references, sweep) & $\Nstar$ depends on the choice & Fixed before the trials; $\Nstar$ reported with and without them \\
+I & Few seeds; many cells & Rough intervals; random differences & At least three seeds; every cell reported \\
+M & AMD RAPL is model-based; no DRAM & CPU energy biased, mostly for the solver & Stated with every result; wall-meter check if a meter is found \\
+M & GPU sensor samples part of the time & Short GPU blocks measured wrongly & Blocks of at least 5\,s, random gaps, warm-up~\cite{yang2024} \\
+M & Idle draw of the unused device & Ranking depends on the boundary & Both values reported; idle power stored, not subtracted \\
+M & Cost drifts within a trial & Linear cost model wrong & Warm-up block; drift check before quoting $\Nstar$ \\
+E & One machine, one use case & Results may not transfer & Stated; Stage~2 adds problems and a second machine \\
+E & PINN on GPU, solver on CPU & Cross-device comparison & CPU-against-CPU result always reported \\
+E & Search without Scopus or Web of Science & A gap may be closed in other sources & Claims limited to the work we searched \\
+\bottomrule
+\end{tabularx}
+\end{table}
