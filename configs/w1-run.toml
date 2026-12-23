@@ -20,8 +20,8 @@ other_tuning = [
 [cap]
 # A stop limit, not the expected time: no step starts once the runs of this file reach either value (research plan
 # Sec. 8). Only time in a run counts, so hours without power do not.
-hours = 8.0
-kilojoules = 3200.0
+hours = 12.0
+kilojoules = 4800.0
 
 [backup]
 # Push the branch after every step, so the records and files are also off the PC.
@@ -31,7 +31,7 @@ push = true
 # Copied into every run record.
 stage = "1"
 approval_reference = "https://github.com/ihmorol/pinn-energy-break-even/pull/80"
-compute_budget = "at most 8 h and 3200 kJ for all of W1, and 1 h for one training attempt"
+compute_budget = "at most 12 h and 4800 kJ for all of W1, and 1 h for one training attempt"
 retry_policy = "seeds 0, 1 and 2, no retries; only a run that was cut off is started again"
 
 [measure]
@@ -56,11 +56,18 @@ sides = "loss"
 dtype = "float64"
 # The CPU used less energy per Adam step at both widths (step-cost runs, 2026-12-12).
 device = "cpu"
+# Queries only; training stays in float64. The answer changes by about 3e-7, far below the targets, and the RTX 3070
+# has 1/64 of its speed in float64. The classical answer on G is float32 too ([classical] output_dtype).
+query_dtype = "float32"
+# Points per pass on the CPU, so that a pass stays in the cache; a GPU takes each layer in one piece.
+query_chunk = 16384
 
 [train]
 # The 8 cores of the approved machine (docs/implementation-plan.md Sec. 7, decision 1).
 threads = 8
-adam_steps = 2000
+# In the range of published work on similar problems: 5,000 Adam steps in the DeepOHeat cooling case, 10,000 and then
+# 13,000 L-BFGS in Markidis 2021, 20,000 in PINNacle and in the 3D Poisson case of Grossmann et al. 2024.
+adam_steps = 10000
 lr = 1.0e-3
 lr_decay_rate = 0.9
 lr_decay_steps = 1000
@@ -68,51 +75,77 @@ clip_norm = 10.0
 # Per layer for interior (about 4000 in all), per interface, and per pair of side faces.
 points = { interior = 1334, top = 400, bottom = 400, interface = 400, side = 400 }
 lbfgs_points = { interior = 1334, top = 400, bottom = 400, interface = 400, side = 400 }
-lbfgs_max_iter = 2000
-lbfgs_max_eval = 2500
+lbfgs_max_iter = 10000
+lbfgs_max_eval = 12500
 lbfgs_history = 50
 # Both above the float64 epsilon (docs/training-pipeline.md, C2).
 tolerance_grad = 1.0e-9
 tolerance_change = 1.0e-12
-weights = { pde = 1.0, top = 1000.0, bottom = 1000.0, interface = 1000.0, side = 1000.0 }
-val_every = 100
+# From the size of each term, not from a search: the PDE residual has the size of the scaled heat source s, the other
+# residuals that of theta. Equal shares need mean(s^2) / mean(theta^2), which is 683 for W1 with equal points per layer
+# (tests/test_run_w1.py). The same rule gives 1,496 for the W0 pilot, whose search found 1,000 best of 1 to 10,000.
+weights = { pde = 1.0, top = 700.0, bottom = 700.0, interface = 700.0, side = 700.0 }
+val_every = 500
 budget_s = 3600.0
 
 [sweep]
-# Replaces the cap of configs/w1-sweep.toml: LU at 110,000 cells took 43 s per solve (#76), so it cannot be cheapest.
+# Changes to configs/w1-sweep.toml. LU at 110,000 cells took 43 s per solve (#76), so it cannot be cheapest.
 max_cells = { lu = 55000 }
+# The old list started at 25 x 25 x 11, which is four times more accurate than 1e-2 needs. Coarser grids and a looser
+# tolerance keep the classical solver as cheap as the target allows.
+n_cells = [
+    [5, 5, 11], [10, 10, 11], [15, 15, 11], [25, 25, 11], [25, 25, 22], [50, 50, 22], [50, 50, 44], [100, 100, 44],
+    [100, 100, 88],
+]
+rtol = [1.0e-2, 1.0e-3, 1.0e-6]
+# Longer than before, because the prediction reads e_C from here and the GPU counter updates every 0.1 s.
+min_window_s = 5.0
+
+[classical]
+# Same precision of the answer on G as a PINN query; the solve itself stays in float64.
+output_dtype = "float32"
 
 # The seed-0 search, in this order: the starting recipe, then one change at a time. A recipe names only what it changes.
 [[recipes]]
 name = "start"
 
 [[recipes]]
-name = "weight-100"
-train = { weights = { pde = 1.0, top = 100.0, bottom = 100.0, interface = 100.0, side = 100.0 } }
+# The step counts of the W0 pilot: enough if the problem is easy, and about five times cheaper.
+name = "short"
+train = { adam_steps = 2000, lbfgs_max_iter = 2000, lbfgs_max_eval = 2500 }
 
 [[recipes]]
-name = "weight-10000"
-train = { weights = { pde = 1.0, top = 10000.0, bottom = 10000.0, interface = 10000.0, side = 10000.0 } }
+# Twice the Adam steps, as in PINNacle and Grossmann et al.: shows whether more training still helps.
+name = "long"
+train = { adam_steps = 20000 }
 
 [[recipes]]
+# Ten times below and above the derived weight: shows how much the choice of weight matters.
+name = "weight-70"
+train = { weights = { pde = 1.0, top = 70.0, bottom = 70.0, interface = 70.0, side = 70.0 } }
+
+[[recipes]]
+name = "weight-7000"
+train = { weights = { pde = 1.0, top = 7000.0, bottom = 7000.0, interface = 7000.0, side = 7000.0 } }
+
+[[recipes]]
+# Weights set by the training itself from the gradient norms (Wang et al. 2021, 2023), starting from the derived ones.
+# The papers update every 10 and every 1,000 steps; 100 is between them.
+name = "auto-weights"
+train = { balance_every = 100, balance_decay = 0.9 }
+
+[[recipes]]
+# One network for the whole chip instead of one per layer.
 name = "one-network"
 pinn = { interface = "single" }
 
 [[recipes]]
+# Half the width: a quarter of the weights, so cheaper steps and cheaper queries.
 name = "width-32"
 pinn = { width = 32 }
 
 [[recipes]]
-name = "more-points"
-# Twice the points in every set of an Adam step; the fixed L-BFGS set stays.
-train = { points = { interior = 2668, top = 800, bottom = 800, interface = 800, side = 800 } }
-
-[[recipes]]
-name = "long-lbfgs"
-# The longest L-BFGS phase of the W0 pilot (configs/w0-train-adam10k-lbfgs10k.toml).
-train = { lbfgs_max_iter = 10000, lbfgs_max_eval = 12500 }
-
-[[recipes]]
+# The insulated sides are built into the network input, so they need no loss term.
 name = "side-transform"
 pinn = { sides = "transform" }
 
@@ -120,17 +153,21 @@ pinn = { sides = "transform" }
 search = 0
 # With the search run of the picked recipe these make the three attempts per target; no retries.
 full = [1, 2]
-pilot = [0, 1, 2]
 
 [predict]
+# Runs after the sweep and before any training. See scripts/predict_break_even.py.
 threads = 8
-predictor_model = "power_law_floor"
-# The pilots train for this share of the Adam steps and the L-BFGS caps of the picked recipe.
-fraction = 0.1
-# Forward passes on G in the block that gives e_P, which also sets the trial block size.
+seed = 0
+# Queries of the untrained network in the block that gives e_P, which also sets the trial block size.
 query_count = 60
-# The predictor assumes that every attempt passes: a pilot cannot show a pass rate before the full training.
-p_pass = 1.0
+# Adam steps and L-BFGS iterations per recipe that give the cost of one step.
+probe_steps = 100
+# Pass rates to assume, the headline first: every attempt passes, two of three, one of three.
+p_pass = [1.0, 0.6666666666666666, 0.3333333333333333]
+# Query costs closer than this are too close to call: the blocks of the W0 trials varied by 2% to 3%.
+margin = 0.05
+# The length of the layout search in DeepOHeat-v1 (Sec. VI-C2); training is worth it only if N* is below it.
+planned_queries = 1000
 
 [gate]
 targets = [1.0e-2, 1.0e-3]
@@ -145,8 +182,8 @@ threads = 1
 placements = ["cpu", "cuda"]
 pinn_threads = 8
 blocks = 10
-# K is the smallest multiple of the 20 held-out rows whose block should last margin * min_block_s, from the measured
-# query time. The margin is wide because a trial query can be faster than the same query in the sweep.
+# Two trials per method and device, in mirrored order, so 20 blocks each. K is the smallest multiple of the 20 held-out
+# rows whose block should last margin * min_block_s, from the measured query time. The margin is wide because a trial query can be faster than the same query in the sweep.
 min_block_s = 5.0
 margin = 2.0
 # Each block waits a random time drawn from this range in s.

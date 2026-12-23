@@ -12,6 +12,8 @@ Three optional [analysis] keys, for one target per config:
 - other_tuning: tuning records of another problem that this study is charged for (the W0 recipe check). Only their cost
   is read, so their hashes may differ.
 - val_references: the reference record whose validation solves are charged to S_P. N* without them is given too.
+- predictions with recipe and agreement_factor: the prediction records, one per PINN device. Each cell then says how
+  the prediction for that recipe compares with the measurement.
 """
 
 import argparse
@@ -93,13 +95,28 @@ def target(record):
     return record["accuracy"]["target_relative_l2"]
 
 
-def gate_errors(record, root):
-    """Worst, second-largest and mean held-out error of a gate record, checked against the SHA-256 of its gate.json."""
+def output(record, root):
+    """The one JSON output of a record, checked against its SHA-256."""
     [artifact] = record["raw_artifacts"]
     data = (root / artifact["path"]).read_bytes()
     if hashlib.sha256(data).hexdigest() != artifact["sha256"]:
         raise ValueError(f"record {record['run_id']}: {artifact['path']} does not match its SHA-256")
-    errors = sorted(json.loads(data)["errors"], reverse=True)
+    return json.loads(data)
+
+
+def add_prediction_checks(cells, predictions, a):
+    """Compare each cell with the prediction for its recipe, target and PINN device; None when a trial drifted."""
+    rows = {(p["device"], r["target"]): r for p in predictions for r in p["rows"] if r["recipe"] == a["recipe"]}
+    for cell in cells:
+        if "gate_missed" in cell:
+            continue
+        row = rows[cell["pinn_placement"], cell["target"]]
+        cell["prediction_check"] = {u: crossover.check_prediction(row[u], cell[u], a["agreement_factor"]) for u in UNITS}
+
+
+def gate_errors(record, root):
+    """Worst, second-largest and mean held-out error of a gate record."""
+    errors = sorted(output(record, root)["errors"], reverse=True)
     return {
         "run_id": record["run_id"], "target": target(record), "method": record["method"],
         "passes": record["accuracy"]["passes"], "worst": errors[0], "second_largest": errors[1],
@@ -182,10 +199,14 @@ def main():
         attempt_ids = [Path(p).stem for p in a.get("attempts", [])]
         if absent := set(attempt_ids) - {r["run_id"] for r in recs}:
             raise ValueError(f"[analysis] attempts {sorted(absent)} are not in records")
-        shared = recs + ([references] if references else [])
+        predicted = [read(p) for p in a.get("predictions", [])]
+        shared = recs + ([references] if references else []) + predicted
         for key in HASHES:
             record[key] = agreed(key, [r[key] for r in shared])
         record["protocol"]["commit"] = agreed("protocol.commit", [r["protocol"]["commit"] for r in shared])
+        cells = analyze(recs, a, attempt_ids, other_tuning, references)
+        if predicted:
+            add_prediction_checks(cells, [output(p, args.root) for p in predicted], a)
         result = {
             "counters": a["counters"],
             "records": [r["run_id"] for r in recs],
@@ -199,7 +220,7 @@ def main():
                 for r in recs
                 if r["run_kind"] == "gate" and r["status"] == "completed" and r["raw_artifacts"]
             ],
-            "cells": analyze(recs, a, attempt_ids, other_tuning, references),
+            "cells": cells,
         }
         data = (json.dumps(result, indent=2, allow_nan=False) + "\n").encode("utf-8")
         path = run_dir / "analysis.json"

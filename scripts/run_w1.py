@@ -1,7 +1,7 @@
 """Run the whole W1 main run from one settings file, and make each choice between runs by the approved rules.
 
-Order: solver check, references, classical sweep, seed-0 search, pilot predictor, full training, accuracy gates, query
-trials, analysis. Each step is one call of another script. Its config is written from the settings and the records so
+Order: solver check, references, classical sweep, prediction, seed-0 search, full training, accuracy gates, query trials,
+analysis. The prediction comes before any training, so its check against the trials is blind. Each step is one call of another script. Its config is written from the settings and the records so
 far, committed, and run through run_queue.py, which commits the record. The state is the records, so after any stop, a
 power cut included, the same command carries on from the first step not done. The step that was cut off is recorded as
 stopped and starts again. A training that diverged is a result and is not repeated; any other failed step stops the run.
@@ -47,6 +47,8 @@ def toml_value(value):
     # A JSON string, number, boolean or list is also a TOML value; a table needs its own form.
     if isinstance(value, dict):
         return "{ " + ", ".join(f"{k} = {toml_value(v)}" for k, v in value.items()) + " }"
+    if isinstance(value, list) and value and isinstance(value[0], dict):
+        return "[" + ", ".join(map(toml_value, value)) + "]"
     return json.dumps(value)
 
 
@@ -224,6 +226,7 @@ def run_study(s):
     refs_path = references["accuracy"]["reference_path"]
     source = s.source("sweep")
     source["sweep"].update(cfg.get("sweep", {}), references=refs_path)
+    source["classical"].update(cfg.get("classical", {}))
     solver_defaults = source["classical"]
     sweep = s.step("sweep", "sweep_classical", s.tables("sweep", **{k: source[k] for k in keep if k in source}))
     sweep_path = sweep["accuracy"]["errors_path"]
@@ -233,49 +236,46 @@ def run_study(s):
     if any(None in p for p in picks.values()):
         sys.exit(f"no classical setting passes every target on the validation set: {swept['chosen']}")
 
-    def train(name, recipe, kind, seed, share=1.0):
-        t = {**cfg["train"], **recipe.get("train", {}), "references_path": refs_path}
-        # Recorded only: training does not read the target.
-        t["target_relative_l2"] = min(targets)
-        for key in ("adam_steps", "lbfgs_max_iter", "lbfgs_max_eval"):
-            t[key] = round(t[key] * share)
-        return s.step(f"{name}-{recipe['name']}", "train_pinn",
-                      s.tables(kind, pinn={**cfg["pinn"], **recipe.get("pinn", {})}, train=t), seed)
-
     recipes = {r["name"]: r for r in cfg["recipes"]}
+    # Recorded only: training does not read the target.
+    common = {"references_path": refs_path, "target_relative_l2": min(targets)}
+    full = {
+        name: {"pinn": {**cfg["pinn"], **r.get("pinn", {})}, "train": {**cfg["train"], **r.get("train", {}), **common}}
+        for name, r in recipes.items()
+    }
+
+    # Costs of S_P that are known already: the W0 recipe check and the validation references.
+    fixed = [json.loads((root / p).read_text(encoding="utf-8"))["measurement"]["run"] for p in cfg["sources"]["other_tuning"]]
+    fixed.append(references["phases"]["val_references"])
+    predict = {
+        **cfg["predict"], "targets": targets, "counters": s.counters, "sweep_path": sweep_path,
+        "references_path": refs_path, "fixed_j": sum(map(s.energy, fixed)), "fixed_s": sum(w["elapsed_s"] for w in fixed),
+        "recipes": [{"name": name, **tables} for name, tables in full.items()],
+    }
+    predictions, query_s = [], {}
+    # The training device first, because its run also holds the step costs that the others read.
+    for place in sorted(trials["placements"], key=lambda d: d != cfg["pinn"]["device"]):
+        if predictions:
+            predict["probe_record"] = s.record_path(predictions[0])
+        predictions.append(s.step(f"predict-{place}", "predict_break_even",
+                                  s.tables("prediction", pinn={**cfg["pinn"], "device": place}, predict=predict)))
+        costs = json.loads(artifact(root, predictions[-1], "prediction.json"))["unit_costs"]
+        query_s.update({(name, place): c["s"]["query"] for name, c in costs.items()})
+
+    def train(name, recipe, kind, seed):
+        return s.step(f"{name}-{recipe}", "train_pinn", s.tables(kind, **full[recipe]), seed)
+
     tuned = {}
-    for name, recipe in recipes.items():
-        record = train("tune", recipe, "tuning", seeds["search"])
+    for name in recipes:
+        record = train("tune", name, "tuning", seeds["search"])
         tuned[name] = (record, s.val_error(record))
     chosen = {t: pick_recipe(tuned, t, lambda r: s.energy(r["measurement"]["training"])) for t in targets}
     if None in chosen.values():
         sys.exit("every recipe of the seed-0 search diverged")
     print(f"picked recipes: {chosen}; validation errors: { {n: e for n, (_, e) in tuned.items()} }", flush=True)
 
-    query_s = {}
-    for name in dict.fromkeys(chosen.values()):
-        recipe, picked = recipes[name], tuned[name][0]
-        pilots = [train("pilot", recipe, "prediction", seed, cfg["predict"]["fraction"]) for seed in seeds["pilot"]]
-        pilots = [r for r in pilots if r["status"] == "completed"]
-        if not pilots:
-            sys.exit(f"every pilot of recipe {name} diverged, so there is no query time and no prediction")
-        # The same cost as in the analysis: the rest of the search, the W0 check and the validation references.
-        others = [r for r, _ in tuned.values() if r is not picked]
-        others += [json.loads((root / p).read_text(encoding="utf-8")) for p in cfg["sources"]["other_tuning"]]
-        windows = [r["measurement"]["run"] for r in others] + [references["phases"]["val_references"]]
-        p = {k: v for k, v in cfg["predict"].items() if k != "fraction"} | {
-            "targets": [t for t in targets if chosen[t] == name], "counters": s.counters, "sweep_path": sweep_path,
-            "pilot_records": [s.record_path(r) for r in pilots],
-            "t_tune_j": sum(map(s.energy, windows)), "t_tune_s": sum(w["elapsed_s"] for w in windows),
-        }
-        for place in trials["placements"]:
-            pinn = {**cfg["pinn"], **recipe.get("pinn", {}), "device": place}
-            record = s.step(f"predict-{name}-{place}", "predict_break_even", s.tables("prediction", pinn=pinn, predict=p))
-            block = record["measurement"]["query_block"]
-            query_s[name, place] = block["elapsed_s"] / block["query_count"]
-
     attempts = {
-        name: [tuned[name][0], *(train("train", recipes[name], "training", seed) for seed in seeds["full"])]
+        name: [tuned[name][0], *(train("train", name, "training", seed) for seed in seeds["full"])]
         for name in dict.fromkeys(chosen.values())
     }
 
@@ -307,7 +307,7 @@ def run_study(s):
     for t in targets:
         name = chosen[t]
         judged = {}
-        pinn = {**cfg["pinn"], **recipes[name].get("pinn", {})}
+        pinn = full[name]["pinn"]
         for r in attempts[name]:
             if r["status"] == "completed":
                 model = {"path": r["model_path"], "sha256": r["model_sha256"]}
@@ -330,7 +330,8 @@ def run_study(s):
                 return name
             number += 1
 
-    # A group runs back to back, with the classical solver first and last, so one power state covers both methods.
+    # A group runs back to back in mirrored order (classical, PINN, PINN, classical), so a slow drift of the PC adds the
+    # same amount to both methods and cancels in the comparison.
     analyses = []
     for t, (pinn, deployed, judged, classical) in gates.items():
         verdict = judged[deployed["run_id"]]
@@ -339,20 +340,24 @@ def run_study(s):
             rest = (t, "classical", classical_gate)
             args = {"threads": solver_defaults["threads"], "k": k, "active": cpu, "classical": setting}
             both = passed(classical_gate) and passed(verdict)
-            group = open_group(f"{t}-{i}", 2 + len(trials["placements"]) * both)
-            runs = [trial(f"{group}classical-1", *rest, seed=0, **args)] if passed(classical_gate) else []
-            if both:
-                model = {"path": deployed["model_path"], "sha256": deployed["model_sha256"]}
-                for place in trials["placements"]:
-                    on_gpu = place != "cpu"
-                    runs.append(trial(
-                        f"{group}pinn-{place}", t, "pinn", verdict, seed=0, threads=trials["pinn_threads"],
-                        k=block_size(query_s[chosen[t], place], trials, n_heldout),
-                        active=s.counters if on_gpu else cpu, rise_s=trials["gpu_rise_discard_s"] if on_gpu else 0.0,
-                        pinn={**pinn, "device": place}, model=model,
-                    ))
+            places = trials["placements"] if both else []
+            group = open_group(f"{t}-{i}", 2 + 2 * len(places))
+            model = {"path": deployed["model_path"], "sha256": deployed["model_sha256"]}
+
+            def pinn_trial(place, half):
+                on_gpu = place != "cpu"
+                return trial(
+                    f"{group}pinn-{place}-{half}", t, "pinn", verdict, seed=half, threads=trials["pinn_threads"],
+                    k=block_size(query_s[chosen[t], place], trials, n_heldout), active=s.counters if on_gpu else cpu,
+                    rise_s=trials["gpu_rise_discard_s"] if on_gpu else 0.0, pinn={**pinn, "device": place}, model=model,
+                )
+
+            runs = []
             if passed(classical_gate):
-                runs.append(trial(f"{group}classical-2", *rest, seed=1, **args))
+                runs.append(trial(f"{group}classical-1", *rest, seed=1, **args))
+                runs += [pinn_trial(place, 1) for place in places]
+                runs += [pinn_trial(place, 2) for place in reversed(places)]
+                runs.append(trial(f"{group}classical-2", *rest, seed=2, **args))
             # A target that the deployed seed missed is missed, whatever the other seeds did.
             pinn_gates = list(judged.values()) if passed(verdict) else [verdict]
             analyses.append((t, i, runs + pinn_gates + [classical_gate]))
@@ -363,10 +368,9 @@ def run_study(s):
         source["analysis"].update(
             records=[s.record_path(r) for r in [*(r for r, _ in tuned.values()), *tried[1:], *recs]],
             attempts=[s.record_path(r) for r in tried], other_tuning=cfg["sources"]["other_tuning"],
-            val_references=s.record_path(references),
+            val_references=s.record_path(references), recipe=chosen[t],
+            predictions=[s.record_path(r) for r in predictions],
         )
-        for unused in ("predictor_model", "agreement_factor"):
-            source["analysis"].pop(unused, None)
         s.step(f"analyze-{t}-{i}", "analyze", {k: source[k] for k in ("run", "measure", "analysis")})
 
 

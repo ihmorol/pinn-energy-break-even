@@ -20,6 +20,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+import numpy as np
+
+from pinn_energy_break_even import classical, problems
 from test_end_to_end import E2E, W0
 from test_gate import run_script
 from test_measure import ROOT, fake_powercap, ledger, make_root, records
@@ -53,9 +56,12 @@ def write_settings(root):
         (configs / f"{name}.toml").write_text(run_w1.toml({**tables, **shared}), encoding="utf-8")
     no_meters = {"zones": [], "gpu": False, "poll_s": 1.0, "no_energy_claim_kinds": ["analysis"]}
     tables = {"run": {"kind": "analysis"}, "measure": no_meters, **fixture("analyze")}
+    tables["analysis"]["agreement_factor"] = 2.0
     (configs / "analyze.toml").write_text(run_w1.toml(tables), encoding="utf-8")
     trials = fixture("trials")["trials"]
-    predict = {k: v for k, v in fixture("predict")["predict"].items() if k in ("threads", "predictor_model", "p_pass")}
+    made_by_the_run = ("targets", "counters", "sweep_path", "references_path", "recipes", "fixed_j", "fixed_s")
+    predict = {k: v for k, v in fixture("predict")["predict"].items() if k not in made_by_the_run}
+    pinn = {"pinn": {**fixture("pinn")["pinn"], "query_dtype": "float32", "query_chunk": 16}}
     settings = {
         "sources": {"verify": "configs/w0-verify.toml", "reference": "configs/reference.toml",
                     "sweep": "configs/sweep.toml", "analyze": "configs/analyze.toml", "other_tuning": []},
@@ -63,10 +69,11 @@ def write_settings(root):
         "backup": {"push": True},
         "protocol": {"retry_policy": "test"},
         "measure": meters,
-        **fixture("pinn"),
+        **pinn,
         **fixture("train"),
-        "seeds": {"search": 0, "full": [1], "pilot": [0]},
-        "predict": {**predict, "fraction": 0.5, "query_count": 10},
+        "seeds": {"search": 0, "full": [1]},
+        "predict": predict,
+        "classical": {"output_dtype": "float32"},
         "gate": {**targets, "rule": "worst", "quantile": 0.95, "threads": 1},
         "trials": {"placements": ["cpu"], "pinn_threads": 1, "blocks": 2, "min_block_s": 0.02, "margin": 1.3,
                    "gap_s": [0.0, 0.01], "gpu_rise_discard_s": 0.0, "min_order": trials["min_order"],
@@ -119,7 +126,7 @@ def kill_training(step, root):
 
 
 def cut_in_trials(step, root):
-    if step["config"].endswith("group-1-pinn-cpu.toml"):
+    if step["config"].endswith("group-1-pinn-cpu-1.toml"):
         raise Cut
     return run_step(step, root)
 
@@ -139,12 +146,33 @@ class ChoiceTest(unittest.TestCase):
             self.assertGreaterEqual(k * per_query_s, 6.5)
             self.assertTrue(k == 20 or (k - 20) * per_query_s < 6.5)
 
-    def test_settings_give_the_approved_w1_order_and_configs_survive_a_round_trip(self):
+    def test_settings_start_with_the_base_recipe_and_survive_a_round_trip(self):
         cfg = tomllib.loads((ROOT / "configs" / "w1-run.toml").read_text(encoding="utf-8"))
         self.assertEqual(cfg["recipes"][0], {"name": "start"})
-        self.assertEqual(len(cfg["recipes"]), 8)
-        tables = {k: v for k, v in cfg.items() if k != "recipes"}
+        tables = {k: v for k, v in cfg.items() if k != "recipes"} | {"predict": {"recipes": cfg["recipes"]}}
         self.assertEqual(tomllib.loads(run_w1.toml(tables)), tables)
+
+    def test_the_loss_weight_follows_from_the_size_of_the_terms(self):
+        cfg = tomllib.loads((ROOT / "configs" / "w1-run.toml").read_text(encoding="utf-8"))
+        problem = problems.load_problem(cfg)
+        # Every source edge is a multiple of 0.01 mm, so the tile centres of the heat layer give mean(s^2) exactly.
+        x = (np.arange(100) + 0.5) * 1e-5
+        X, Y = np.meshgrid(x, x, indexing="ij")
+        q = sum(r[6] * ((r[0] < X) & (X < r[1]) & (r[2] < Y) & (Y < r[3])) for r in problem["sources"])
+        s = q / 1e6 / (cfg["pinn"]["k_ref_w_per_mk"] * problem["dt_ref_k"])
+        # Training draws equal points in each of the three layers, and only the middle one has sources.
+        mean_s2 = np.mean(s**2) / 3
+        grid = classical.make_grid(problem, [25, 25, 22])
+        parts = classical.assemble_parts(problem, grid)
+        table = {"amg_kind": "smoothed_aggregation", "amg_cycle": "V", "amg_reuse": "fixed"}
+        setup = classical.prepare(parts, "cg_amg", table)
+        rises = [classical.solve(classical.system(parts, h), parts["b"], "cg_amg", setup, 1e-6, 1000)[0]
+                 for h in problems.parameter_sets(cfg)["val"]]
+        ratio = mean_s2 / np.mean((np.array(rises) / problem["dt_ref_k"]) ** 2)
+        self.assertAlmostEqual(ratio, 683, delta=7)
+        weights = cfg["train"]["weights"]
+        self.assertEqual(weights.pop("pde"), 1.0)
+        self.assertEqual(set(weights.values()), {float(f"{ratio:.0e}")})
 
 
 class WholeRunTest(unittest.TestCase):
@@ -183,9 +211,9 @@ class WholeRunTest(unittest.TestCase):
         self.assertEqual(kinds, {
             ("verification", "completed"): 1, ("reference", "completed"): 1, ("sweep", "completed"): 1,
             ("tuning", "completed"): 1, ("tuning", "failed"): 1, ("tuning", "stopped"): 1,
-            ("prediction", "completed"): 2, ("training", "completed"): 1, ("gate", "completed"): 6,
+            ("prediction", "completed"): 1, ("training", "completed"): 1, ("gate", "completed"): 6,
             # One more than the two groups need: the first trial of the group that was cut in two.
-            ("trial", "completed"): 6,
+            ("trial", "completed"): 7,
             ("analysis", "completed"): 2,
         })
         self.assertFalse(any(r["config_path"].startswith("configs/tiny") and r["config_path"] not in
@@ -213,8 +241,18 @@ class WholeRunTest(unittest.TestCase):
         used = tomllib.loads((self.root / analysis["config_path"]).read_text(encoding="utf-8"))["analysis"]["records"]
         steps = {r["run_id"]: r["config_path"] for r in self.records if r["run_kind"] == "trial"}
         groups = [steps[Path(p).stem] for p in used if Path(p).stem in steps]
-        self.assertEqual(len(groups), 3)
-        self.assertTrue(all("-group-2-" in g for g in groups), groups)
+        # Mirrored order, so a slow drift adds the same to both methods.
+        self.assertEqual([g.split("-group-2-")[1] for g in sorted(groups, key={v: k for k, v in steps.items()}.get)],
+                         ["classical-1.toml", "pinn-cpu-1.toml", "pinn-cpu-2.toml", "classical-2.toml"])
+
+    def test_the_prediction_is_made_before_any_training_and_checked_against_the_trials(self):
+        order = [r["run_kind"] for r in self.records]
+        self.assertLess(order.index("prediction"), min(order.index(k) for k in ("tuning", "training", "gate", "trial")))
+        [cell] = self.result(LOOSE)["cells"]
+        for unit in ("J", "s"):
+            check = cell["prediction_check"][unit]
+            self.assertEqual(set(check["parts"]), {"s_p", "e_p", "s_c", "e_c"})
+            self.assertIn(check["predicted_outcome"], {"crossing", "no_crossing", "too_close"})
 
     def test_files_for_the_paper_are_saved_and_pushed(self):
         self.assertEqual(git(self.remote, "rev-parse", "records"), git(self.root, "rev-parse", "HEAD"))

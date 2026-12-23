@@ -1,19 +1,25 @@
-"""The C3 pilot predictor: N* per accuracy target in J and in s, written before the full trials.
+"""The C3 pilot predictor: the break-even point per recipe, target and unit, from measured unit costs, before training.
 
-S_C and e_C come from the chosen candidates of the classical sweep, the error-against-cost curve from the
-validation checks of the pilot training records, and e_P from a metered block of PINN forward passes on G.
+Nothing about accuracy is guessed. The four parts of N* = (S_P - S_C) / (e_C - e_P) are known early:
+- S_C and e_C come from the settings that the classical sweep chose;
+- e_P does not depend on the weights, so a block of queries of the untrained network measures it;
+- S_P is a sum of counted steps, because every attempt has a fixed budget. A probe trains each recipe for probe_steps
+  Adam steps and L-BFGS iterations and gives the cost of one step, one iteration and one validation check.
+If e_P >= e_C, no number of queries pays the training back, whatever it costs. Otherwise N* holds if the PINN reaches the
+target; the gate decides that later.
+
+The probe runs on the training device. A run on another device reads its costs from that run ([predict] probe_record) and
+measures only e_P.
 """
 
 import argparse
 import hashlib
-import io
 import json
 import tomllib
 from pathlib import Path
 
 from pinn_energy_break_even import measure
 
-HASHES = ("parameter_set_sha256", "output_grid_sha256", "problem_sha256")
 # The sweep chooses one candidate per target for each unit.
 UNITS = {"J": "by_energy", "s": "by_runtime"}
 
@@ -40,83 +46,117 @@ def artifact(root, record, name):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", type=Path, required=True, help="TOML file with [pinn] and [predict]")
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--config", type=Path, required=True, help="TOML file with [pinn] device and [predict]")
     parser.add_argument("--root", type=Path, required=True, help="repository root; inputs and outputs are under it")
     args = parser.parse_args()
     first = tomllib.loads(args.config.read_text(encoding="utf-8"))
-    threads = first["predict"]["threads"]
+    threads, device = first["predict"]["threads"], first["pinn"]["device"]
     measure.fix_threads(threads)
-    measure.fix_device(first["pinn"]["device"])
-    import torch
+    measure.fix_device(device)
+    import numpy as np
 
     measure.fix_threads(threads)
-    from pinn_energy_break_even import crossover, pinn, problems
+    from pinn_energy_break_even import crossover, evaluate, pinn, problems
 
     with measure.recorded_run(args.config, "predict-break-even", args.root) as (cfg, _, run_dir, record):
-        pr, root = cfg["predict"], args.root
-        record.update(problems.record_hashes(cfg), method="pinn")
-        record["environment"].update(thread_count=threads, device=cfg["pinn"]["device"])
-        record["device_placement"] = cfg["pinn"]["device"]
-        sweep = json.loads((root / pr["sweep_path"]).read_text(encoding="utf-8"))
-        pilots = [json.loads((root / path).read_text(encoding="utf-8")) for path in pr["pilot_records"]]
-        for r in pilots:
-            if any(r[key] != record[key] for key in HASHES):
-                raise ValueError(f"pilot record {r['run_id']} is for another problem, parameter set or grid")
-        checks = [json.loads(artifact(root, r, "checks.json")) for r in pilots]
-
+        pr, root, counters = cfg["predict"], args.root, measure.counters(cfg)
+        record.update(problems.record_hashes(cfg), method="pinn", device_placement=device)
+        record["environment"].update(thread_count=threads, device=device)
         problem = problems.load_problem(cfg)
-        sp = pinn.scaled(problem, cfg["pinn"])
-        model = pinn.Model(cfg["pinn"], sp, pilots[0]["training_seed"])
-        state = io.BytesIO(artifact(root, pilots[0], "model.pt"))
-        model.load_state_dict(torch.load(state, map_location=cfg["pinn"]["device"], weights_only=True))
-        record.update(workload_id=problem["workload"], model_path=pilots[0]["model_path"],
-                      model_sha256=pilots[0]["model_sha256"])
-        Xq = pinn.query_input(problems.output_grid(cfg, problem), sp)
-        p_mm = problems.p_from_h(problems.parameter_sets(cfg)["val"], problem) * pinn.MM_PER_M
+        record.update(workload_id=problem["workload"])
+        sweep = json.loads((root / pr["sweep_path"]).read_text(encoding="utf-8"))
+        with np.load(root / pr["references_path"]) as refs:
+            val = {"h": refs["val_h"], "rise_k": refs["val_rise_k"], "coords_m": refs["coords_m"]}
+        p_mm = problems.p_from_h(val["h"], problem) * pinn.MM_PER_M
 
-        def query(i):
-            return pinn.rise_k(pinn.predict(model, Xq, p_mm[i % len(p_mm)]).cpu().numpy(), problem)
+        def build(recipe):
+            table = {**recipe["pinn"], "device": device}
+            sp = pinn.scaled(problem, table)
+            return sp, pinn.Model(table, sp, pr["seed"])
 
-        # The first call pays one-time costs that are not per query.
-        query(0)
-        n = pr["query_count"]
-        with measure.Meter(measure.counters(cfg), "queries") as block:
-            for i in range(n):
-                query(i)
-        record["measurement"]["query_block"].update(query_count=n, **block.result())
+        def queries(recipe):
+            """Cost window of one query of this recipe's network, the answer in host memory included."""
+            sp, model = build(recipe)
+            theta = pinn.deploy(model, pinn.query_input(val["coords_m"], sp))
 
-        result = {
-            "started_at_utc": record["started_at_utc"],
-            "counters": pr["counters"],
-            "sweep_path": pr["sweep_path"],
-            "pilot_records": [r["run_id"] for r in pilots],
-            # crossover.predict_n_star gives no interval until #3 fixes the predictor recipe (plan Sec. 2.6).
-            "interval": None,
-        }
-        for unit, by in UNITS.items():
-            chosen = [sweep["chosen"][repr(t)][by] for t in pr["targets"]]
-            if None in chosen:
-                raise ValueError(f"no classical candidate passes every target {pr['targets']} ({by})")
-            candidates = [sweep["candidates"][i] for i in chosen]
-            pilot = {
-                "cost": [cost(e, unit, pr["counters"]) for c in checks for e in c],
-                "error": [e["val_error"] for c in checks for e in c],
-                "t_tune": pr[f"t_tune_{unit.lower()}"],
-                "p_pass": pr["p_pass"],
-                "e_p": cost(block.result(), unit, pr["counters"]) / n,
-                "targets": pr["targets"],
-                "candidates": chosen,
-                "s_c": [cost(c["setup"], unit, pr["counters"]) for c in candidates],
-                "e_c": [cost(c["per_query"], unit, pr["counters"]) for c in candidates],
-            }
-            result[unit] = {"inputs": pilot, **crossover.predict_n_star(pilot, pr)}
+            def query(i):
+                return pinn.rise_k(theta(p_mm[i % len(p_mm)]).cpu().numpy(), problem)
+
+            # The first call pays one-time costs that are not per query.
+            query(0)
+            n = pr["query_count"]
+            with measure.Meter(counters, f"{recipe['name']} queries") as block:
+                for i in range(n):
+                    query(i)
+            with measure.Meter(counters, f"{recipe['name']} validation") as check:
+                evaluate.errors(query, range(len(p_mm)), val["rise_k"])
+            return {u: {"query": cost(block.result(), u, pr["counters"]) / n,
+                        "check": cost(check.result(), u, pr["counters"])} for u in UNITS}
+
+        def probe(recipe, units):
+            """Adds the cost of the start, one Adam step and one L-BFGS iteration of this recipe to units."""
+            n, (sp, model) = pr["probe_steps"], build(recipe)
+            t = {**recipe["train"], "adam_steps": n, "lbfgs_max_iter": n, "lbfgs_max_eval": 2 * n, "val_every": n}
+            with measure.Meter(counters, f"{recipe['name']} probe") as meter:
+                def on_check(entry):
+                    entry["energy_j"] = meter.read()
+
+                history = pinn.train(model, sp, t, pr["seed"], val, on_check)["history"]
+            # Checks after the first Adam step, after the Adam phase and at the end. The first step also pays one-time
+            # costs, so it is counted once and not as a step.
+            begin, middle, end = [e for e in history if "val_error" in e][:3]
+            for u, c in units.items():
+                at = [cost(e, u, pr["counters"]) for e in (begin, middle, end)]
+                c.update(start=max(at[0] - c["check"], 0.0), adam=(at[1] - at[0] - c["check"]) / n,
+                         lbfgs=(at[2] - at[1] - c["check"]) / max(end["step"], 1))
+
+        recipes, units, by_network, skipped = {r["name"]: r for r in pr["recipes"]}, {}, {}, {}
+        for name, recipe in recipes.items():
+            network = json.dumps(recipe["pinn"], sort_keys=True)
+            if network not in by_network:
+                by_network[network] = queries(recipe)
+            units[name] = {u: dict(c) for u, c in by_network[network].items()}
+        if "probe_record" in pr:
+            source = json.loads((root / pr["probe_record"]).read_text(encoding="utf-8"))
+            attempts = json.loads(artifact(root, source, "prediction.json"))["attempts"]
+        else:
+            attempts = {}
+            for name, recipe in recipes.items():
+                try:
+                    probe(recipe, units[name])
+                except FloatingPointError as error:
+                    # A recipe that diverges at once has no step cost; its full run will be short too.
+                    skipped[name] = str(error)
+                    continue
+                attempts[name] = {u: crossover.attempt_cost(c, recipe["train"]) for u, c in units[name].items()}
+        rows = []
+        for name, target in ((n, t) for n in attempts for t in pr["targets"]):
+            row = {"recipe": name, "target": target}
+            for u, by in UNITS.items():
+                index = sweep["chosen"][repr(target)][by]
+                if index is None:
+                    raise ValueError(f"no classical candidate passes {target} ({by})")
+                candidate = sweep["candidates"][index]
+                others = sum(a[u] for n, a in attempts.items() if n != name)
+                row[u] = crossover.predict(
+                    t_tune=pr[f"fixed_{u.lower()}"] + others, t_attempt=attempts[name][u], p_pass=pr["p_pass"],
+                    e_p=units[name][u]["query"], s_c=cost(candidate["setup"], u, pr["counters"]),
+                    e_c=cost(candidate["per_query"], u, pr["counters"]), margin=pr["margin"],
+                    planned_queries=pr["planned_queries"],
+                )
+            rows.append(row)
+        result = {"started_at_utc": record["started_at_utc"], "device": device, "counters": pr["counters"],
+                  "sweep_path": pr["sweep_path"], "probe_steps": pr["probe_steps"], "skipped": skipped,
+                  "unit_costs": units, "attempts": attempts, "rows": rows}
         data = (json.dumps(result, indent=2, allow_nan=False) + "\n").encode("utf-8")
         path = run_dir / "prediction.json"
         path.write_bytes(data)
         record["raw_artifacts"].append(
             {"path": path.relative_to(root).as_posix(), "sha256": hashlib.sha256(data).hexdigest()}
         )
+        record["notes"] = "; ".join(
+            f"{r['recipe']} at {r['target']}: {r['J']['outcome']} in J, {r['s']['outcome']} in s" for r in rows)
 
 
 if __name__ == "__main__":

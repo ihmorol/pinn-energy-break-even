@@ -4,7 +4,7 @@ Each call works in one unit, J or s, so energy and runtime are never mixed.
 """
 
 import numpy as np
-from scipy import optimize, stats
+from scipy import stats
 
 KEYS = ("s_p", "e_p", "s_c", "e_c")
 
@@ -82,42 +82,51 @@ def drift(per_query, position):
     return float(stats.linregress(position, per_query).slope / np.mean(per_query))
 
 
-def _power_floor(cost, a, b, floor):
-    return a * cost**-b + floor
+def attempt_cost(unit_cost, train):
+    """Predicted cost in J or s of one training attempt with a fixed budget, from the cost of its counted parts.
 
-
-def predict_n_star(pilot, cfg):
-    """C3 predicted N* per target in J or s, from error = a * cost**-b + floor fitted to the pilot training curve.
-
-    pilot holds cost (n,) and error (n,) at the pilot checkpoints, t_tune, p_pass, e_p, and targets, s_c, e_c (m,).
-    cfg is the [analysis] table. A target is unreachable when it is at or below the floor or when b <= 0. A fit that
-    does not converge is a result too: fit_failed holds the reason and no target gets a prediction.
+    unit_cost holds start (one-time cost and first step), adam (one step), lbfgs (one iteration) and check (one
+    validation pass). train is the [train] table. The checks are those of pinn.train plus the final one of the script.
     """
-    if cfg["predictor_model"] != "power_law_floor":
-        raise ValueError(f"unknown predictor_model {cfg['predictor_model']!r}")
-    cost, error = np.asarray(pilot["cost"], dtype=float), np.asarray(pilot["error"], dtype=float)
-    _finite(cost, error)
-    # The straight line in log-log gives the start; the fit is in log error because errors span decades.
-    slope, intercept = np.polyfit(np.log(cost), np.log(error), 1)
-    try:
-        popt, _ = optimize.curve_fit(
-            lambda c, *p: np.log(_power_floor(c, *p)),
-            cost,
-            np.log(error),
-            p0=(np.exp(intercept), -slope, 0.0),
-            bounds=([0.0, -np.inf, 0.0], np.inf),
-        )
-    except RuntimeError as failure:
-        # curve_fit raises RuntimeError when it does not converge.
-        rows = [{"target": target, "unreachable": None} for target in pilot["targets"]]
-        return {"a": None, "b": None, "floor": None, "fit_failed": str(failure), "targets": rows}
-    a, b, floor = map(float, popt)
-    rows = []
-    for target, s_c, e_c in zip(pilot["targets"], pilot["s_c"], pilot["e_c"], strict=True):
-        row = {"target": target, "unreachable": b <= 0 or target <= floor}
-        if not row["unreachable"]:
-            row["t_attempt"] = (a / (target - floor)) ** (1 / b)
-            row["s_p"] = expected_setup(pilot["t_tune"], row["t_attempt"], pilot["p_pass"])
-            row["n_star"] = n_star(row["s_p"], pilot["e_p"], s_c, e_c)
-        rows.append(row)
-    return {"a": a, "b": b, "floor": floor, "fit_failed": None, "targets": rows}
+    _finite(*unit_cost.values())
+    adam, lbfgs, every = train["adam_steps"], train["lbfgs_max_iter"], train["val_every"]
+    checks = -(-adam // every) + 1 + -(-lbfgs // every) + 1
+    return unit_cost["start"] + adam * unit_cost["adam"] + lbfgs * unit_cost["lbfgs"] + checks * unit_cost["check"]
+
+
+def predict(t_tune, t_attempt, p_pass, e_p, s_c, e_c, margin, planned_queries):
+    """C3 prediction in J or s for one recipe and target, made before the training.
+
+    p_pass lists the pass rates to assume, the headline first; each gives one N*. The outcome is no_crossing when a PINN
+    query costs more than a classical one, too_close when the two differ by less than margin of e_c, and crossing
+    otherwise. free_queries is the lower bound of N* at the headline pass rate: a PINN whose queries cost nothing.
+    worth_training says whether the headline N* is within planned_queries.
+    """
+    gap = (e_c - e_p) / e_c
+    outcome = "too_close" if abs(gap) < margin else "crossing" if gap > 0 else "no_crossing"
+    s_p = [expected_setup(t_tune, t_attempt, p) for p in p_pass]
+    found = [n_star(s, e_p, s_c, e_c) if outcome == "crossing" else None for s in s_p]
+    return {
+        "t_tune": t_tune, "t_attempt": t_attempt, "p_pass": p_pass, "s_p": s_p, "e_p": e_p, "s_c": s_c, "e_c": e_c,
+        "outcome": outcome, "n_star": found, "free_queries": n_star(s_p[0], 0.0, s_c, e_c),
+        "worth_training": found[0] is not None and found[0] <= planned_queries,
+    }
+
+
+def check_prediction(predicted, measured, factor):
+    """How a prediction compares with the measured cell of the same recipe, target, device and unit.
+
+    parts gives predicted over measured for each input, S_P at the measured pass rate, so a miss can be traced. correct
+    needs the same answer to "is there a crossing?", and N* within the factor when there is one. It is None when either
+    side could not decide.
+    """
+    s_p = expected_setup(predicted["t_tune"], predicted["t_attempt"], measured["p_pass"])
+    parts = {"s_p": s_p / measured["s_p"]}
+    parts |= {k: predicted[k] / measured[k] for k in ("e_p", "s_c", "e_c") if measured[k]}
+    says = {"crossing": True, "no_crossing": False}.get(predicted["outcome"])
+    found = {"crossing_measured": True, "crossing_extrapolated": True, "no_crossing": False,
+             "cheaper_at_first": False}.get(measured.get("outcome"))
+    ratio = predicted["n_star"][0] / measured["n_star"] if says and found else None
+    correct = None if None in (says, found) else says == found and (ratio is None or 1 / factor <= ratio <= factor)
+    return {"predicted_outcome": predicted["outcome"], "predicted_n_star": predicted["n_star"], "ratio": ratio,
+            "correct": correct, "parts": parts}

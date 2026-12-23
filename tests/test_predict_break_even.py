@@ -1,159 +1,103 @@
-"""Tests for scripts/predict_break_even.py on configs/w0-predict.toml, with a synthetic sweep and pilot records."""
+"""Tests for scripts/predict_break_even.py on a small W1-like case with a clock counter and a synthetic sweep."""
 
-import copy
-import hashlib
-import io
 import json
-import re
+import sys
 import tempfile
 import tomllib
 import unittest
 from pathlib import Path
 
-import torch
+import numpy as np
 
-from pinn_energy_break_even import pinn, problems
-from test_measure import ROOT, fake_powercap, make_root, records
-from test_train_pinn import PAST, PAST_ID, options, run_script
+from pinn_energy_break_even import crossover, problems
+from test_gate import run_script
+from test_measure import ROOT, fake_powercap, make_root, records, write_config
+from test_run_trials import FAKE_COUNTER
+from test_train_pinn import options
 
-TEMPLATE = json.loads((ROOT / "experiments" / "run-template.json").read_text(encoding="utf-8"))
-# Synthetic pilot curve error = A * cost**-B + FLOOR, cost in J; the same checks took cost / J_PER_S seconds.
-A, B, FLOOR, J_PER_S = 1.0, 0.5, 2.0e-3, 50.0
-# core sits inside package-0 and is not in the test's [predict] counters, so it must stay out of every sum.
+sys.path.insert(0, str(ROOT / "scripts"))
+import run_w1  # noqa: E402
+
+W1 = tomllib.loads((ROOT / "tests" / "fixtures" / "w1-like.toml").read_text(encoding="utf-8"))
+FIXTURE = tomllib.loads((ROOT / "tests" / "fixtures" / "w1-like-pinn.toml").read_text(encoding="utf-8"))
+# core sits inside package-0 and is not in [predict] counters, so it must stay out of every sum.
 CORE = 1.0e6
-SWEEP = {
-    "candidates": [
-        {"setup": {"energy_j": {"package-0": 100.0, "core": CORE}, "elapsed_s": 50.0},
-         "per_query": {"energy_j": {"package-0": 5.0, "core": CORE}, "elapsed_s": 1.0}},
-        {"setup": {"energy_j": {"package-0": 300.0, "core": CORE}, "elapsed_s": 10.0},
-         "per_query": {"energy_j": {"package-0": 8.0, "core": CORE}, "elapsed_s": 0.5}},
-    ],
-    "chosen": {repr(1.0e-2): {"by_energy": 0, "by_runtime": 1}, repr(1.0e-3): {"by_energy": 1, "by_runtime": 0}},
-}
+CHEAP, DEAR = 1.0e-9, 10.0
 
 
-def write(root, name, data):
-    path = root / name
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(data)
-    return {"path": name, "sha256": hashlib.sha256(data).hexdigest()}
+def candidate(query):
+    return {"setup": {"energy_j": {"package-0": 0.5, "core": CORE}, "elapsed_s": 0.5},
+            "per_query": {"energy_j": {"package-0": query, "core": CORE}, "elapsed_s": query}}
 
 
-def pilot(root, cfg, seed, costs_j):
-    """A completed pilot training record with its checks and model files; returns the record path."""
-    checks = [
-        {"phase": "adam", "step": i, "val_error": A * c**-B + FLOOR, "elapsed_s": c / J_PER_S,
-         "energy_j": {"package-0": c, "core": CORE}}
-        for i, c in enumerate(costs_j)
-    ]
-    model = pinn.Model(cfg["pinn"], pinn.scaled(problems.load_problem(cfg), cfg["pinn"]), seed)
-    buffer = io.BytesIO()
-    torch.save(model.state_dict(), buffer)
-    r = copy.deepcopy(TEMPLATE)
-    r.update(is_template=False, run_id=f"pilot-{seed}", status="completed", run_kind="training", training_seed=seed,
-             **problems.record_hashes(cfg))
-    r["raw_artifacts"] = [
-        write(root, f"pilot-{seed}/checks.json", json.dumps(checks).encode()),
-        write(root, f"pilot-{seed}/model.pt", buffer.getvalue()),
-    ]
-    r.update(model_path=r["raw_artifacts"][1]["path"], model_sha256=r["raw_artifacts"][1]["sha256"])
-    write(root, f"pilot-{seed}.json", json.dumps(r).encode())
-    return f"pilot-{seed}.json"
-
-
-def predict_root(folder):
-    """Temporary root with fake counters, the sweep, two pilot records and configs/w0-predict.toml pointing at them."""
-    root = make_root(folder)
-    text = (ROOT / "configs" / "w0-predict.toml").read_text(encoding="utf-8")
-    cfg = tomllib.loads(text)
-    paths = [pilot(root, cfg, 1, [10.0, 40.0, 160.0, 640.0]), pilot(root, cfg, 2, [20.0, 80.0, 320.0, 1280.0])]
-    write(root, "sweep.json", json.dumps(SWEEP).encode())
-    values = {
-        "powercap_root": fake_powercap(root / "powercap", {"package-0": 1000, "core": 500}).as_posix(),
-        "gpu": False,
-        "counters": ["package-0"],
-        "sweep_path": "sweep.json",
-        "pilot_records": paths,
-    }
-    for key, value in values.items():
-        text, count = re.subn(rf"^{key} = .*$", f"{key} = {json.dumps(value)}", text, flags=re.M)
-        if count != 1:
-            raise ValueError(f"configs/w0-predict.toml has {count} lines for {key}")
-    config = root / "configs" / "w0-predict.toml"
-    config.parent.mkdir()
-    config.write_text(text, encoding="utf-8")
-    return root, config
-
-
-def predict(root, config, at=None):
-    return run_script("predict_break_even.py", "--config", config, "--root", root, at=at)
+# At the loose target a classical query costs far more than a PINN query, at the tight one far less.
+SWEEP = {"candidates": [candidate(DEAR), candidate(CHEAP)],
+         "chosen": {"0.01": {"by_energy": 0, "by_runtime": 0}, "0.001": {"by_energy": 1, "by_runtime": 1}}}
 
 
 class PredictBreakEvenTest(unittest.TestCase):
     def setUp(self):
-        self.root, self.config = predict_root(Path(self.enterContext(tempfile.TemporaryDirectory())))
+        self.root = make_root(Path(self.enterContext(tempfile.TemporaryDirectory())))
+        fake_powercap(self.root / "powercap", {"package-0": 0, "core": 0})
+        problem, sets = problems.load_problem(W1), problems.parameter_sets(W1)
+        G = problems.output_grid(W1, problem)
+        np.savez(self.root / "refs.npz", val_h=sets["val"], val_rise_k=np.ones((len(sets["val"]), len(G))), coords_m=G)
+        (self.root / "sweep.json").write_text(json.dumps(SWEEP), encoding="utf-8")
+
+    def predict(self, **changes):
+        train = {**FIXTURE["train"], "adam_steps": 400, "lbfgs_max_iter": 200, "val_every": 100}
+        recipes = [
+            {"name": "plain", "pinn": FIXTURE["pinn"], "train": train},
+            {"name": "short", "pinn": FIXTURE["pinn"], "train": {**train, "adam_steps": 100, "lbfgs_max_iter": 50}},
+            {"name": "diverges", "pinn": FIXTURE["pinn"], "train": {**train, "lr": 1e200}},
+        ]
+        table = {"threads": 1, "seed": 0, "targets": [0.01, 0.001], "counters": ["package-0"], "sweep_path": "sweep.json",
+                 "references_path": "refs.npz", "recipes": recipes, "query_count": 20, "probe_steps": 20, "fixed_j": 7.0,
+                 "fixed_s": 7.0, "p_pass": [1.0, 0.5], "margin": 0.05, "planned_queries": 1000, **changes}
+        extra = run_w1.toml({"pinn": {"device": "cpu"}, "predict": table, **W1})
+        config = write_config(self.root, self.root / "powercap", kind="prediction", extra=extra)
+        done = run_script("predict_break_even.py", "--config", config, "--root", self.root, prefix=["-c", FAKE_COUNTER])
+        return done, records(self.root)[-1]
+
+    def result(self, record):
+        [artifact] = record["raw_artifacts"]
+        return json.loads((self.root / artifact["path"]).read_text(encoding="utf-8"))
 
     def test_help(self):
         self.assertEqual(options("predict_break_even.py"), {"--help", "--config", "--root"})
 
-    def test_writes_n_star_in_j_and_s_per_target_and_flags_unreachable(self):
-        done = predict(self.root, self.config)
+    def test_predicts_from_unit_costs_and_leaves_out_a_recipe_that_diverges(self):
+        done, record = self.predict()
         self.assertEqual(done.returncode, 0, done.stderr)
-        [record] = records(self.root)
         self.assertEqual((record["status"], record["run_kind"]), ("completed", "prediction"))
-        block = record["measurement"]["query_block"]
-        self.assertEqual((block["query_count"], block["source_kind"]), (1000, "counter"))
-        [artifact] = record["raw_artifacts"]
-        path = self.root / artifact["path"]
-        self.assertEqual(path.name, "prediction.json")
-        self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), artifact["sha256"])
-        result = json.loads(path.read_text(encoding="utf-8"))
-        self.assertEqual(result["started_at_utc"], record["started_at_utc"])
-        self.assertEqual(result["pilot_records"], ["pilot-1", "pilot-2"])
-        self.assertIsNone(result["interval"])
+        result = self.result(record)
+        self.assertEqual(list(result["skipped"]), ["diverges"])
+        self.assertEqual([(r["recipe"], r["target"]) for r in result["rows"]],
+                         [("plain", 0.01), ("plain", 0.001), ("short", 0.01), ("short", 0.001)])
+        for unit in ("J", "s"):
+            costs = result["unit_costs"]["plain"][unit]
+            self.assertTrue(all(costs[k] > 0 for k in ("query", "check", "adam", "lbfgs")), costs)
+            attempts = {n: a[unit] for n, a in result["attempts"].items()}
+            self.assertGreater(attempts["plain"], attempts["short"])
+            loose, tight = (r[unit] for r in result["rows"][:2])
+            # The clock counter gives 1 J per second, so both units see the same crossing and no crossing.
+            self.assertEqual((loose["outcome"], tight["outcome"]), ("crossing", "no_crossing"))
+            self.assertAlmostEqual(loose["t_tune"], 7.0 + attempts["short"], delta=1e-9)
+            self.assertAlmostEqual(loose["s_p"][1], loose["t_tune"] + 2 * attempts["plain"], delta=1e-9)
+            self.assertEqual(loose["n_star"][0], crossover.n_star(loose["s_p"][0], loose["e_p"], 0.5, DEAR))
+            self.assertEqual(tight["n_star"], [None, None])
 
-        costs_j = [10.0, 40.0, 160.0, 640.0, 20.0, 80.0, 320.0, 1280.0]
-        expected = {
-            "J": {"cost": costs_j, "s_c": [100.0, 300.0], "e_c": [5.0, 8.0], "scale": 1.0},
-            "s": {"cost": [c / J_PER_S for c in costs_j], "s_c": [10.0, 50.0], "e_c": [0.5, 1.0], "scale": J_PER_S},
-        }
-        for unit, want in expected.items():
-            with self.subTest(unit=unit):
-                out = result[unit]
-                inputs = out["inputs"]
-                for key in ("cost", "s_c", "e_c"):
-                    self.assertEqual(inputs[key], want[key], key)
-                if unit == "J":
-                    # The fake counters do not move during the query block, so e_P in J is exactly 0.
-                    self.assertEqual(inputs["e_p"], 0.0)
-                else:
-                    self.assertGreater(inputs["e_p"], 0.0)
-                reachable, unreachable = out["targets"]
-                self.assertEqual((reachable["target"], unreachable["target"]), (1.0e-2, 1.0e-3))
-                self.assertTrue(unreachable["unreachable"])
-                self.assertFalse(reachable["unreachable"])
-                # error = A (scale c)**-B + FLOOR reaches the target at c = (A / (target - FLOOR))**(1 / B) / scale.
-                t_attempt = (A / (1.0e-2 - FLOOR)) ** (1 / B) / want["scale"]
-                s_p = inputs["t_tune"] + t_attempt / inputs["p_pass"]
-                n_star = (s_p - want["s_c"][0]) / (want["e_c"][0] - inputs["e_p"])
-                # Noise-free data: the fit gives about 1e-9 here, and 1e-6 leaves room for the curve_fit stop tolerance.
-                self.assertAlmostEqual(reachable["t_attempt"] / t_attempt, 1.0, delta=1e-6)
-                self.assertAlmostEqual(reachable["n_star"] / n_star, 1.0, delta=1e-6)
-
-    def test_existing_run_folder_is_refused(self):
-        existing = self.root / "outputs" / f"{PAST_ID}-predict-break-even"
-        existing.mkdir(parents=True)
-        done = predict(self.root, self.config, at=PAST)
-        self.assertNotEqual(done.returncode, 0)
-        self.assertIn("FileExistsError", done.stderr)
-        self.assertEqual(list(existing.iterdir()), [])
-        self.assertFalse((self.root / "experiments" / "records").exists())
+        # A run on another device takes the step costs from the first and measures only its queries.
+        path = f"experiments/records/{record['run_id']}.json"
+        done, second = self.predict(probe_record=path)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.result(second)["attempts"], result["attempts"])
+        self.assertNotIn("adam", self.result(second)["unit_costs"]["plain"]["J"])
 
     def test_exception_gives_a_failed_record(self):
         (self.root / "sweep.json").unlink()
-        done = predict(self.root, self.config)
+        done, record = self.predict()
         self.assertNotEqual(done.returncode, 0)
-        [record] = records(self.root)
         self.assertEqual(record["status"], "failed")
         self.assertIn("sweep.json", record["failure_or_stop_reason"])
 

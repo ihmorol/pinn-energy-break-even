@@ -1,6 +1,6 @@
 # Break-even analysis for W1 (implementation plan Sec. 2.6 and 2.7), run by scripts/analyze.py.
 # Holds only decided values: the W1 protocol approved on 2026-12-12 (#3, docs/research-plan.md Sec. 8).
-# predictor_fraction belongs to the predictor config. records stays empty until W1 trials exist.
+# records stays empty here; scripts/run_w1.py fills it.
 
 [run]
 kind = "analysis"
@@ -23,7 +23,7 @@ seed = 1
 counters = ["package-0", "gpu-0"]
 # About three times the slope's standard error from the 2% to 3% block spread of the W0 classical trials.
 drift_max = 0.01
-predictor_model = "power_law_floor"
+# A predicted N* is right within this factor (approved 2026-12-12).
 agreement_factor = 2.0
 
 # [problem], [params] and [grid_out] are copied unchanged from configs/w1-problem.toml (tests/test_configs.py).

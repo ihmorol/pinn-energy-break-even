@@ -2,12 +2,16 @@
 # Smoke test fixture (tests/test_end_to_end.py), not a run setting.
 [predict]
 threads = 1
-predictor_model = "power_law_floor"
+seed = 0
 targets = [1.0]
 counters = ["package-0"]
 sweep_path = "<sweep_path>"
-pilot_records = "<pilot_records>"
+references_path = "<references>"
+recipes = "<recipes>"
 query_count = 10
-t_tune_j = 0.0
-t_tune_s = 0.0
-p_pass = 1.0
+probe_steps = 10
+fixed_j = 0.0
+fixed_s = 0.0
+p_pass = [1.0]
+margin = 0.05
+planned_queries = 1000

@@ -105,13 +105,15 @@ The [training pipeline plan](training-pipeline.md) gives the training stages, fa
 
 ## 8. Pilot predictor test (C3)
 
-The question is whether a cheap pilot can predict the measured N*. The recipe is written down and frozen before the full trials, so the test is honest.
+The question is whether N* can be known before the training is paid for. The recipe is written down and frozen before any training, so the test is honest. The W1 settings are in the [research plan, Sec. 8](research-plan.md#w1-main-run-settings-79).
 
-1. **Classical side:** run the error-matching sweep on a few validation parameters. This gives `S_C` and `e_C` at each target directly. It is cheap.
-2. **PINN query cost:** time and meter a block of forward passes. This gives `e_P` directly.
-3. **PINN training cost (candidate method):** train a few seeds for a small fraction of the budget (5 to 10 percent; 10 percent for W1, `predictor_fraction = 0.1`). Fit the error-against-cost curve and extrapolate the cost to reach each target. Combine it with the planned tuning budget and the pilot pass rate to get a predicted `S_P` with an interval. A candidate extra input is the conditioning of the discrete problem, since training steps to a tolerance grow with the condition number in a linear model ([De Ryck et al. 2024](../references/deryck-2024-operator-preconditioning.md)).
-4. **Predicted N*:** from the formula in Section 1, with an interval.
-5. **Check:** after the full trials, report the ratio of predicted to measured N* for each problem and target. The agreement criterion is fixed before the full trials: for W1, within a factor of 2 (f = 2, approved 2026-12-12).
+1. **Classical side:** the error-matching sweep gives `S_C` and `e_C` at each target directly.
+2. **Query test:** the cost of a PINN query does not depend on the values of the weights. A metered block of queries of the untrained network gives `e_P`. If `e_P >= e_C`, there is no break-even point at any N, and no training is needed to know it.
+3. **Training cost:** every attempt has a fixed budget of steps, so `S_P` is a sum of counted parts. A short probe gives the cost of one Adam step, one L-BFGS iteration and one validation check.
+4. **Predicted N*:** from the formula in Section 1, at the pass rates 1, 2/3 and 1/3. It holds if the PINN reaches the target; the predictor does not claim to know the accuracy.
+5. **Check:** after the trials, compare the answer (a break-even point or none) and N*, within a factor of 2 (f = 2, approved 2026-12-12), and each part (`S_P`, `S_C`, `e_P`, `e_C`), so that a wrong prediction can be explained.
+
+An earlier version fitted the error against the cost and extrapolated to the target. It was dropped before any W1 training, because a fixed-budget attempt does not stop at the target, so the fitted cost is not the cost that is measured. A candidate extra input is the conditioning of the discrete problem, since training steps to a tolerance grow with the condition number in a linear model ([De Ryck et al. 2024](../references/deryck-2024-operator-preconditioning.md)).
 
 A known risk: one earlier review reported that its own advance estimate understated the training cost ([Huang et al. 2026](../references/huang-2026-solver-review.md)). A poor prediction is still a useful result.
 

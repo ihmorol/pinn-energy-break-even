@@ -10,6 +10,7 @@ import copy
 import json
 import shutil
 import subprocess
+import sys
 import tempfile
 import tomllib
 import unittest
@@ -19,6 +20,9 @@ import test_train_pinn
 from test_gate import run_script
 from test_measure import ROOT, fake_powercap, ledger, make_root, records, write_config
 from test_run_trials import FAKE_COUNTER, write_json
+
+sys.path.insert(0, str(ROOT / "scripts"))
+import run_w1  # noqa: E402
 
 E2E = ROOT / "tests" / "fixtures" / "e2e"
 W0 = (ROOT / "configs" / "w0-problem.toml").read_text(encoding="utf-8")
@@ -95,9 +99,13 @@ class EndToEndTest(unittest.TestCase):
         train = config(root, "train", "training", ["pinn.toml", "train.toml"], references=refs)
         for seed in SEEDS:
             r[f"train-{seed}"] = step(root, "train_pinn", train, "--seed", seed)
-        pilots = [path(r[f"train-{seed}"]) for seed in SEEDS]
+        # config() writes JSON values, and a list of tables is not one in TOML.
         predict = config(root, "predict", "prediction", ["predict.toml", "pinn.toml"],
-                         sweep_path=r["sweep"]["accuracy"]["errors_path"], pilot_records=pilots)
+                         sweep_path=r["sweep"]["accuracy"]["errors_path"], references=refs, recipes=[])
+        recipe = {"name": "smoke", "pinn": tomllib.loads((E2E / "pinn.toml").read_text(encoding="utf-8"))["pinn"],
+                  "train": tomllib.loads((E2E / "train.toml").read_text(encoding="utf-8"))["train"]}
+        text = predict.read_text(encoding="utf-8")
+        predict.write_text(text.replace("recipes = []", f"recipes = {run_w1.toml_value([recipe])}"), encoding="utf-8")
         r["predict"] = step(root, "predict_break_even", predict)
 
         cls.model = {"model_path": r["train-1"]["model_path"], "model_sha256": r["train-1"]["model_sha256"]}
@@ -147,11 +155,10 @@ class EndToEndTest(unittest.TestCase):
         self.assertEqual(r["gate-pinn"]["model_sha256"], r["train-1"]["model_sha256"])
         self.assertEqual(r["trial-warm"]["model_sha256"], r["train-1"]["model_sha256"])
         prediction = self.output(r["predict"])
-        self.assertEqual(prediction["pilot_records"], [r[f"train-{s}"]["run_id"] for s in SEEDS])
-        # A briefly trained curve may not fit; a recorded fit failure is a valid result, so the test takes either.
+        [row] = prediction["rows"]
+        self.assertEqual((row["recipe"], row["target"]), ("smoke", TARGET))
         for unit in ("J", "s"):
-            out = prediction[unit]
-            self.assertEqual(out["fit_failed"] is None, out["b"] is not None, unit)
+            self.assertIn(row[unit]["outcome"], {"crossing", "no_crossing", "too_close"}, unit)
         self.assertTrue(r["gate-pinn"]["accuracy"]["passes"] and r["gate-classical"]["accuracy"]["passes"])
 
     def test_ledger_rows_do_not_overlap_within_a_group_and_each_has_one_record(self):
