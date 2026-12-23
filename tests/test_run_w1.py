@@ -74,7 +74,7 @@ def write_settings(root):
         "seeds": {"search": 0, "full": [1]},
         "predict": predict,
         "classical": {"output_dtype": "float32"},
-        "gate": {**targets, "rule": "worst", "quantile": 0.95, "threads": 1},
+        "gate": {**targets, "safety": 1.0, "rule": "worst", "quantile": 0.95, "threads": 1},
         "trials": {"placements": ["cpu"], "pinn_threads": 1, "blocks": 2, "min_block_s": 0.02, "margin": 1.3,
                    "gap_s": [0.0, 0.01], "gpu_rise_discard_s": 0.0, "min_order": trials["min_order"],
                    "verify_cases": trials["verify_cases"]},
@@ -170,7 +170,7 @@ class ChoiceTest(unittest.TestCase):
                  for h in problems.parameter_sets(cfg)["val"]]
         ratio = mean_s2 / np.mean((np.array(rises) / problem["dt_ref_k"]) ** 2)
         self.assertAlmostEqual(ratio, 683, delta=7)
-        weights = cfg["train"]["weights"]
+        [weights] = [r["train"]["weights"] for r in cfg["recipes"] if r["name"] == "residual"]
         self.assertEqual(weights.pop("pde"), 1.0)
         self.assertEqual(set(weights.values()), {float(f"{ratio:.0e}")})
 

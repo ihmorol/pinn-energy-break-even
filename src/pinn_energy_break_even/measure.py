@@ -419,12 +419,13 @@ def _ledger_rows(record):
     ]
 
 
-def _save(path, text):
-    """Write a text file so that it is on the disk when this returns."""
-    with path.open("w", encoding="utf-8", newline="") as file:
+def _save(path, text, part):
+    """Write a text file that appears whole or not at all, also after a power loss; part is the name used until then."""
+    with part.open("w", encoding="utf-8", newline="") as file:
         file.write(text)
         file.flush()
         os.fsync(file.fileno())
+    os.replace(part, path)
 
 
 def finish_run(record, status, root, ended=None):
@@ -457,8 +458,7 @@ def finish_run(record, status, root, ended=None):
     for file_path in filter(Path.is_file, run_dir.iterdir()):
         with file_path.open("rb+") as file:
             os.fsync(file.fileno())
-    _save(run_dir / "record.tmp", text)
-    os.replace(run_dir / "record.tmp", path)
+    _save(path, text, run_dir / "record.tmp")
     (run_dir / STARTED).unlink(missing_ok=True)
     append_ledger(record, root)
 
@@ -530,7 +530,7 @@ def recorded_run(config_path, tag, root):
                 gpu=c["gpu"]["model"], gpu_driver=c["gpu"]["driver"], gpu_power_limit_w=c["gpu"]["power_limit_w"]
             )
         # From here on, close_interrupted can write the record of a run that never gets to its end.
-        _save(run_dir / STARTED, json.dumps(record, indent=2) + "\n")
+        _save(run_dir / STARTED, json.dumps(record, indent=2) + "\n", run_dir / "started.tmp")
         _trace = Trace(run_dir / TRACE, record["measurement"]["boundary"])
         meter = Meter(c, on_poll=_trace.poll)
         with meter:

@@ -11,8 +11,8 @@ experiments/<settings name>/<run-id>/, runs.csv there gets one row per run, and 
 also off this PC.
 
 Choices (docs/research-plan.md Sec. 8):
-- recipe, per target: the lowest training energy among those whose worst validation error meets the target, otherwise
-  the lowest validation error;
+- recipe, per target: the lowest training energy among those whose worst validation error is within safety times the
+  target, otherwise the lowest validation error;
 - deployed seed: the lowest validation error of the three. All three are gated, because the pass rate needs them, but
   only the deployed seed decides whether the PINN passes;
 - PINN trials only at a target that both methods passed. The classical solver is measured wherever it passed, as in W0;
@@ -59,9 +59,9 @@ def toml(tables):
     )
 
 
-def pick_recipe(tuned, target, energy):
-    """Name of the recipe for a target from tuned (name -> (record, validation error)), or None when all diverged."""
-    ok = {name: r for name, (r, error) in tuned.items() if error is not None and error <= target}
+def pick_recipe(tuned, limit, energy):
+    """Name of the recipe for an error limit from tuned (name -> (record, validation error)); None when all diverged."""
+    ok = {name: r for name, (r, error) in tuned.items() if error is not None and error <= limit}
     if ok:
         return min(ok, key=lambda name: energy(ok[name]))
     finished = {name: error for name, (_, error) in tuned.items() if error is not None}
@@ -285,7 +285,9 @@ def run_study(s):
     for name in recipes:
         record = train("tune", name, "tuning", seeds["search"])
         tuned[name] = (record, s.val_error(record))
-    chosen = {t: pick_recipe(tuned, t, lambda r: s.energy(r["measurement"]["training"])) for t in targets}
+    chosen = {
+        t: pick_recipe(tuned, cfg["gate"]["safety"] * t, lambda r: s.energy(r["measurement"]["training"])) for t in targets
+    }
     if None in chosen.values():
         sys.exit("every recipe of the seed-0 search diverged")
     print(f"picked recipes: {chosen}; validation errors: { {n: e for n, (_, e) in tuned.items()} }", flush=True)
@@ -298,7 +300,7 @@ def run_study(s):
     def gate(name, target, **tables):
         [method] = {"classical", "pinn"} & set(tables)
         g = {**cfg["gate"], "method": method, "target": target, "references": refs_path}
-        del g["targets"]
+        del g["targets"], g["safety"]
         return s.step(f"gate-{name}", "gate", s.tables("gate", gate=g, **tables))
 
     def trial(name, target, method, gate_record, seed, threads, k, active, rise_s=0.0, **tables):

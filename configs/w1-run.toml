@@ -46,108 +46,117 @@ poll_s = 1.0
 idle_s = 10.0
 
 [pinn]
-# The approved starting recipe; W1 uses k_ref = 1 W/(m K) (docs/model-equations.md Sec. 4.2).
+# The starting recipe. How it was found: docs/research-plan.md Sec. 8, "W1 main run settings".
+# W1 uses k_ref = 1 W/(m K) (docs/model-equations.md Sec. 4.2).
 k_ref_w_per_mk = 1.0
-width = 64
+width = 96
 depth = 3
 activation = "Tanh"
-interface = "per_layer"
-sides = "loss"
-dtype = "float64"
+# One network for all layers; layer_inputs lets it bend where two layers meet and keeps it continuous.
+interface = "single"
+layer_inputs = true
+# x and y enter as cosines, which have no slope at the insulated sides and can form small hot spots.
+sides = "transform"
+cosines = 12
+# The network learns the rise minus its closed-form mean over x and y. The rest is of order 1 K, a tenth of dt_ref_k.
+mean_part = true
+output_scale = 0.1
+# Enough for the energy loss, which has first derivatives only. The RTX 3070 has 1/64 of its speed in float64.
+dtype = "float32"
 # All PINN work runs on the RTX 3070: probe, training, validation, gate and queries (owner, 2026-12-23).
 device = "cuda"
-# Queries only; training stays in float64. The answer changes by about 3e-7, far below the targets, and the RTX 3070
-# has 1/64 of its speed in float64. The classical answer on G is float32 too ([classical] output_dtype).
+# The answer on G is float32 for both methods ([classical] output_dtype); it changes by about 3e-7.
 query_dtype = "float32"
 # Used only if device is "cpu": points per pass, so that a pass stays in the cache. A GPU takes each layer in one piece.
 query_chunk = 16384
 
 [train]
-# The 8 cores of the approved machine (docs/implementation-plan.md Sec. 7, decision 1).
+# CPU threads beside the GPU: the 8 cores of the approved machine (docs/implementation-plan.md Sec. 7, decision 1).
 threads = 8
-# In the range of published work on similar problems: 5,000 Adam steps in the DeepOHeat cooling case, 10,000 and then
-# 13,000 L-BFGS in Markidis 2021, 20,000 in PINNacle and in the 3D Poisson case of Grossmann et al. 2024.
+# The energy of the field, whose minimum is the solution. Its parts have no weights to choose.
+loss = "energy"
 adam_steps = 10000
-lr = 1.0e-3
-lr_decay_rate = 0.9
-lr_decay_steps = 1000
+lr = 3.0e-3
+# Down to 1% of lr at the last step, so that the noise of the random points averages out.
+lr_decay_rate = 0.01
+lr_decay_steps = 10000
 clip_norm = 10.0
-# Per layer for interior (about 4000 in all), per interface, and per pair of side faces.
-points = { interior = 1334, top = 400, bottom = 400, interface = 400, side = 400 }
-lbfgs_points = { interior = 1334, top = 400, bottom = 400, interface = 400, side = 400 }
-lbfgs_max_iter = 10000
-lbfgs_max_eval = 12500
+# New random points at every step: per layer for interior, per heat source for source.
+points = { interior = 8192, source = 512, top = 4096, bottom = 4096 }
+# Used for the last check only: the energy on fixed points has no minimum between them, so L-BFGS is left out.
+lbfgs_points = { interior = 8192, source = 512, top = 4096, bottom = 4096 }
+lbfgs_max_iter = 0
+lbfgs_max_eval = 1
 lbfgs_history = 50
-# Both above the float64 epsilon (docs/training-pipeline.md, C2).
 tolerance_grad = 1.0e-9
 tolerance_change = 1.0e-12
-# From the size of each term, not from a search: the PDE residual has the size of the scaled heat source s, the other
-# residuals that of theta. Equal shares need mean(s^2) / mean(theta^2), which is 683 for W1 with equal points per layer
-# (tests/test_run_w1.py). The same rule gives 1,496 for the W0 pilot, whose search found 1,000 best of 1 to 10,000.
-weights = { pde = 1.0, top = 700.0, bottom = 700.0, interface = 700.0, side = 700.0 }
 val_every = 500
 budget_s = 3600.0
 
 [sweep]
 # Changes to configs/w1-sweep.toml. LU at 110,000 cells took 43 s per solve (#76), so it cannot be cheapest.
-max_cells = { lu = 55000 }
+max_cells = { lu = 20000 }
 # The old list started at 25 x 25 x 11, which is four times more accurate than 1e-2 needs. Coarser grids and a looser
 # tolerance keep the classical solver as cheap as the target allows.
-n_cells = [
-    [5, 5, 11], [10, 10, 11], [15, 15, 11], [25, 25, 11], [25, 25, 22], [50, 50, 22], [50, 50, 44], [100, 100, 44],
-    [100, 100, 88],
-]
-rtol = [1.0e-2, 1.0e-3, 1.0e-6]
+# The two 100 x 100 grids are left out: they were never close to the cheapest on 2026-12-12 and took most of the time.
+n_cells = [[5, 5, 11], [10, 10, 11], [15, 15, 11], [25, 25, 11], [25, 25, 22], [50, 50, 22], [50, 50, 44]]
+rtol = [1.0e-1, 3.0e-2, 1.0e-2, 1.0e-3]
 # Longer than before, because the prediction reads e_C from here and the GPU counter updates every 0.1 s.
 min_window_s = 5.0
 
 [classical]
+# CG starts from the closed-form mean over x and y, the same closed form that the PINN uses ([pinn] mean_part).
+start = "mean"
 # Same precision of the answer on G as a PINN query; the solve itself stays in float64.
 output_dtype = "float32"
 
-# The seed-0 search, in this order: the starting recipe, then one change at a time. A recipe names only what it changes.
+# The seed-0 search, in this order. A recipe names only what it changes. Every recipe is charged to S_P, so each one has
+# to answer a question of its own.
 [[recipes]]
 name = "start"
 
 [[recipes]]
-# The step counts of the W0 pilot: enough if the problem is easy, and about five times cheaper.
-name = "short"
-train = { adam_steps = 2000, lbfgs_max_iter = 2000, lbfgs_max_eval = 2500 }
+# Fewer weights and inputs, so cheaper steps and cheaper queries: enough for 1e-2?
+name = "small"
+pinn = { width = 48, cosines = 8 }
 
 [[recipes]]
-# Twice the Adam steps, as in PINNacle and Grossmann et al.: shows whether more training still helps.
+# Three times the steps: does more training still help?
 name = "long"
-train = { adam_steps = 20000 }
+train = { adam_steps = 30000, lr_decay_steps = 30000 }
 
 [[recipes]]
-# Ten times below and above the derived weight: shows how much the choice of weight matters.
-name = "weight-70"
-train = { weights = { pde = 1.0, top = 70.0, bottom = 70.0, interface = 70.0, side = 70.0 } }
+# More weights, finer cosines and twice the steps: what does 1e-3 need?
+name = "large"
+pinn = { width = 160, cosines = 16 }
+train = { adam_steps = 20000, lr_decay_steps = 20000 }
 
 [[recipes]]
-name = "weight-7000"
-train = { weights = { pde = 1.0, top = 7000.0, bottom = 7000.0, interface = 7000.0, side = 7000.0 } }
+# The usual PINN as the comparison: weighted squared residuals of the whole rise, one network per layer, Adam then
+# L-BFGS in float64, with the step counts of published work (10,000 and then 13,000 in Markidis 2021). The weight follows
+# from the size of the terms, mean(s^2) / mean(theta^2) = 683 (tests/test_run_w1.py).
+name = "residual"
 
-[[recipes]]
-# Weights set by the training itself from the gradient norms (Wang et al. 2021, 2023), starting from the derived ones.
-# The papers update every 10 and every 1,000 steps; 100 is between them.
-name = "auto-weights"
-train = { balance_every = 100, balance_decay = 0.9 }
+[recipes.pinn]
+interface = "per_layer"
+layer_inputs = false
+cosines = 1
+mean_part = false
+output_scale = 1.0
+width = 64
+dtype = "float64"
 
-[[recipes]]
-# One network for the whole chip instead of one per layer.
-name = "one-network"
-pinn = { interface = "single" }
-
-[[recipes]]
-# Half the width: a quarter of the weights, so cheaper steps and cheaper queries.
-name = "width-32"
-pinn = { width = 32 }
-
-[[recipes]]
-# The insulated sides are built into the network input, so they need no loss term.
-name = "side-transform"
-pinn = { sides = "transform" }
+[recipes.train]
+loss = "residual"
+adam_steps = 10000
+lr = 1.0e-3
+lr_decay_rate = 0.9
+lr_decay_steps = 1000
+points = { interior = 1334, top = 400, bottom = 400, interface = 400 }
+lbfgs_points = { interior = 1334, top = 400, bottom = 400, interface = 400 }
+lbfgs_max_iter = 10000
+lbfgs_max_eval = 12500
+weights = { pde = 1.0, top = 700.0, bottom = 700.0, interface = 700.0 }
 
 [seeds]
 search = 0
@@ -158,10 +167,11 @@ full = [1, 2]
 # Runs after the sweep and before any training. See scripts/predict_break_even.py.
 threads = 8
 seed = 0
-# Queries of the untrained network in the block that gives e_P, which also sets the trial block size.
-query_count = 60
+# Shortest window for the queries of the untrained network, which give e_P and the trial block size, and for the
+# validation check. A count would not do: 60 GPU queries last about as long as two updates of the GPU energy counter.
+min_window_s = 5.0
 # Adam steps and L-BFGS iterations per recipe that give the cost of one step.
-probe_steps = 100
+probe_steps = 500
 # Pass rates to assume, the headline first: every attempt passes, two of three, one of three.
 p_pass = [1.0, 0.6666666666666666, 0.3333333333333333]
 # Query costs closer than this are too close to call: the blocks of the W0 trials varied by 2% to 3%.
@@ -171,6 +181,9 @@ planned_queries = 1000
 
 [gate]
 targets = [1.0e-2, 1.0e-3]
+# A recipe counts as good enough only if its worst validation error is at most half the target. The rule takes the
+# cheapest good recipe, and in W0 the worst held-out error was 2.7 and 3.6 times the worst validation error.
+safety = 0.5
 # Worst case, as for W0 (W1 protocol, approved 2026-12-12).
 rule = "worst"
 # Used only by rule = "quantile".

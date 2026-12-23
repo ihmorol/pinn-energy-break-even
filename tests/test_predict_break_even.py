@@ -48,11 +48,11 @@ class PredictBreakEvenTest(unittest.TestCase):
         train = {**FIXTURE["train"], "adam_steps": 400, "lbfgs_max_iter": 200, "val_every": 100}
         recipes = [
             {"name": "plain", "pinn": FIXTURE["pinn"], "train": train},
-            {"name": "short", "pinn": FIXTURE["pinn"], "train": {**train, "adam_steps": 100, "lbfgs_max_iter": 50}},
+            {"name": "short", "pinn": FIXTURE["pinn"], "train": {**train, "adam_steps": 100, "lbfgs_max_iter": 0}},
             {"name": "diverges", "pinn": FIXTURE["pinn"], "train": {**train, "lr": 1e200}},
         ]
         table = {"threads": 1, "seed": 0, "targets": [0.01, 0.001], "counters": ["package-0"], "sweep_path": "sweep.json",
-                 "references_path": "refs.npz", "recipes": recipes, "query_count": 20, "probe_steps": 20, "fixed_j": 7.0,
+                 "references_path": "refs.npz", "recipes": recipes, "min_window_s": 0.05, "probe_steps": 20, "fixed_j": 7.0,
                  "fixed_s": 7.0, "p_pass": [1.0, 0.5], "margin": 0.05, "planned_queries": 1000, **changes}
         extra = run_w1.toml({"pinn": {"device": "cpu"}, "predict": table, **W1})
         config = write_config(self.root, self.root / "powercap", kind="prediction", extra=extra)

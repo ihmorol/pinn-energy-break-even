@@ -14,7 +14,9 @@ measures only e_P.
 
 import argparse
 import hashlib
+import itertools
 import json
+import time
 import tomllib
 from pathlib import Path
 
@@ -75,41 +77,48 @@ def main():
             sp = pinn.scaled(problem, table)
             return sp, pinn.Model(table, sp, pr["seed"])
 
+        def repeated(name, f):
+            """Cost of one f() from a window that lasts min_window_s, so a slow energy counter still updates often."""
+            f()  # Pays one-time costs that are not per call.
+            n = 0
+            with measure.Meter(counters, name) as window:
+                begin = time.perf_counter()
+                while n == 0 or time.perf_counter() - begin < pr["min_window_s"]:
+                    f()
+                    n += 1
+            return {u: cost(window.result(), u, pr["counters"]) / n for u in UNITS}
+
         def queries(recipe):
             """Cost window of one query of this recipe's network, the answer in host memory included."""
             sp, model = build(recipe)
             theta = pinn.deploy(model, pinn.query_input(val["coords_m"], sp))
 
-            def query(i):
-                return pinn.rise_k(theta(p_mm[i % len(p_mm)]).cpu().numpy(), problem)
+            def query(p):
+                return pinn.rise_k(theta(p).cpu().numpy(), problem)
 
-            # The first call pays one-time costs that are not per query.
-            query(0)
-            n = pr["query_count"]
-            with measure.Meter(counters, f"{recipe['name']} queries") as block:
-                for i in range(n):
-                    query(i)
-            with measure.Meter(counters, f"{recipe['name']} validation") as check:
-                evaluate.errors(query, range(len(p_mm)), val["rise_k"])
-            return {u: {"query": cost(block.result(), u, pr["counters"]) / n,
-                        "check": cost(check.result(), u, pr["counters"])} for u in UNITS}
+            rows = itertools.cycle(p_mm)
+            one = repeated(f"{recipe['name']} queries", lambda: query(next(rows)))
+            check = repeated(f"{recipe['name']} validation", lambda: evaluate.errors(query, p_mm, val["rise_k"]))
+            return {u: {"query": one[u], "check": check[u]} for u in UNITS}
 
         def probe(recipe, units):
             """Adds the cost of the start, one Adam step and one L-BFGS iteration of this recipe to units."""
             n, (sp, model) = pr["probe_steps"], build(recipe)
-            t = {**recipe["train"], "adam_steps": n, "lbfgs_max_iter": n, "lbfgs_max_eval": 2 * n, "val_every": n}
+            n_lbfgs = min(n, recipe["train"]["lbfgs_max_iter"])
+            t = {**recipe["train"], "adam_steps": n, "lbfgs_max_iter": n_lbfgs, "lbfgs_max_eval": 2 * n, "val_every": n}
             with measure.Meter(counters, f"{recipe['name']} probe") as meter:
                 def on_check(entry):
                     entry["energy_j"] = meter.read()
 
                 history = pinn.train(model, sp, t, pr["seed"], val, on_check)["history"]
-            # Checks after the first Adam step, after the Adam phase and at the end. The first step also pays one-time
-            # costs, so it is counted once and not as a step.
-            begin, middle, end = [e for e in history if "val_error" in e][:3]
+            # Checks after the first Adam step, after the Adam phase and, if the recipe has L-BFGS, at the end. The first
+            # step also pays one-time costs, so it is counted once and not as a step.
+            begin, middle, *end = [e for e in history if "val_error" in e]
             for u, c in units.items():
-                at = [cost(e, u, pr["counters"]) for e in (begin, middle, end)]
-                c.update(start=max(at[0] - c["check"], 0.0), adam=(at[1] - at[0] - c["check"]) / n,
-                         lbfgs=(at[2] - at[1] - c["check"]) / max(end["step"], 1))
+                at = [cost(e, u, pr["counters"]) for e in (begin, middle)]
+                c.update(start=max(at[0] - c["check"], 0.0), adam=(at[1] - at[0] - c["check"]) / n, lbfgs=0.0)
+                if end:
+                    c["lbfgs"] = (cost(end[-1], u, pr["counters"]) - at[1] - len(end) * c["check"]) / max(end[-1]["step"], 1)
 
         recipes, units, by_network, skipped = {r["name"]: r for r in pr["recipes"]}, {}, {}, {}
         for name, recipe in recipes.items():
