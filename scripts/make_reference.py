@@ -83,7 +83,7 @@ def main():
         # Separate windows: validation references may be charged to S_P (plan decision 5), held-out ones never are.
         solved = {}
         for name in ("val", "heldout"):
-            with measure.Meter(counters) as window:
+            with measure.Meter(counters, f"{name} references") as window:
                 solved[name] = rises(sets[name])
             record["phases"][f"{name}_references"] = window.result()
         result = {"method": r["method"], "tightest_target": tightest}

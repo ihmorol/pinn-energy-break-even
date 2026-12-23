@@ -57,6 +57,7 @@ def main():
         pr, root = cfg["predict"], args.root
         record.update(problems.record_hashes(cfg), method="pinn")
         record["environment"].update(thread_count=threads, device=cfg["pinn"]["device"])
+        record["device_placement"] = cfg["pinn"]["device"]
         sweep = json.loads((root / pr["sweep_path"]).read_text(encoding="utf-8"))
         pilots = [json.loads((root / path).read_text(encoding="utf-8")) for path in pr["pilot_records"]]
         for r in pilots:
@@ -80,7 +81,7 @@ def main():
         # The first call pays one-time costs that are not per query.
         query(0)
         n = pr["query_count"]
-        with measure.Meter(measure.counters(cfg)) as block:
+        with measure.Meter(measure.counters(cfg), "queries") as block:
             for i in range(n):
                 query(i)
         record["measurement"]["query_block"].update(query_count=n, **block.result())

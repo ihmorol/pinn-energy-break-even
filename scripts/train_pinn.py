@@ -35,8 +35,9 @@ def main():
         t, c = cfg["train"], measure.counters(cfg)
         record.update(problems.record_hashes(cfg), method="pinn", training_seed=args.seed)
         record["environment"].update(thread_count=threads, device=cfg["pinn"]["device"])
+        record["device_placement"] = cfg["pinn"]["device"]
         record["accuracy"].update(target_relative_l2=t["target_relative_l2"], reference_path=t["references_path"])
-        with measure.Meter(c) as setup:
+        with measure.Meter(c, "setup") as setup:
             problem = problems.load_problem(cfg)
             sp = pinn.scaled(problem, cfg["pinn"])
             model = pinn.Model(cfg["pinn"], sp, args.seed)
@@ -45,7 +46,7 @@ def main():
         record.update(workload_id=problem["workload"])
         record["measurement"]["setup"].update(setup.result())
 
-        with measure.Meter(c) as training:
+        with measure.Meter(c, "training") as training:
             def on_check(entry):
                 entry["energy_j"] = training.read()
 
@@ -56,7 +57,7 @@ def main():
                 raise
         record["measurement"]["training"].update(training.result())
 
-        with measure.Meter(c) as validation:
+        with measure.Meter(c, "validation") as validation:
             Xq = pinn.query_input(val["coords_m"], sp)
             p_mm = problems.p_from_h(val["h"], problem) * pinn.MM_PER_M
             errors = evaluate.errors(

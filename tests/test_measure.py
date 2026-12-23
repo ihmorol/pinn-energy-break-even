@@ -84,6 +84,22 @@ class Case(unittest.TestCase):
         return tomllib.loads(write_config(self.root, self.powercap, **kwargs).read_text(encoding="utf-8"))
 
 
+class CloseInterruptedTest(Case):
+    def test_a_run_that_may_be_alive_is_left_alone_and_a_run_without_a_trace_gets_no_energy(self):
+        _, _, run_dir, record = measure.start_run(self.config, "cut", self.root)
+        record["measurement"]["boundary"] = ["package-0", "core"]
+        (run_dir / measure.STARTED).write_text(json.dumps(record), encoding="utf-8")
+        with self.assertRaisesRegex(RuntimeError, "may still be alive"):
+            measure.close_interrupted(self.root)
+        self.assertEqual(records(self.root), [])
+        os.utime(run_dir / measure.STARTED, (0, 0))
+        self.assertEqual(measure.close_interrupted(self.root), [run_dir.name])
+        [closed] = records(self.root)
+        self.assertEqual((closed["status"], closed["measurement"]["run"]["energy_j"]), ("stopped", None))
+        self.assertEqual(ledger(self.root)[0]["source_kind"], "unavailable")
+        self.assertEqual(measure.close_interrupted(self.root), [])
+
+
 class MeterTest(Case):
     def test_window_energy_is_counter_difference(self):
         with measure.Meter(measure.counters(self.cfg())) as m:

@@ -166,8 +166,9 @@ def train(model, sp, cfg_train, seed, val, on_check=None):
     """Adam, then L-BFGS on a fixed Sobol set; leaves the model at its best L-BFGS state by validation error.
 
     val holds h (n, 2) in W/(m² K), rise_k (n, M) reference rises in K on G, and coords_m (M, 3), the points of G.
-    Every history entry holds elapsed_s, the time in s since training started. on_check(entry), if given, is called
-    after each validation check and may add fields to the entry.
+    Every history entry holds elapsed_s, the time in s since training started, and terms, the mean squared residual of
+    each loss term before its weight. A validation check adds val_errors, one per row of h, and val_error, the largest.
+    on_check(entry), if given, is called after each validation check and may add fields to the entry.
     Returns the history, the stop reason, the phase times in s and the best validation error. Raises
     FloatingPointError when the loss is NaN or infinite; the caller records that run as diverged.
     """
@@ -185,15 +186,17 @@ def train(model, sp, cfg_train, seed, val, on_check=None):
     def rise_on_g(p):
         return rise_k(predict(model, Xq, p).cpu().numpy(), problem)
 
-    def val_error():
-        # The largest error over the validation rows, the stricter of the two gate rules.
-        return float(np.max(evaluate.errors(rise_on_g, p_val, val["rise_k"])))
+    def validate(entry):
+        # The largest error over the validation rows, the stricter of the two gate rules, picks the model.
+        entry["val_errors"] = evaluate.errors(rise_on_g, p_val, val["rise_k"]).tolist()
+        entry["val_error"] = max(entry["val_errors"])
 
     def loss_of(pts):
-        loss = sum(cfg["weights"][key] * torch.mean(r**2) for key, r in residuals(model, pts, sp).items())
+        terms = {key: torch.mean(r**2) for key, r in residuals(model, pts, sp).items()}
+        loss = sum(cfg["weights"][key] * term for key, term in terms.items())
         if not torch.isfinite(loss):
             raise FloatingPointError(f"training loss is {loss.item()}")
-        return loss
+        return loss, terms
 
     def log(entry):
         entry["elapsed_s"] = time.perf_counter() - start
@@ -209,11 +212,12 @@ def train(model, sp, cfg_train, seed, val, on_check=None):
             stop = "stopped"
             break
         adam.zero_grad()
-        loss = loss_of(sample(sp, cfg["points"], uniform))
+        loss, terms = loss_of(sample(sp, cfg["points"], uniform))
         loss.backward()
-        entry = {"phase": "adam", "step": step, "loss": loss.item(), "grad_max": _grad_max(model)}
+        entry = {"phase": "adam", "step": step, "loss": loss.item(), "grad_max": _grad_max(model),
+                 "terms": {key: term.item() for key, term in terms.items()}}
         if step % cfg["val_every"] == 0:
-            entry["val_error"] = val_error()
+            validate(entry)
         log(entry)
         torch.nn.utils.clip_grad_norm_(model.parameters(), cfg["clip_norm"])
         adam.step()
@@ -227,17 +231,22 @@ def train(model, sp, cfg_train, seed, val, on_check=None):
     fixed = sample(sp, cfg["lbfgs_points"], lambda n: sobol.draw(n, dtype=bounds.dtype).to(bounds.device))
     best_error, best_state = np.inf, None
 
-    def closure():
+    def evaluate_fixed():
         lbfgs.zero_grad()
-        loss = loss_of(fixed)
+        loss, terms = loss_of(fixed)
         loss.backward()
-        return loss
+        return loss, terms
+
+    def closure():
+        return evaluate_fixed()[0]
 
     def check():
         nonlocal best_error, best_state
         # One extra evaluation per check gives the loss and gradient at the current state for the record.
-        entry = {"phase": "lbfgs", "step": state.get("n_iter", 0), "loss": closure().item(),
-                 "grad_max": _grad_max(model), "val_error": val_error()}
+        loss, terms = evaluate_fixed()
+        entry = {"phase": "lbfgs", "step": state.get("n_iter", 0), "loss": loss.item(), "grad_max": _grad_max(model),
+                 "terms": {key: term.item() for key, term in terms.items()}}
+        validate(entry)
         log(entry)
         if entry["val_error"] < best_error:
             best_error, best_state = entry["val_error"], copy.deepcopy(model.state_dict())

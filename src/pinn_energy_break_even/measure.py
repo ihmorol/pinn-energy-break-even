@@ -22,6 +22,8 @@ import traceback
 from importlib.metadata import version
 from pathlib import Path
 
+from pinn_energy_break_even import machine
+
 RUN_ID = re.compile(r"^\d{8}T\d{6}Z-[a-z0-9-]+$")
 THREAD_VARS = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")
 # Repository layout under the root that every script passes in (plan Sec. 2.4).
@@ -31,6 +33,12 @@ RECORDS = Path("experiments", "records")
 OUTPUTS = Path("outputs")
 # Windows "Energy Meter" counter instances for each powercap zone name, so configs name zones the same on both systems.
 ENERGY_METER = {"package-0": "RAPL_Package0_PKG", "core": "RAPL_Package0_Core*_CORE"}
+# Files of a run folder that let a run cut off by a power loss still get its record.
+STARTED, TRACE = "started.json", "power.csv"
+# A run writes its trace every poll_s, so a trace this fresh belongs to a run that is still alive.
+ALIVE_S = 30
+# The trace of the current run; every named window marks its start and end in it.
+_trace = None
 
 
 def fix_threads(n):
@@ -197,11 +205,41 @@ def counters(cfg):
     return {"zones": zones, "gpu": gpu, "poll_s": m["poll_s"], "source": source}
 
 
-class Meter:
-    """One timed window over the counters c: elapsed_s in s and energy_j in J per counter."""
+class Trace:
+    """power.csv of a run: one row per poll with the time in s and the energy in J per counter since the run started.
 
-    def __init__(self, c):
-        self.c = c
+    A row with an event has no energy: it marks where a named window starts or ends on the same clock.
+    """
+
+    def __init__(self, path, names):
+        self.names, self.lock, self.rows, self.start_s = names, threading.Lock(), 0, time.perf_counter()
+        self.file = path.open("w", encoding="utf-8", newline="")
+        self.write(["elapsed_s", *names, "event"])
+
+    def write(self, row):
+        with self.lock:
+            csv.writer(self.file, lineterminator="\n").writerow(row)
+            self.file.flush()
+            # Every tenth row reaches the disk, so a power loss costs at most ten polls of the trace.
+            if self.rows % 10 == 0:
+                os.fsync(self.file.fileno())
+            self.rows += 1
+
+    def poll(self, energy_j):
+        self.write([f"{time.perf_counter() - self.start_s:.3f}", *(energy_j[n] for n in self.names), ""])
+
+    def mark(self, event):
+        self.write([f"{time.perf_counter() - self.start_s:.6f}", *([""] * len(self.names)), event])
+
+
+class Meter:
+    """One timed window over the counters c: elapsed_s in s and energy_j in J per counter.
+
+    name marks the window in the run's trace. on_poll, if given, gets the energy so far at every poll.
+    """
+
+    def __init__(self, c, name=None, on_poll=None):
+        self.c, self.name, self.on_poll = c, name, on_poll
         self.elapsed_s = self.energy_j = self.source_kind = None
 
     def __enter__(self):
@@ -211,6 +249,8 @@ class Meter:
         self._nvml = None
         if self.c["gpu"]:
             self._nvml, self._handle = _open_gpu(self.c["gpu"]["index"])
+        if self.name and _trace:
+            _trace.mark(f"{self.name} start")
         try:
             _sync_gpu()
             self._start_s = time.perf_counter()
@@ -237,6 +277,8 @@ class Meter:
             self._thread.join()
             if self._nvml:
                 self._nvml.nvmlShutdown()
+        if self.name and _trace:
+            _trace.mark(f"{self.name} end")
         if self._error is not None:
             raise self._error
         self.elapsed_s = end_s - self._start_s
@@ -264,7 +306,9 @@ class Meter:
     def _poll(self):
         try:
             while not self._stop.wait(self.c["poll_s"]):
-                self.read()
+                energy_j = self.read()
+                if self.on_poll:
+                    self.on_poll(energy_j)
         except Exception as error:
             self._error = error
 
@@ -275,7 +319,7 @@ class Meter:
 
 def idle_power(c, seconds):
     """Mean power in W per counter over an idle window of the given seconds."""
-    with Meter(c) as m:
+    with Meter(c, "idle") as m:
         time.sleep(seconds)
     return {name: energy / m.elapsed_s for name, energy in m.energy_j.items()}
 
@@ -330,7 +374,11 @@ def start_run(config_path, tag, root):
         pyamg=version("pyamg"),
         nvidia_ml_py=version("nvidia-ml-py"),
         threads=_threads(),
+        cpu=machine.cpu(),
+        memory=machine.memory(),
+        power_plan=machine.power_plan(),
     )
+    record["protocol"].update(cfg.get("protocol", {}))
     run_dir = root / OUTPUTS / run_id
     run_dir.mkdir(parents=True, exist_ok=False)
     return cfg, record["config_sha256"], run_dir, record
@@ -344,13 +392,8 @@ def _check_keys(template, record, where):
             _check_keys(value, record[key], f"{where}.{key}")
 
 
-def finish_run(record, status, root):
-    """Write experiments/records/<run-id>.json under root and add one ledger row per counter of the run window."""
-    root = Path(root)
-    if status not in ("completed", "failed", "stopped"):
-        raise ValueError(f"unknown status {status}")
-    record.update(status=status, ended_at_utc=f"{_utc_now():%Y-%m-%dT%H:%M:%SZ}")
-    _check_keys(json.loads((root / TEMPLATE).read_text(encoding="utf-8")), record, "record")
+def _ledger_rows(record):
+    """One study-energy.csv row per counter of the run window of a record."""
     run_id = record["run_id"]
     window = record["measurement"]["run"]
     if window["source_kind"] == "counter":
@@ -358,7 +401,7 @@ def finish_run(record, status, root):
         notes = "rows of one overlap_group share one window; zones can nest, for example core inside package-0"
     else:
         kind, readings, notes = "unavailable", [("", "")], window["notes"]
-    rows = [
+    return [
         {
             "entry_id": f"{run_id}-{i}",
             "run_id": run_id,
@@ -374,6 +417,29 @@ def finish_run(record, status, root):
         }
         for i, (name, energy) in enumerate(readings, start=1)
     ]
+
+
+def _save(path, text):
+    """Write a text file so that it is on the disk when this returns."""
+    with path.open("w", encoding="utf-8", newline="") as file:
+        file.write(text)
+        file.flush()
+        os.fsync(file.fileno())
+
+
+def finish_run(record, status, root, ended=None):
+    """Write experiments/records/<run-id>.json under root and add one ledger row per counter of the run window.
+
+    The run's own files reach the disk first and the record appears whole or not at all, so after a power loss a
+    completed record never names a lost file.
+    """
+    root = Path(root)
+    if status not in ("completed", "failed", "stopped"):
+        raise ValueError(f"unknown status {status}")
+    record.update(status=status, ended_at_utc=f"{ended or _utc_now():%Y-%m-%dT%H:%M:%SZ}")
+    _check_keys(json.loads((root / TEMPLATE).read_text(encoding="utf-8")), record, "record")
+    run_id, rows = record["run_id"], _ledger_rows(record)
+    run_dir, path = root / OUTPUTS / run_id, root / RECORDS / f"{run_id}.json"
     record["study_energy_entry_ids"] = [row["entry_id"] for row in rows]
     text = json.dumps(record, indent=2, allow_nan=False) + "\n"
     with (root / LEDGER).open(encoding="utf-8", newline="") as file:
@@ -384,16 +450,72 @@ def finish_run(record, status, root):
         raise ValueError(f"{LEDGER.as_posix()} header {header} does not match the ledger columns")
     if used & set(record["study_energy_entry_ids"]):
         raise ValueError(f"ledger already has entries for run {run_id}")
-    (root / RECORDS).mkdir(parents=True, exist_ok=True)
-    with (root / RECORDS / f"{run_id}.json").open("x", encoding="utf-8", newline="") as file:
-        file.write(text)
-    with (root / LEDGER).open("a", encoding="utf-8", newline="") as file:
-        csv.DictWriter(file, header, lineterminator="\n").writerows(rows)
+    if path.exists():
+        raise FileExistsError(f"{path} exists already")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    run_dir.mkdir(parents=True, exist_ok=True)
+    for file_path in filter(Path.is_file, run_dir.iterdir()):
+        with file_path.open("rb+") as file:
+            os.fsync(file.fileno())
+    _save(run_dir / "record.tmp", text)
+    os.replace(run_dir / "record.tmp", path)
+    (run_dir / STARTED).unlink(missing_ok=True)
+    append_ledger(record, root)
+
+
+def append_ledger(record, root):
+    """Add the ledger rows of a record and wait until they are on the disk."""
+    path = Path(root) / LEDGER
+    with path.open(encoding="utf-8", newline="") as file:
+        header = csv.DictReader(file).fieldnames
+    with path.open("a", encoding="utf-8", newline="") as file:
+        csv.DictWriter(file, header, lineterminator="\n").writerows(_ledger_rows(record))
+        file.flush()
+        os.fsync(file.fileno())
+
+
+def close_interrupted(root):
+    """Write a stopped record for every run that was cut off (power loss, restart, killed process); returns their IDs.
+
+    Its energy and time are those of the last trace row, so up to ten polls are missing.
+    """
+    root, closed = Path(root), []
+    for started in sorted((root / OUTPUTS).glob(f"*/{STARTED}")):
+        run_dir = started.parent
+        if (root / RECORDS / f"{run_dir.name}.json").exists():
+            continue
+        trace = run_dir / TRACE
+        if 0 <= time.time() - max(p.stat().st_mtime for p in run_dir.iterdir()) < ALIVE_S:
+            raise RuntimeError(f"run {run_dir.name} wrote to its folder in the last {ALIVE_S} s, so it may still be "
+                               "alive. Wait for it, or end its process and try again")
+        record = json.loads(started.read_text(encoding="utf-8"))
+        names, last = record["measurement"]["boundary"], None
+        # A power loss can leave zero bytes or half a row at the end of the trace.
+        text = trace.read_text(encoding="utf-8", errors="replace").replace("\0", "") if trace.is_file() else ""
+        for row in csv.reader(text.splitlines()[1:]):
+            if len(row) == len(names) + 2 and row[-1] == "":
+                last = row
+        window = record["measurement"]["run"]
+        note = "cut off: the values are those of the last row of power.csv"
+        if last and names:
+            energy_j = {n: float(v) for n, v in zip(names, last[1:-1])}
+            window.update(energy_j=energy_j, elapsed_s=float(last[0]), source_kind="counter", notes=note)
+        else:
+            window.update(source_kind="unavailable", notes="cut off before the first row of power.csv")
+        if text:
+            record["measurement"].update(power_trace_path=trace.relative_to(root).as_posix(),
+                                         power_trace_sha256=hashlib.sha256(trace.read_bytes()).hexdigest())
+        record["failure_or_stop_reason"] = "interrupted: the process ended without a record (power loss, restart or kill)"
+        begun = datetime.datetime.strptime(record["started_at_utc"], "%Y-%m-%dT%H:%M:%SZ")
+        finish_run(record, "stopped", root, begun + datetime.timedelta(seconds=float(last[0]) if last else 0.0))
+        closed.append(run_dir.name)
+    return closed
 
 
 @contextlib.contextmanager
 def recorded_run(config_path, tag, root):
     """Run the body as one metered run and write its record and ledger rows as completed, failed or stopped."""
+    global _trace
     cfg, cfg_sha256, run_dir, record = start_run(config_path, tag, root)
     status = "completed"
     meter = None
@@ -407,7 +529,10 @@ def recorded_run(config_path, tag, root):
             record["environment"].update(
                 gpu=c["gpu"]["model"], gpu_driver=c["gpu"]["driver"], gpu_power_limit_w=c["gpu"]["power_limit_w"]
             )
-        meter = Meter(c)
+        # From here on, close_interrupted can write the record of a run that never gets to its end.
+        _save(run_dir / STARTED, json.dumps(record, indent=2) + "\n")
+        _trace = Trace(run_dir / TRACE, record["measurement"]["boundary"])
+        meter = Meter(c, on_poll=_trace.poll)
         with meter:
             yield cfg, cfg_sha256, run_dir, record
     except BaseException as error:
@@ -422,4 +547,12 @@ def recorded_run(config_path, tag, root):
                 window["notes"] = f"run kind {record['run_kind']} makes no energy claim and has no counters"
         else:
             window.update(source_kind="unavailable", notes=f"not measured: {record['failure_or_stop_reason']}")
+        if _trace:
+            if window["energy_j"]:
+                _trace.poll(window["energy_j"])
+            _trace.file.close()
+            _trace = None
+            path = run_dir / TRACE
+            record["measurement"].update(power_trace_path=path.relative_to(root).as_posix(),
+                                         power_trace_sha256=hashlib.sha256(path.read_bytes()).hexdigest())
         finish_run(record, status, root)

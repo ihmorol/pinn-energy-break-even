@@ -90,13 +90,13 @@ def main():
                 skipped.append({"n_cells": n, "method": method, "amg_reuse": reuse, "rtol": rtol, "reason": reason})
                 continue
             phases = dict.fromkeys(("assembly", "setup", "weights", "system", "solve", "interpolation"), 0.0)
-            with measure.Meter(counters) as setup_window:
+            with measure.Meter(counters, f"setting {len(candidates)} setup") as setup_window:
                 grid = classical.make_grid(problem, n)
                 parts = timed(phases, "assembly", classical.assemble_parts, problem, grid)
                 setup = timed(phases, "setup", classical.prepare, parts, method, {**c, "amg_reuse": reuse})
                 to_G = timed(phases, "weights", classical.interpolation, grid, G)
             rises, iterations, failure, queries, rounds = [], [], None, 0, 0
-            with measure.Meter(counters) as query_window:
+            with measure.Meter(counters, f"setting {len(candidates)} queries") as query_window:
                 start = time.perf_counter()
                 # One round is one pass over the validation set. Rounds repeat until the window lasts min_window_s,
                 # so a short window still spans enough counter updates; the first round gives the errors.

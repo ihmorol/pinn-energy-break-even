@@ -90,7 +90,7 @@ def main():
         G = problems.output_grid(cfg, problem)
         heldout = problems.parameter_sets(cfg)["heldout"]
 
-        with measure.Meter(counters) as setup_meter:
+        with measure.Meter(counters, "setup") as setup_meter:
             if method != "pinn":
                 grid = classical.make_grid(problem, c["n_cells"])
                 parts = classical.assemble_parts(problem, grid)
@@ -126,15 +126,22 @@ def main():
             to_G @ x
             return iters
 
-        def block(order, gap_s):
+        def block(name, order, gap_s):
             time.sleep(gap_s)
             # Queries before the window are not counted; on a GPU they let the power reading rise first.
             lead_end = time.perf_counter() + t["rise_discard_s"]
             while time.perf_counter() < lead_end:
                 query(heldout[order[0]])
-            with measure.Meter(counters) as meter:
-                iterations = [query(heldout[i]) for i in order]
-            return {"order": order.tolist(), "gap_s": gap_s, "iterations": iterations, **meter.result()}
+            iterations, ends_s = [], []
+            with measure.Meter(counters, name) as meter:
+                start = time.perf_counter()
+                for i in order:
+                    iterations.append(query(heldout[i]))
+                    ends_s.append(time.perf_counter() - start)
+            # The time of each query; the per-query cost still comes from the block total.
+            query_s = np.diff(ends_s, prepend=0.0).tolist()
+            return {"order": order.tolist(), "gap_s": gap_s, "iterations": iterations, "query_s": query_s,
+                    **meter.result()}
 
         k = t["queries_per_block"]
         rng = np.random.default_rng(t["seed"])
@@ -144,7 +151,7 @@ def main():
             for _ in range(t["blocks"] + 1)
         ]
         idle_power_w = measure.idle_power(counters, cfg["measure"]["idle_s"])
-        warmup, *blocks = [block(*plan) for plan in plans]
+        warmup, *blocks = [block(f"block {i}" if i else "warm-up", *plan) for i, plan in enumerate(plans)]
         for b in blocks:
             b["per_query"] = {"energy_j": {n: e / k for n, e in b["energy_j"].items()}, "elapsed_s": b["elapsed_s"] / k}
 
