@@ -118,11 +118,11 @@ def solve(A, b, method, setup, rtol, maxiter, x0=None):
     return x, iters
 
 
-def interpolation(grid, G):
-    """Sparse matrix W (M, N): W @ x is the rise in K on G (M, 3) in m from cell values x (N,).
+def interpolation(grid, G, dtype=np.float64):
+    """Function from cell values x (N,) in K to the rise on the output grid G (M, 3) in m, as (M,) of dtype.
 
-    Linear between cell centres, extrapolated to the faces, constant on a 1-cell axis. W does not depend on h, so a
-    method builds it once at setup and each query is one sparse product.
+    Linear between cell centres, extrapolated to the faces, constant on a 1-cell axis. The weights do not depend on h,
+    so a method builds them once at setup. G is a tensor grid, so a query applies one small matrix per axis.
 
     In z, each inner layer interface is a node too, with the face value of the scheme: the two half cells in series
     carry the same flux, so T_face = (g_b T_b + g_a T_a) / (g_b + g_a) with g = k / (distance from centre to face).
@@ -132,34 +132,35 @@ def interpolation(grid, G):
     edges, nodes, faces = grid["edges"], list(grid["centres"]), grid["interfaces"]
     if np.any(G < [e[0] for e in edges]) or np.any(G > [e[-1] for e in edges]):
         raise ValueError("G has points outside the chip")
+    axes = [np.unique(column) for column in G.T]
+    if not np.array_equal(np.stack(np.meshgrid(*axes, indexing="ij"), axis=-1).reshape(-1, 3), G):
+        raise ValueError("G is not a tensor grid with z changing fastest")
     z_c, z_f, k = nodes[2], edges[2][faces], grid["k_z"]
     g_below, g_above = k[faces - 1] / (z_f - z_c[faces - 1]), k[faces] / (z_c[faces] - z_f)
-    share, row = g_below / (g_below + g_above), np.arange(len(faces))
-    face_rows = sparse.coo_array(
-        (np.concatenate([share, 1 - share]), (np.tile(row, 2), np.concatenate([faces - 1, faces]))),
-        shape=(len(faces), len(z_c)),
-    )
+    # Maps the cell values of one z column to its nodes: the centres, then the interfaces.
+    column, row = np.vstack([np.eye(len(z_c)), np.zeros((len(faces), len(z_c)))]), len(z_c) + np.arange(len(faces))
+    column[row, faces - 1] = g_below / (g_below + g_above)
+    column[row, faces] = g_above / (g_below + g_above)
     order = np.argsort(np.concatenate([z_c, z_f]), kind="stable")
     nodes[2] = np.concatenate([z_c, z_f])[order]
-    # Maps the cell values of one z column to its nodes.
-    column = sparse.vstack([sparse.eye_array(len(z_c)), face_rows]).tocsr()[order]
-    index, weight = np.zeros((1, len(G)), dtype=np.int64), np.ones((1, len(G)))
-    for node, x in zip(nodes, G.T):
-        if len(node) == 1:
-            continue
-        lo = np.clip(np.searchsorted(node, x) - 1, 0, len(node) - 2)
-        t = (x - node[lo]) / (node[lo + 1] - node[lo])
-        # Each axis doubles the corners of the cell around a point; the index runs with z fastest, as the cells do.
-        index = np.concatenate([index * len(node) + lo, index * len(node) + lo + 1])
-        weight = np.concatenate([weight * (1 - t), weight * t])
-    points = np.broadcast_to(np.arange(len(G)), index.shape)
-    n_columns = len(nodes[0]) * len(nodes[1])
-    corners = sparse.coo_array(
-        (weight.ravel(), (points.ravel(), index.ravel())), shape=(len(G), n_columns * len(nodes[2]))
-    ).tocsr()
-    # A point on a node has zero weights, which would only cost time in every query.
-    corners.eliminate_zeros()
-    return (corners @ sparse.kron(sparse.eye_array(n_columns), column, format="csr")).tocsr()
+    weights = []
+    for node, x in zip(nodes, axes):
+        w = np.ones((len(x), len(node)))
+        if len(node) > 1:
+            lo, row = np.clip(np.searchsorted(node, x) - 1, 0, len(node) - 2), np.arange(len(x))
+            t = (x - node[lo]) / (node[lo + 1] - node[lo])
+            w[:] = 0
+            w[row, lo], w[row, lo + 1] = 1 - t, t
+        weights.append(w)
+    weights[2] = weights[2] @ column[order]
+    w_x, w_y, w_z = (w.astype(dtype) for w in weights)
+    shape = [len(c) for c in grid["centres"]]
+
+    def on_G(x):
+        v = w_y @ (x.reshape(shape).astype(dtype, copy=False) @ w_z.T)
+        return (w_x @ v.reshape(shape[0], -1)).ravel()
+
+    return on_G
 
 
 def manufactured(problem, grid, h):

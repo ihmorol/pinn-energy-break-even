@@ -58,10 +58,10 @@ def main():
         record["measurement"]["training"].update(training.result())
 
         with measure.Meter(c, "validation") as validation:
-            Xq = pinn.query_input(val["coords_m"], sp)
+            theta = pinn.deploy(model, pinn.query_input(val["coords_m"], sp))
             p_mm = problems.p_from_h(val["h"], problem) * pinn.MM_PER_M
             errors = evaluate.errors(
-                lambda p: pinn.rise_k(pinn.predict(model, Xq, p).cpu().numpy(), problem), p_mm, val["rise_k"]
+                lambda p: pinn.rise_k(theta(p).cpu().numpy(), problem), p_mm, val["rise_k"]
             )
         # The first L-BFGS check is the Adam end state, so its readings close the Adam window.
         first = next(e for e in result["history"] if e["phase"] == "lbfgs")

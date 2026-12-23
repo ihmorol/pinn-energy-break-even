@@ -94,7 +94,7 @@ def main():
                 grid = classical.make_grid(problem, n)
                 parts = timed(phases, "assembly", classical.assemble_parts, problem, grid)
                 setup = timed(phases, "setup", classical.prepare, parts, method, {**c, "amg_reuse": reuse})
-                to_G = timed(phases, "weights", classical.interpolation, grid, G)
+                to_G = timed(phases, "weights", classical.interpolation, grid, G, c.get("output_dtype", "float64"))
             rises, iterations, failure, queries, rounds = [], [], None, 0, 0
             with measure.Meter(counters, f"setting {len(candidates)} queries") as query_window:
                 start = time.perf_counter()
@@ -116,7 +116,7 @@ def main():
                             if rounds == 0:
                                 iterations.append(c["maxiter"])
                             break
-                        rise_k = timed(phases, "interpolation", to_G.__matmul__, x)
+                        rise_k = timed(phases, "interpolation", to_G, x)
                         if rounds == 0:
                             rises.append(rise_k)
                             iterations.append(iters)

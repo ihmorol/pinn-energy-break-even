@@ -47,13 +47,13 @@ def main():
             grid = classical.make_grid(problem, c["n_cells"])
             parts = classical.assemble_parts(problem, grid)
             setup = classical.prepare(parts, c["method"], c)
-            to_G = classical.interpolation(grid, G)
+            to_G = classical.interpolation(grid, G, c.get("output_dtype", "float64"))
 
             def rise(h):
                 A = classical.system(parts, h)
                 # LU uses neither rtol nor maxiter, so an LU setting may leave both out; the record then shows null.
                 x, _ = classical.solve(A, parts["b"], c["method"], setup, c.get("rtol"), c.get("maxiter"))
-                return to_G @ x
+                return to_G(x)
 
             record["solver"].update(method=c["method"], rtol=c.get("rtol"))
         elif method == "pinn":
@@ -64,11 +64,10 @@ def main():
             # The seed only sets the first weights, which the model file replaces.
             model = pinn.Model(cfg["pinn"], sp, 0)
             model.load_state_dict(torch.load(io.BytesIO(data), map_location=sp["bounds"].device, weights_only=True))
-            Xq = pinn.query_input(G, sp)
+            theta = pinn.deploy(model, pinn.query_input(G, sp))
 
             def rise(h):
-                theta = pinn.predict(model, Xq, problems.p_from_h(h, problem) * pinn.MM_PER_M)
-                return pinn.rise_k(theta, problem).cpu().numpy()
+                return pinn.rise_k(theta(problems.p_from_h(h, problem) * pinn.MM_PER_M), problem).cpu().numpy()
 
             record.update(model_path=cfg["model"]["path"], model_sha256=cfg["model"]["sha256"])
         else:

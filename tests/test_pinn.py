@@ -195,20 +195,49 @@ class ModelTest(unittest.TestCase):
             d = len(sp["bounds"])
             for coords_m in (problems.output_grid(cfg, problem), rng.uniform(0, problem["size_m"], (7, 3))):
                 with self.subTest(workload=problem["workload"], points=len(coords_m)):
-                    Xq = pinn.query_input(coords_m, sp)
-                    self.assertEqual(Xq.shape, (len(coords_m), d))
-                    # One multiplication by 1000 per value, so the mm coordinates are exact copies.
-                    np.testing.assert_array_equal(Xq[:, : d - 2].numpy(), coords_m[:, 5 - d :] * 1e3)
-                    self.assertTrue(torch.isnan(Xq[:, -2:]).all())
                     p = sp["bounds"][-2:].mean(dim=1)
-                    theta = pinn.predict(model, Xq, p)
-                    self.assertEqual(theta.shape, (len(coords_m),))
-                    self.assertTrue(theta.is_inference())
-                    self.assertFalse(theta.requires_grad)
-                    self.assertIsNone(theta.grad_fn)
-                    self.assertTrue(torch.equal(Xq[:, -2:], p.expand(len(Xq), 2)))
+                    X = torch.cat([torch.as_tensor(coords_m[:, 5 - d :] * 1e3), p.expand(len(coords_m), 2)], dim=1)
                     with torch.no_grad():
-                        self.assertTrue(torch.equal(theta, model(Xq)[:, 0]))
+                        plain = model(X)[:, 0].numpy()
+                    # Double: a few roundings from another batch split. Single: about 6e-8 per operation.
+                    for dtype, chunk, atol in (("float64", None, 1e-13), ("float64", 3, 1e-13), ("float32", 5, 2e-6)):
+                        fast = pinn.scaled(problem, {**cfg_pinn, "query_dtype": dtype, "query_chunk": chunk})
+                        theta = pinn.deploy(model, pinn.query_input(coords_m, fast))(p)
+                        self.assertEqual((theta.shape, theta.dtype), ((len(coords_m),), getattr(torch, dtype)))
+                        self.assertTrue(theta.is_inference())
+                        np.testing.assert_allclose(theta.numpy(), plain, rtol=0, atol=atol)
+
+    def test_deploy_uses_the_side_transform_of_the_model(self):
+        problem, _, cfg_pinn = setup(W1)
+        sp = pinn.scaled(problem, {**cfg_pinn, "sides": "transform"})
+        model = pinn.Model(cfg_pinn, sp, seed=0)
+        coords_m, p = problems.output_grid(W1, problem), sp["bounds"][-2:].mean(dim=1)
+        with torch.no_grad():
+            plain = model(torch.cat([torch.as_tensor(coords_m * 1e3), p.expand(len(coords_m), 2)], dim=1))[:, 0]
+        theta = pinn.deploy(model, pinn.query_input(coords_m, sp))(p)
+        np.testing.assert_allclose(theta.numpy(), plain.numpy(), rtol=0, atol=1e-13)
+
+    def test_balanced_weights_give_every_term_the_gradient_norm_of_the_pde_term(self):
+        problem, sp, cfg_pinn = setup(W1)
+        model = pinn.Model(cfg_pinn, sp, seed=0)
+        gen = torch.Generator().manual_seed(0)
+        pts = pinn.sample(sp, W1["train"]["points"], lambda n: torch.rand(n, 5, generator=gen, dtype=torch.float64))
+        terms = {key: torch.mean(r**2) for key, r in pinn.residuals(model, pts, sp).items()}
+        ones = dict.fromkeys(terms, 1.0)
+        weights = pinn.balanced(ones, terms, model, 0.0)
+        norms = {key: torch.cat([g.flatten() for g in torch.autograd.grad(
+            weights[key] * terms[key], list(model.parameters()), retain_graph=True, allow_unused=True) if g is not None]).norm().item()
+            for key in terms}
+        for key in terms:
+            self.assertAlmostEqual(norms[key] / norms["pde"], 1.0, delta=1e-10, msg=key)
+        half = pinn.balanced(ones, terms, model, 0.5)
+        self.assertAlmostEqual(half["top"], (1 + weights["top"]) / 2, delta=1e-10 * weights["top"])
+        val = validation(W1, problem, refs=np.ones((W1["params"]["n_val"], len(problems.output_grid(W1, problem)))))
+        history = pinn.train(model, sp, W1["train"] | {"balance_every": 5, "balance_decay": 0.9}, 0, val)["history"]
+        checks = [e["weights"] for e in history if "weights" in e]
+        self.assertNotEqual(checks[0]["top"], checks[-1]["top"])
+        self.assertEqual({w["pde"] for w in checks}, {1.0})
+        self.assertEqual(len({w["top"] for e in history if e["phase"] == "lbfgs" and (w := e.get("weights"))}), 1)
 
 
 class TrainTest(unittest.TestCase):
@@ -291,7 +320,8 @@ class TrainTest(unittest.TestCase):
         Xq = pinn.query_input(val["coords_m"], sp)
         # References equal to the untrained model's output: its validation error is 0 and any L-BFGS step raises it.
         p_mm = problems.p_from_h(val["h"], problem) * 1e3
-        val["rise_k"] = np.array([pinn.rise_k(pinn.predict(model, Xq, p).numpy(), problem) for p in p_mm])
+        theta = pinn.deploy(model, Xq)
+        val["rise_k"] = np.array([pinn.rise_k(theta(p).numpy(), problem) for p in p_mm])
         start = copy.deepcopy(model.state_dict())
         result = pinn.train(model, sp, W0["train"] | {"adam_steps": 0}, 0, val)
         errors = [e["val_error"] for e in result["history"] if e["phase"] == "lbfgs"]

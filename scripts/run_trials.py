@@ -95,7 +95,7 @@ def main():
                 grid = classical.make_grid(problem, c["n_cells"])
                 parts = classical.assemble_parts(problem, grid)
                 setup = classical.prepare(parts, c["method"], c)
-                to_G = classical.interpolation(grid, G)
+                to_G = classical.interpolation(grid, G, c.get("output_dtype", "float64"))
             if method != "classical":
                 data = (args.root / cfg["model"]["path"]).read_bytes()
                 if hashlib.sha256(data).hexdigest() != cfg["model"]["sha256"]:
@@ -105,17 +105,17 @@ def main():
                 model = pinn.Model(cfg["pinn"], sp, 0)
                 model.load_state_dict(torch.load(io.BytesIO(data), map_location=sp["bounds"].device, weights_only=True))
                 if method == "pinn":
-                    Xq = pinn.query_input(G, sp)
+                    points_m = G
                 else:
                     # The cell centres in the order of the solver's unknowns, so θ there can start CG.
-                    centres_m = np.stack(np.meshgrid(*grid["centres"], indexing="ij"), axis=-1).reshape(-1, 3)
-                    Xq = pinn.query_input(centres_m, sp)
+                    points_m = np.stack(np.meshgrid(*grid["centres"], indexing="ij"), axis=-1).reshape(-1, 3)
+                theta = pinn.deploy(model, pinn.query_input(points_m, sp))
 
         def query(h):
             """One query for h (2,) in W/(m² K); returns the CG iteration count, or None for the PINN."""
             x0 = None
             if method != "classical":
-                rise = pinn.rise_k(pinn.predict(model, Xq, problems.p_from_h(h, problem) * pinn.MM_PER_M), problem)
+                rise = pinn.rise_k(theta(problems.p_from_h(h, problem) * pinn.MM_PER_M), problem)
                 # The answer ends in host memory for every method, so a GPU query pays for its copy.
                 x0 = rise.cpu().numpy()
                 if method == "pinn":
@@ -123,7 +123,7 @@ def main():
             A = classical.system(parts, h)
             # LU uses neither rtol nor maxiter, so an LU setting may leave both out.
             x, iters = classical.solve(A, parts["b"], c["method"], setup, c.get("rtol"), c.get("maxiter"), x0)
-            to_G @ x
+            to_G(x)
             return iters
 
         def block(name, order, gap_s):

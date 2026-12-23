@@ -46,7 +46,7 @@ def main():
             setup = classical.prepare(parts, c["method"], c)
             x, iters = classical.solve(classical.system(parts, h), b, c["method"], setup, c["rtol"], c["maxiter"])
             iterations.append(iters)
-            return evaluate.rel_l2(classical.interpolation(grid, G) @ x if against == "w0_on_G" else x, ref)
+            return evaluate.rel_l2(classical.interpolation(grid, G)(x) if against == "w0_on_G" else x, ref)
 
         cases = {
             "manufactured_one_layer": (w0, v["n_cells_one_layer"], "manufactured"),

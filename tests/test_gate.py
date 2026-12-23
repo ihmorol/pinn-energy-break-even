@@ -70,7 +70,7 @@ def classical_rise(cfg):
     rises = []
     for h in problems.parameter_sets(cfg)["heldout"]:
         x, _ = classical.solve(classical.system(parts, h), parts["b"], c["method"], setup, c["rtol"], c["maxiter"])
-        rises.append(classical.interpolation(grid, G) @ x)
+        rises.append(classical.interpolation(grid, G)(x))
     return np.array(rises)
 
 
@@ -155,7 +155,7 @@ class GateTest(unittest.TestCase):
         parts = classical.assemble_parts(problem, grid)
         heldout = problems.parameter_sets(cfg)["heldout"]
         rise = np.array([
-            classical.interpolation(grid, G) @ classical.solve(classical.system(parts, h), parts["b"], "lu", None, None, None)[0]
+            classical.interpolation(grid, G)(classical.solve(classical.system(parts, h), parts["b"], "lu", None, None, None)[0])
             for h in heldout
         ])
         error = cfg["gate"]["target"] / 2
@@ -183,9 +183,9 @@ class GateTest(unittest.TestCase):
         model = pinn.Model(cfg["pinn"], sp, 0)
         torch.save(model.state_dict(), root / "model.pt")
         sha = hashlib.sha256((root / "model.pt").read_bytes()).hexdigest()
-        Xq = pinn.query_input(problems.output_grid(cfg, problem), sp)
+        theta = pinn.deploy(model, pinn.query_input(problems.output_grid(cfg, problem), sp))
         p = problems.p_from_h(problems.parameter_sets(cfg)["heldout"], problem) * pinn.MM_PER_M
-        rise = np.array([pinn.rise_k(pinn.predict(model, Xq, row), problem).numpy() for row in p])
+        rise = np.array([pinn.rise_k(theta(row), problem).numpy() for row in p])
         error = cfg["gate"]["target"] / 2
         record, result = self.gate(
             root, rise / (1 + error), gate={"method": "pinn"}, model={"path": "model.pt", "sha256": sha}

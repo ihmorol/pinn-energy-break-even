@@ -75,7 +75,7 @@ def main():
                         A = classical.system(parts, h)
                         x, iters = classical.solve(A, parts["b"], c["method"], setup, rtol, c["maxiter"])
                         iterations.append(iters)
-                        out[i, j] = to_G @ x
+                        out[i, j] = to_G(x)
                 return out
 
         else:

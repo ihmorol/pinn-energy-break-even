@@ -17,6 +17,8 @@ def scaled(problem, cfg_pinn):
 
     Optional [pinn] split_z_m (heights in m) adds per_layer network splits where k does not change, such as the
     faces of a heat layer; from here on each part between splits counts as a layer with its own network.
+    Optional query_dtype is the precision of a query (training keeps dtype), and query_chunk the points per pass on a
+    CPU, where a small pass stays in the cache.
     """
     for key, options in (("interface", ("single", "per_layer")), ("sides", ("loss", "transform"))):
         if cfg_pinn[key] not in options:
@@ -38,6 +40,9 @@ def scaled(problem, cfg_pinn):
         "problem": problem,
         "interface": cfg_pinn["interface"],
         "sides": cfg_pinn["sides"],
+        "side_transform": len(cols) == 3 and cfg_pinn["sides"] == "transform",
+        "query_dtype": getattr(torch, cfg_pinn.get("query_dtype", cfg_pinn["dtype"])),
+        "query_chunk": cfg_pinn.get("query_chunk") if cfg_pinn["device"] == "cpu" else None,
         "zc": len(cols) - 1,
         "bounds": tensor(np.vstack([coords, p_box])),
         "layer_z_mm": tensor(z * MM_PER_M),
@@ -56,6 +61,16 @@ def rise_k(theta, problem):
 def _layer(z_mm, layer_z_mm):
     """Layer index (B,) of each height in mm; a point exactly on an interface takes the layer above."""
     return torch.searchsorted(layer_z_mm[1:-1], z_mm.detach().contiguous(), right=True)
+
+
+def _normalized(X, lo, hi, side_transform):
+    """Network input in [-1, 1] from X (B, c) in mm, whose first columns are the coordinates."""
+    unit = (X - lo) / (hi - lo)
+    Xn = 2 * unit - 1
+    if side_transform:
+        # -cos(π t) also maps [0, 1] to [-1, 1] and has zero slope at both ends, so ∂θ/∂x = ∂θ/∂y = 0 on the sides.
+        Xn = torch.cat([-torch.cos(torch.pi * unit[:, :2]), Xn[:, 2:]], dim=1)
+    return Xn
 
 
 class Model(torch.nn.Module):
@@ -79,15 +94,11 @@ class Model(torch.nn.Module):
         self.register_buffer("hi", bounds[:, 1])
         self.register_buffer("layer_z_mm", sp["layer_z_mm"])
         self.zc = sp["zc"]
-        self.side_transform = sp["zc"] == 2 and sp["sides"] == "transform"
+        self.side_transform = sp["side_transform"]
 
     def forward(self, X, layer=None):
         """θ (B, 1) at X (B, d); layer (B,) picks each row's network, otherwise the row's z picks it."""
-        unit = (X - self.lo) / (self.hi - self.lo)
-        Xn = 2 * unit - 1
-        if self.side_transform:
-            # -cos(π t) also maps [0, 1] to [-1, 1] and has zero slope at both ends, so ∂θ/∂x = ∂θ/∂y = 0 on the sides.
-            Xn = torch.cat([-torch.cos(torch.pi * unit[:, :2]), Xn[:, 2:]], dim=1)
+        Xn = _normalized(X, self.lo, self.hi, self.side_transform)
         if len(self.nets) == 1:
             return self.nets[0](Xn)
         if layer is None:
@@ -162,6 +173,22 @@ def _grad_max(model):
     return float(torch.cat([p.grad.flatten() for p in model.parameters()]).abs().max())
 
 
+def balanced(weights, terms, model, decay):
+    """Loss weights moved towards equal gradient norms (Wang et al. 2021 and 2023), with the PDE weight kept at 1.
+
+    A term whose gradient is small gets a larger weight: target_i = |grad pde| / |grad i|, averaged with decay.
+    """
+    parameters = list(model.parameters())
+    norm = {}
+    for key, term in terms.items():
+        grads = torch.autograd.grad(term, parameters, retain_graph=True, allow_unused=True)
+        norm[key] = float(torch.sqrt(sum((g**2).sum() for g in grads if g is not None)))
+    target = {key: norm["pde"] / norm[key] if norm[key] else float("nan") for key in terms}
+    if not np.isfinite(list(target.values())).all():
+        raise FloatingPointError(f"loss-term gradient norms are {norm}")
+    return {key: decay * weights[key] + (1 - decay) * target[key] for key in terms}
+
+
 def train(model, sp, cfg_train, seed, val, on_check=None):
     """Adam, then L-BFGS on a fixed Sobol set; leaves the model at its best L-BFGS state by validation error.
 
@@ -169,7 +196,9 @@ def train(model, sp, cfg_train, seed, val, on_check=None):
     Every history entry holds elapsed_s, the time in s since training started, and terms, the mean squared residual of
     each loss term before its weight. A validation check adds val_errors, one per row of h, and val_error, the largest.
     on_check(entry), if given, is called after each validation check and may add fields to the entry.
-    Returns the history, the stop reason, the phase times in s and the best validation error. Raises
+    With balance_every in the config, the loss weights follow the gradient norms every so many Adam steps and stay fixed
+    in L-BFGS; each check records them. Returns the history, the stop reason, the phase times in s and the best
+    validation error. Raises
     FloatingPointError when the loss is NaN or infinite; the caller records that run as diverged.
     """
     cfg, bounds, problem = cfg_train, sp["bounds"], sp["problem"]
@@ -178,22 +207,21 @@ def train(model, sp, cfg_train, seed, val, on_check=None):
     sobol = torch.quasirandom.SobolEngine(len(bounds), scramble=True, seed=sobol_seed)
     Xq = query_input(val["coords_m"], sp)
     p_val = problems.p_from_h(val["h"], problem) * MM_PER_M
-    history = []
+    history, weights, every = [], dict(cfg["weights"]), cfg.get("balance_every")
 
     def uniform(n):
         return torch.rand(n, len(bounds), generator=gen, dtype=bounds.dtype, device=bounds.device)
 
-    def rise_on_g(p):
-        return rise_k(predict(model, Xq, p).cpu().numpy(), problem)
-
     def validate(entry):
+        theta = deploy(model, Xq)
         # The largest error over the validation rows, the stricter of the two gate rules, picks the model.
-        entry["val_errors"] = evaluate.errors(rise_on_g, p_val, val["rise_k"]).tolist()
-        entry["val_error"] = max(entry["val_errors"])
+        entry["val_errors"] = evaluate.errors(
+            lambda p: rise_k(theta(p).cpu().numpy(), problem), p_val, val["rise_k"]).tolist()
+        entry["val_error"], entry["weights"] = max(entry["val_errors"]), {key: weights[key] for key in entry["terms"]}
 
     def loss_of(pts):
         terms = {key: torch.mean(r**2) for key, r in residuals(model, pts, sp).items()}
-        loss = sum(cfg["weights"][key] * term for key, term in terms.items())
+        loss = sum(weights[key] * term for key, term in terms.items())
         if not torch.isfinite(loss):
             raise FloatingPointError(f"training loss is {loss.item()}")
         return loss, terms
@@ -213,6 +241,9 @@ def train(model, sp, cfg_train, seed, val, on_check=None):
             break
         adam.zero_grad()
         loss, terms = loss_of(sample(sp, cfg["points"], uniform))
+        if every and step % every == 0:
+            weights = balanced(weights, terms, model, cfg["balance_decay"])
+            loss = sum(weights[key] * term for key, term in terms.items())
         loss.backward()
         entry = {"phase": "adam", "step": step, "loss": loss.item(), "grad_max": _grad_max(model),
                  "terms": {key: term.item() for key, term in terms.items()}}
@@ -275,16 +306,33 @@ def train(model, sp, cfg_train, seed, val, on_check=None):
 
 
 def query_input(coords_m, sp):
-    """Network input (M, d) in mm for any points coords_m (M, 3) in m, built once; predict fills the p columns."""
-    n_coords = sp["zc"] + 1
-    bounds = sp["bounds"]
-    Xq = torch.full((len(coords_m), len(bounds)), torch.nan, dtype=bounds.dtype, device=bounds.device)
-    Xq[:, :n_coords] = torch.as_tensor(coords_m[:, 3 - n_coords :] * MM_PER_M)
-    return Xq
+    """What a query needs for fixed points coords_m (M, 3) in m, built once: network inputs grouped by layer network."""
+    lo, hi, zc = sp["bounds"][:, 0], sp["bounds"][:, 1], sp["zc"]
+    X = torch.as_tensor(coords_m[:, 2 - zc :] * MM_PER_M, dtype=lo.dtype, device=lo.device)
+    split = sp["interface"] == "per_layer" and len(sp["layer_z_mm"]) > 2
+    layer = _layer(X[:, zc], sp["layer_z_mm"]) if split else torch.zeros(len(X), dtype=torch.long, device=X.device)
+    order = torch.argsort(layer, stable=True)
+    Xn = _normalized(X, lo[: zc + 1], hi[: zc + 1], sp["side_transform"])[order].to(sp["query_dtype"])
+    groups = Xn.split(torch.bincount(layer).tolist())
+    return {
+        "blocks": [(net, b) for net, g in enumerate(groups) if len(g) for b in g.split(sp["query_chunk"] or len(g))],
+        # Puts the answers back in the order of coords_m; one network keeps that order anyway.
+        "back": torch.argsort(order) if split else None,
+        "p_lo": lo[-2:],
+        "p_hi": hi[-2:],
+    }
 
 
-def predict(model, Xq, p):
-    """θ (M,) at the rows of Xq (M, d) for p = (p_top, p_bot) in mm, under torch.inference_mode."""
-    with torch.inference_mode():
-        Xq[:, -2:] = torch.as_tensor(p)
-        return model(Xq)[:, 0]
+def deploy(model, q):
+    """θ (M,) at the points of q for p = (p_top, p_bot) in mm, as a function; copies the weights in the query dtype."""
+    dtype = q["blocks"][0][1].dtype
+    nets = copy.deepcopy(model.nets).to(dtype).requires_grad_(False)
+
+    def theta(p):
+        with torch.inference_mode():
+            p = torch.as_tensor(p, dtype=q["p_lo"].dtype, device=q["p_lo"].device)
+            pn = (2 * ((p - q["p_lo"]) / (q["p_hi"] - q["p_lo"])) - 1).to(dtype)
+            out = torch.cat([nets[i](torch.cat([b, pn.expand(len(b), 2)], dim=1)) for i, b in q["blocks"]])[:, 0]
+            return out if q["back"] is None else out[q["back"]]
+
+    return theta
