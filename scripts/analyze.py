@@ -3,7 +3,17 @@
 Tuning and training records are charged to S_P whatever their status. A training record passes when a completed PINN
 gate record at its target holds its model_sha256 and passes. Trial records give e_P, e_C and S_C only when completed.
 Gate records are not charged. A target that a method missed at the gate has no trials for it, so its cell names the
-method in gate_missed and quotes no N*. Failed and stopped records are listed in analysis.json.
+method in gate_missed, gives what the PINN setup cost, and quotes no N*. Failed and stopped records are listed in
+analysis.json, and so are the worst, second-largest and mean held-out errors of every gate record.
+
+Three optional [analysis] keys, for one target per config:
+- attempts: the training attempts of the target. The seed-0 run of the picked recipe is a tuning record and an attempt;
+  this list makes it count once, as an attempt.
+- other_tuning: tuning records of another problem that this study is charged for (the W0 recipe check). Only their cost
+  is read, so their hashes may differ.
+- val_references: the reference record whose validation solves are charged to S_P. N* without them is given too.
+- predictions with recipe and agreement_factor: the prediction records, one per PINN device. Each cell then says how
+  the prediction for that recipe compares with the measurement.
 """
 
 import argparse
@@ -41,11 +51,15 @@ def per_query(record, unit, counters):
     return [cost(record, b, unit, counters) / b["query_count"] for b in record["measurement"]["query_blocks"]]
 
 
-def break_even(tuning, attempts, p_pass, pinn, classical, unit, a):
+def spent(recs, unit, counters):
+    """Cost of each whole run in J or s."""
+    return [cost(r, r["measurement"]["run"], unit, counters) for r in recs]
+
+
+def break_even(t_tune, attempts, p_pass, pinn, classical, unit, a):
     """Point N*, interval and outcome in one unit for one cell; N* is not quoted when a trial drifts."""
     counters = a["counters"]
-    run = [cost(r, r["measurement"]["run"], unit, counters) for r in attempts]
-    t_tune = sum(cost(r, r["measurement"]["run"], unit, counters) for r in tuning)
+    run = spent(attempts, unit, counters)
     samples = {
         "s_p": [crossover.expected_setup(t_tune, c, p_pass) for c in run],
         "e_p": [q for r in pinn for q in per_query(r, unit, counters)],
@@ -64,15 +78,16 @@ def break_even(tuning, attempts, p_pass, pinn, classical, unit, a):
     n_max = min(max(sum(b["query_count"] for b in r["measurement"]["query_blocks"]) for r in g) for g in (pinn, classical))
     point = crossover.n_star(*(out[k] for k in crossover.KEYS))
     ci = crossover.interval(samples, a["n_resamples"], a["confidence"], a["seed"])
+    # PINN cheaper first and classical cheaper after this many queries.
     reverse = crossover.n_star(out["s_c"], out["e_c"], out["s_p"], out["e_p"]) if point is None else None
+    reverse = reverse if reverse is not None and reverse > 0 else None
     return {
         **out,
         "n_measured_max": n_max,
         "n_star": point,
         **ci,
-        "outcome": crossover.outcome(point, ci["lo"], ci["hi"], ci["frac_none"], n_max, a["confidence"]),
-        # PINN cheaper first and classical cheaper after this many queries.
-        "reverse_crossing": reverse if reverse is not None and reverse > 0 else None,
+        "outcome": crossover.outcome(point, ci["lo"], ci["hi"], ci["frac_none"], n_max, a["confidence"], reverse),
+        "reverse_crossing": reverse,
     }
 
 
@@ -80,7 +95,36 @@ def target(record):
     return record["accuracy"]["target_relative_l2"]
 
 
-def analyze(recs, a):
+def output(record, root):
+    """The one JSON output of a record, checked against its SHA-256."""
+    [artifact] = record["raw_artifacts"]
+    data = (root / artifact["path"]).read_bytes()
+    if hashlib.sha256(data).hexdigest() != artifact["sha256"]:
+        raise ValueError(f"record {record['run_id']}: {artifact['path']} does not match its SHA-256")
+    return json.loads(data)
+
+
+def add_prediction_checks(cells, predictions, a):
+    """Compare each cell with the prediction for its recipe, target and PINN device; None when a trial drifted."""
+    rows = {(p["device"], r["target"]): r for p in predictions for r in p["rows"] if r["recipe"] == a["recipe"]}
+    for cell in cells:
+        if "gate_missed" in cell:
+            continue
+        row = rows[cell["pinn_placement"], cell["target"]]
+        cell["prediction_check"] = {u: crossover.check_prediction(row[u], cell[u], a["agreement_factor"]) for u in UNITS}
+
+
+def gate_errors(record, root):
+    """Worst, second-largest and mean held-out error of a gate record."""
+    errors = sorted(output(record, root)["errors"], reverse=True)
+    return {
+        "run_id": record["run_id"], "target": target(record), "method": record["method"],
+        "passes": record["accuracy"]["passes"], "worst": errors[0], "second_largest": errors[1],
+        "mean": statistics.fmean(errors),
+    }
+
+
+def analyze(recs, a, attempt_ids=None, other_tuning=(), references=None):
     """Cells per target and (PINN placement, classical placement), each with N* in J and in s kept apart."""
     for r in recs:
         if (
@@ -90,7 +134,11 @@ def analyze(recs, a):
             or (r["run_kind"] in ("gate", "trial") and r["method"] not in ("pinn", "classical"))
         ):
             raise ValueError(f"record {r['run_id']}: schema, status, run kind or method is not one analyze.py reads")
-    tuning = [r for r in recs if r["run_kind"] == "tuning"]
+    attempt_ids = set(attempt_ids or ())
+    tuning = [r for r in recs if r["run_kind"] == "tuning" and r["run_id"] not in attempt_ids] + list(other_tuning)
+    search = {u: sum(spent(tuning, u, a["counters"])) for u in UNITS}
+    window = references["phases"]["val_references"] if references else None
+    t_tune = {u: search[u] + (cost(references, window, u, a["counters"]) if references else 0.0) for u in UNITS}
     trials = [r for r in recs if r["run_kind"] == "trial" and r["status"] == "completed"]
     passed = {
         (target(r), r["model_sha256"])
@@ -103,11 +151,15 @@ def analyze(recs, a):
     missed = judged - {(target(r), r["method"]) for r in gates if r["accuracy"]["passes"] is True}
     cells = []
     for t in sorted({target(r) for r in trials} | {t for t, _ in missed}):
-        attempts = [r for r in recs if r["run_kind"] == "training" and target(r) == t]
+        attempts = [
+            r for r in recs
+            if (r["run_id"] in attempt_ids if attempt_ids else r["run_kind"] == "training" and target(r) == t)
+        ]
         by = {m: [r for r in trials if target(r) == t and r["method"] == m] for m in ("pinn", "classical")}
         gate_missed = [m for m in by if (t, m) in missed and not by[m]]
         if gate_missed:
-            cells.append({"target": t, "gate_missed": gate_missed})
+            setup = {u: t_tune[u] + sum(spent(attempts, u, a["counters"])) for u in UNITS}
+            cells.append({"target": t, "gate_missed": gate_missed, "pinn_setup_spent": setup})
             continue
         if not (attempts and by["pinn"] and by["classical"]):
             raise ValueError(f"target {t}: needs training attempts and completed pinn and classical trials")
@@ -118,7 +170,11 @@ def analyze(recs, a):
             pinn = [r for r in by["pinn"] if r["device_placement"] == p_place]
             classical = [r for r in by["classical"] if r["device_placement"] == c_place]
             cell = {"target": t, "pinn_placement": p_place, "classical_placement": c_place}
-            cells.append(cell | {unit: break_even(tuning, attempts, p_pass, pinn, classical, unit, a) for unit in UNITS})
+            args = (attempts, p_pass, pinn, classical)
+            cell |= {u: break_even(t_tune[u], *args, u, a) for u in UNITS}
+            if references:
+                cell["without_val_references"] = {u: break_even(search[u], *args, u, a) for u in UNITS}
+            cells.append(cell)
     return cells
 
 
@@ -134,10 +190,23 @@ def main():
 
     with measure.recorded_run(args.config, "analyze", args.root) as (cfg, _, run_dir, record):
         a = cfg["analysis"]
-        recs = [json.loads((args.root / path).read_text(encoding="utf-8")) for path in a["records"]]
+
+        def read(path):
+            return json.loads((args.root / path).read_text(encoding="utf-8"))
+
+        recs, other_tuning = [read(p) for p in a["records"]], [read(p) for p in a.get("other_tuning", [])]
+        references = read(a["val_references"]) if "val_references" in a else None
+        attempt_ids = [Path(p).stem for p in a.get("attempts", [])]
+        if absent := set(attempt_ids) - {r["run_id"] for r in recs}:
+            raise ValueError(f"[analysis] attempts {sorted(absent)} are not in records")
+        predicted = [read(p) for p in a.get("predictions", [])]
+        shared = recs + ([references] if references else []) + predicted
         for key in HASHES:
-            record[key] = agreed(key, [r[key] for r in recs])
-        record["protocol"]["commit"] = agreed("protocol.commit", [r["protocol"]["commit"] for r in recs])
+            record[key] = agreed(key, [r[key] for r in shared])
+        record["protocol"]["commit"] = agreed("protocol.commit", [r["protocol"]["commit"] for r in shared])
+        cells = analyze(recs, a, attempt_ids, other_tuning, references)
+        if predicted:
+            add_prediction_checks(cells, [output(p, args.root) for p in predicted], a)
         result = {
             "counters": a["counters"],
             "records": [r["run_id"] for r in recs],
@@ -146,7 +215,12 @@ def main():
                 for r in recs
                 if r["status"] != "completed"
             ],
-            "cells": analyze(recs, a),
+            "gates": [
+                gate_errors(r, args.root)
+                for r in recs
+                if r["run_kind"] == "gate" and r["status"] == "completed" and r["raw_artifacts"]
+            ],
+            "cells": cells,
         }
         data = (json.dumps(result, indent=2, allow_nan=False) + "\n").encode("utf-8")
         path = run_dir / "analysis.json"

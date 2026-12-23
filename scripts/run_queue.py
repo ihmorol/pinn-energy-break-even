@@ -5,9 +5,9 @@ the root hold a completed record with the same config path and config SHA-256 (a
 make it run again; a step's since commit does, as only records made on that commit or a later one then count. After
 each call the queue commits the new record and the ledger, so a later stop loses no finished run and the next step
 starts on a clean tree. A failed or stopped step keeps its record and ends the queue; calling the queue again skips the
-steps already done and tries that step again as a new attempt. Records that a stop left uncommitted are committed
-first. A step killed with no record (power cut, closed window) leaves outputs/<run-id>/ without a record; the queue
-names those at the start.
+steps already done and tries that step again as a new attempt. A step killed with no record (power cut, closed window)
+gets a stopped record at the next start, with its energy up to the last line of its power.csv, and records that a stop
+left uncommitted are committed first. An outputs/<run-id>/ folder that still has no record is named.
 """
 
 import argparse
@@ -16,6 +16,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 import tomllib
 from pathlib import Path
 
@@ -31,8 +32,10 @@ RUNNABLE = (
 
 
 def git(root, *args):
-    # Only the line ends are trimmed: a porcelain status line can start with a space.
-    return subprocess.run(["git", "-C", str(root), *args], check=True, capture_output=True, text=True).stdout.rstrip()
+    # Only the line ends are trimmed: a porcelain status line can start with a space. By default Git does not wait for
+    # new objects to reach the disk, so a power loss could leave a commit that points at empty files.
+    command = ["git", "-c", "core.fsync=all", "-C", str(root), *args]
+    return subprocess.run(command, check=True, capture_output=True, text=True).stdout.rstrip()
 
 
 def load_steps(path, root):
@@ -113,6 +116,48 @@ def run_step(step, root):
         return child.wait(), True
 
 
+def attempt(step, root, label):
+    """Run one step on a clean tree and commit its new records; returns (exit code, interrupted, new run IDs)."""
+    if changed := uncommitted(root):
+        sys.exit(f"{label}: uncommitted changes: {', '.join(changed)}; commit them first so the record is clean")
+    print(f"{label}: running", flush=True)
+    before = {p.stem for p in (root / measure.RECORDS).glob("*.json")}
+    code, interrupted = run_step(step, root)
+    new = sorted({p.stem for p in (root / measure.RECORDS).glob("*.json")} - before)
+    commit_records(root, new)
+    # Run IDs have whole seconds, so two short steps of one kind must not start in the same second.
+    time.sleep(1)
+    return code, interrupted, new
+
+
+def commit_left(root):
+    """Repair what an earlier stop left: runs without a record, uncommitted records and half-written ledger rows.
+
+    Nothing is committed when other files changed too. Refuses main.
+    """
+    if git(root, "rev-parse", "--abbrev-ref", "HEAD") in ("main", "HEAD"):
+        sys.exit("run the queue on a records branch, not on main or a detached HEAD")
+    lock = Path(root, git(root, "rev-parse", "--git-path", "index.lock"))
+    # A Git command here takes about a second, so an older lock belongs to one that a power loss ended. A new file can be
+    # some ms ahead of time.time() on Windows, so a lock from just now may have a negative age.
+    if lock.exists() and abs(time.time() - lock.stat().st_mtime) >= 60:
+        lock.unlink()
+        print("removed the Git lock that an earlier stop left", flush=True)
+    for run_id in measure.close_interrupted(root):
+        print(f"{run_id} was cut off; it has a stopped record now", flush=True)
+    changed = uncommitted(root)
+    left = [Path(p).stem for p in changed if Path(p).parent == measure.RECORDS and p.endswith(".json")]
+    allowed = {measure.LEDGER.as_posix(), *(f"{measure.RECORDS.as_posix()}/{r}.json" for r in left)}
+    if left and set(changed) <= allowed:
+        print("records left uncommitted by an earlier stop:")
+        # The rows of these records can be missing or cut short, so they are written again on the committed ledger.
+        git(root, "checkout", "HEAD", "--", measure.LEDGER.as_posix())
+        for run_id in sorted(left):
+            path = root / measure.RECORDS / f"{run_id}.json"
+            measure.append_ledger(json.loads(path.read_text(encoding="utf-8")), root)
+        commit_records(root, sorted(left), " (committed by the next queue run)")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--queue", type=Path, required=True, help="TOML file with one [[step]] table per run")
@@ -121,20 +166,13 @@ def main():
     args = parser.parse_args()
     root = args.root.resolve()
     steps = load_steps(args.queue, root)
+    if not args.dry_run:
+        commit_left(root)
     have = {p.stem for p in (root / measure.RECORDS).glob("*.json")}
     outputs = root / measure.OUTPUTS
     for folder in sorted(outputs.iterdir() if outputs.is_dir() else []):
         if folder.is_dir() and measure.RUN_ID.fullmatch(folder.name) and folder.name not in have:
             print(f"no record for outputs/{folder.name}/: that run ended without writing one; note it in the PR")
-    if not args.dry_run:
-        if git(root, "rev-parse", "--abbrev-ref", "HEAD") in ("main", "HEAD"):
-            sys.exit("run the queue on a records branch, not on main or a detached HEAD")
-        changed = uncommitted(root)
-        left = [Path(p).stem for p in changed if Path(p).parent == measure.RECORDS and p.endswith(".json")]
-        allowed = {measure.LEDGER.as_posix(), *(f"{measure.RECORDS.as_posix()}/{r}.json" for r in left)}
-        if left and set(changed) <= allowed:
-            print("records left uncommitted by an earlier stop:")
-            commit_records(root, sorted(left), " (committed by the next queue run)")
     for i, step in enumerate(steps, start=1):
         label = f"step {i}/{len(steps)}: {step['script']} {step['config']}"
         label += f" seed {step['seed']}" if step["seed"] is not None else ""
@@ -147,14 +185,7 @@ def main():
         if args.dry_run:
             print(f"{label}: to run")
             continue
-        if uncommitted(root):
-            changed = ", ".join(uncommitted(root))
-            sys.exit(f"{label}: uncommitted changes: {changed}; commit them first so the record is clean")
-        print(f"{label}: running", flush=True)
-        before = {p.stem for p in (root / measure.RECORDS).glob("*.json")}
-        code, interrupted = run_step(step, root)
-        new = sorted({p.stem for p in (root / measure.RECORDS).glob("*.json")} - before)
-        commit_records(root, new)
+        code, interrupted, new = attempt(step, root, label)
         if interrupted or code != 0 or not new:
             sys.exit(f"{label}: exit code {code}{', no record' if not new else ''}; the queue stops here, and the next "
                      "call tries this step again")

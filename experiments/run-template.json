@@ -38,6 +38,7 @@
     "nvidia_ml_py": null,
     "gpu_driver": null,
     "gpu_power_limit_w": null,
+    "power_plan": null,
     "measurement_tool": null,
     "measurement_tool_version": null,
     "device": null,
@@ -76,6 +77,8 @@
     "boundary": null,
     "counters": [],
     "sampling_interval_s": null,
+    "power_trace_path": null,
+    "power_trace_sha256": null,
     "background_energy_policy": null,
     "setup": {
       "energy_j": null,

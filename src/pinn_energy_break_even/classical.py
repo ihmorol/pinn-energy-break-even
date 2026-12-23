@@ -2,7 +2,6 @@
 
 import numpy as np
 from scipy import sparse
-from scipy.interpolate import RegularGridInterpolator
 from scipy.sparse.linalg import LinearOperator, cg, spilu, splu
 
 from pinn_energy_break_even import problems
@@ -12,7 +11,7 @@ def make_grid(problem, n_cells):
     """Cell faces and centres in m per axis for n_cells (3,); raises unless every layer interface is a cell face.
 
     Also gives interfaces, the indices into the z faces of the inner layer interfaces, and k_z (nz,), the conductivity
-    of each z cell in W/(m K), which on_grid needs for the value on those faces.
+    of each z cell in W/(m K), which interpolation needs for the value on those faces.
     """
     size, z = problem["size_m"], problem["layer_z_m"]
     counts = n_cells[2] * np.diff(z) / size[2]
@@ -119,30 +118,61 @@ def solve(A, b, method, setup, rtol, maxiter, x0=None):
     return x, iters
 
 
-def on_grid(x, grid, G):
-    """Rise in K on G (M, 3) in m from cell values x (N,): linear, extrapolated to the faces, constant on a 1-cell axis.
+def start(problem, grid, cfg):
+    """Function from h to the start (N,) in K of CG: the closed-form mean over x and y if [classical] start = "mean",
+    otherwise None (zero). The PINN may use the same closed form ([pinn] mean_part), so both methods get it."""
+    if cfg.get("start") is None:
+        return lambda h: None
+    if cfg["start"] != "mean":
+        raise ValueError(f"[classical] start = {cfg['start']!r}, expected 'mean' or no start")
+    flux, resistance, drop = problems.lateral_mean(grid["centres"][2], problem)
+    columns = len(grid["centres"][0]) * len(grid["centres"][1])
+    return lambda h: np.tile(flux(h) * (1 / h[1] + resistance) - drop, columns)
+
+
+def interpolation(grid, G, dtype=np.float64):
+    """Function from cell values x (N,) in K to the rise on the output grid G (M, 3) in m, as (M,) of dtype.
+
+    Linear between cell centres, extrapolated to the faces, constant on a 1-cell axis. The weights do not depend on h,
+    so a method builds them once at setup. G is a tensor grid, so a query applies one small matrix per axis.
 
     In z, each inner layer interface is a node too, with the face value of the scheme: the two half cells in series
     carry the same flux, so T_face = (g_b T_b + g_a T_a) / (g_b + g_a) with g = k / (distance from centre to face).
     Linear interpolation between the two centres would cut across the kink that a conductivity jump puts in the rise,
     an error of first order on the interface; with the face node the rise on G stays second order (#22).
     """
-    edges, centres = grid["edges"], grid["centres"]
+    edges, nodes, faces = grid["edges"], list(grid["centres"]), grid["interfaces"]
     if np.any(G < [e[0] for e in edges]) or np.any(G > [e[-1] for e in edges]):
         raise ValueError("G has points outside the chip")
-    values, nodes = x.reshape([len(c) for c in centres]), list(centres)
-    faces = grid["interfaces"]
-    if len(faces):
-        z_c, z_f, k = centres[2], edges[2][faces], grid["k_z"]
-        g_below, g_above = k[faces - 1] / (z_f - z_c[faces - 1]), k[faces] / (z_c[faces] - z_f)
-        face_values = (g_below * values[..., faces - 1] + g_above * values[..., faces]) / (g_below + g_above)
-        order = np.argsort(np.concatenate([z_c, z_f]), kind="stable")
-        nodes[2] = np.concatenate([z_c, z_f])[order]
-        values = np.concatenate([values, face_values], axis=2)[..., order]
-    axes = [a for a in range(3) if len(nodes[a]) > 1]
-    values = values.squeeze(axis=tuple(a for a in range(3) if len(nodes[a]) == 1))
-    interpolate = RegularGridInterpolator([nodes[a] for a in axes], values, bounds_error=False, fill_value=None)
-    return interpolate(G[:, axes])
+    axes = [np.unique(column) for column in G.T]
+    if not np.array_equal(np.stack(np.meshgrid(*axes, indexing="ij"), axis=-1).reshape(-1, 3), G):
+        raise ValueError("G is not a tensor grid with z changing fastest")
+    z_c, z_f, k = nodes[2], edges[2][faces], grid["k_z"]
+    g_below, g_above = k[faces - 1] / (z_f - z_c[faces - 1]), k[faces] / (z_c[faces] - z_f)
+    # Maps the cell values of one z column to its nodes: the centres, then the interfaces.
+    column, row = np.vstack([np.eye(len(z_c)), np.zeros((len(faces), len(z_c)))]), len(z_c) + np.arange(len(faces))
+    column[row, faces - 1] = g_below / (g_below + g_above)
+    column[row, faces] = g_above / (g_below + g_above)
+    order = np.argsort(np.concatenate([z_c, z_f]), kind="stable")
+    nodes[2] = np.concatenate([z_c, z_f])[order]
+    weights = []
+    for node, x in zip(nodes, axes):
+        w = np.ones((len(x), len(node)))
+        if len(node) > 1:
+            lo, row = np.clip(np.searchsorted(node, x) - 1, 0, len(node) - 2), np.arange(len(x))
+            t = (x - node[lo]) / (node[lo + 1] - node[lo])
+            w[:] = 0
+            w[row, lo], w[row, lo + 1] = 1 - t, t
+        weights.append(w)
+    weights[2] = weights[2] @ column[order]
+    w_x, w_y, w_z = (w.astype(dtype) for w in weights)
+    shape = [len(c) for c in grid["centres"]]
+
+    def on_G(x):
+        v = w_y @ (x.reshape(shape).astype(dtype, copy=False) @ w_z.T)
+        return (w_x @ v.reshape(shape[0], -1)).ravel()
+
+    return on_G
 
 
 def manufactured(problem, grid, h):

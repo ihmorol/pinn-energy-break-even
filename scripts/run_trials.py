@@ -90,11 +90,13 @@ def main():
         G = problems.output_grid(cfg, problem)
         heldout = problems.parameter_sets(cfg)["heldout"]
 
-        with measure.Meter(counters) as setup_meter:
+        with measure.Meter(counters, "setup") as setup_meter:
             if method != "pinn":
                 grid = classical.make_grid(problem, c["n_cells"])
                 parts = classical.assemble_parts(problem, grid)
                 setup = classical.prepare(parts, c["method"], c)
+                start = classical.start(problem, grid, c)
+                to_G = classical.interpolation(grid, G, c.get("output_dtype", "float64"))
             if method != "classical":
                 data = (args.root / cfg["model"]["path"]).read_bytes()
                 if hashlib.sha256(data).hexdigest() != cfg["model"]["sha256"]:
@@ -104,35 +106,44 @@ def main():
                 model = pinn.Model(cfg["pinn"], sp, 0)
                 model.load_state_dict(torch.load(io.BytesIO(data), map_location=sp["bounds"].device, weights_only=True))
                 if method == "pinn":
-                    Xq = pinn.query_input(G, sp)
+                    points_m = G
                 else:
                     # The cell centres in the order of the solver's unknowns, so θ there can start CG.
-                    centres_m = np.stack(np.meshgrid(*grid["centres"], indexing="ij"), axis=-1).reshape(-1, 3)
-                    Xq = pinn.query_input(centres_m, sp)
+                    points_m = np.stack(np.meshgrid(*grid["centres"], indexing="ij"), axis=-1).reshape(-1, 3)
+                theta = pinn.deploy(model, pinn.query_input(points_m, sp))
 
         def query(h):
             """One query for h (2,) in W/(m² K); returns the CG iteration count, or None for the PINN."""
-            x0 = None
-            if method != "classical":
-                rise = pinn.rise_k(pinn.predict(model, Xq, problems.p_from_h(h, problem) * pinn.MM_PER_M), problem)
+            if method == "classical":
+                x0 = start(h)
+            else:
+                rise = pinn.rise_k(theta(problems.p_from_h(h, problem) * pinn.MM_PER_M), problem)
+                # The answer ends in host memory for every method, so a GPU query pays for its copy.
+                x0 = rise.cpu().numpy()
                 if method == "pinn":
                     return None
-                x0 = rise.cpu().numpy()
             A = classical.system(parts, h)
             # LU uses neither rtol nor maxiter, so an LU setting may leave both out.
             x, iters = classical.solve(A, parts["b"], c["method"], setup, c.get("rtol"), c.get("maxiter"), x0)
-            classical.on_grid(x, grid, G)
+            to_G(x)
             return iters
 
-        def block(order, gap_s):
+        def block(name, order, gap_s):
             time.sleep(gap_s)
             # Queries before the window are not counted; on a GPU they let the power reading rise first.
             lead_end = time.perf_counter() + t["rise_discard_s"]
             while time.perf_counter() < lead_end:
                 query(heldout[order[0]])
-            with measure.Meter(counters) as meter:
-                iterations = [query(heldout[i]) for i in order]
-            return {"order": order.tolist(), "gap_s": gap_s, "iterations": iterations, **meter.result()}
+            iterations, ends_s = [], []
+            with measure.Meter(counters, name) as meter:
+                start = time.perf_counter()
+                for i in order:
+                    iterations.append(query(heldout[i]))
+                    ends_s.append(time.perf_counter() - start)
+            # The time of each query; the per-query cost still comes from the block total.
+            query_s = np.diff(ends_s, prepend=0.0).tolist()
+            return {"order": order.tolist(), "gap_s": gap_s, "iterations": iterations, "query_s": query_s,
+                    **meter.result()}
 
         k = t["queries_per_block"]
         rng = np.random.default_rng(t["seed"])
@@ -142,7 +153,7 @@ def main():
             for _ in range(t["blocks"] + 1)
         ]
         idle_power_w = measure.idle_power(counters, cfg["measure"]["idle_s"])
-        warmup, *blocks = [block(*plan) for plan in plans]
+        warmup, *blocks = [block(f"block {i}" if i else "warm-up", *plan) for i, plan in enumerate(plans)]
         for b in blocks:
             b["per_query"] = {"energy_j": {n: e / k for n, e in b["energy_j"].items()}, "elapsed_s": b["elapsed_s"] / k}
 

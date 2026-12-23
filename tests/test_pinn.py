@@ -87,7 +87,47 @@ def layered_1d(sp, p):
     return u
 
 
+def autograd_jet(u):
+    """The same outputs as Model.jet for any θ = u(X, layer) (B, 1), by nested autograd: slow, but independent of it."""
+    def jet(X, layer, laplacian):
+        X = X.detach().requires_grad_(True)
+        theta = u(X, layer)
+        (g,) = torch.autograd.grad(theta.sum(), X, create_graph=True)
+        c = X.shape[1] - 2
+        lap = sum(torch.autograd.grad(g[:, i].sum(), X, create_graph=True)[0][:, i] for i in range(c)) if laplacian else None
+        return theta[:, 0], g[:, :c], lap
+
+    return jet
+
+
 class ResidualTest(unittest.TestCase):
+    def test_jet_and_its_loss_gradient_equal_nested_autograd(self):
+        cases = [(W0, {}), (W0, {"interface": "per_layer", "split_z_m": [0.25e-3, 0.30e-3]})] + [
+            (W1, {"interface": i, "sides": s}) for i in ("single", "per_layer") for s in ("loss", "transform")] + [
+            (W1, {"interface": "per_layer", "sides": "transform", "cosines": 3})]
+        for device in ["cpu"] + ["cuda"] * torch.cuda.is_available():
+            for cfg, changes in cases:
+                _, sp, cfg_pinn = setup(cfg, device=device, **changes)
+                model = pinn.Model(cfg_pinn, sp, seed=0)
+                gen = torch.Generator(device).manual_seed(6)
+                d = len(sp["bounds"])
+                pts = pinn.sample(sp, cfg["train"]["points"] | {"interface": 8},
+                                  lambda n: torch.rand(n, d, generator=gen, dtype=torch.float64, device=device))
+                found = []
+                for jet in (model.jet, autograd_jet(model)):
+                    r = pinn.residuals(jet, pts, sp)
+                    model.zero_grad()
+                    sum(torch.mean(v**2) for v in r.values()).backward()
+                    found.append((r, [q.grad.clone() for q in model.parameters()]))
+                (fast, fast_grad), (slow, slow_grad) = found
+                self.assertEqual(set(fast), set(slow))
+                with self.subTest(device=device, workload=cfg["problem"]["workload"], **changes):
+                    # float64 rounding in a few hundred operations, relative to the size of each quantity.
+                    for key in fast:
+                        self.assertLess(relative(fast[key], slow[key]), 1e-11, key)
+                    for a, b in zip(fast_grad, slow_grad, strict=True):
+                        self.assertLess(relative(a, b), 1e-10)
+
     def test_manufactured_theta_has_zero_residuals_for_both_interface_candidates(self):
         split = {"interface": "per_layer", "split_z_m": [0.25e-3, 0.30e-3]}
         cases = [("W0", W0, {"interface": "single"}, {"pde", "top", "bottom"})] + [
@@ -105,7 +145,7 @@ class ResidualTest(unittest.TestCase):
             for p in sp["bounds"][-2:].T:
                 for X in pts.values():
                     X[:, -2:] = p
-                r = pinn.residuals(layered_1d(sp, p.numpy()), pts, sp)
+                r = pinn.residuals(autograd_jet(layered_1d(sp, p.numpy())), pts, sp)
                 self.assertEqual(set(r), keys)
                 for key, value in r.items():
                     with self.subTest(workload=name, interface=interface, p=p.tolist(), residual=key):
@@ -121,6 +161,79 @@ class ResidualTest(unittest.TestCase):
         for changes in ({"split_z_m": [0.0]}, {"split_z_m": [0.55e-3]}, {"interface": "single", "split_z_m": [0.3e-3]}):
             with self.subTest(**changes), self.assertRaisesRegex(ValueError, "split_z_m"):
                 setup(W1, **changes)
+
+
+class EnergyTest(unittest.TestCase):
+    """The energy loss: at the exact solution its first variation vanishes, and its slopes are those of the network."""
+
+    def variation(self, sp, p, change=1.0):
+        """dE/dε and d²E/dε² of θ + ε φ at ε = 0, for the exact θ of p and a smooth φ, over a large Sobol sample."""
+        exact = layered_1d(sp, p.numpy())
+        size, z_top = sp["bounds"][:2, 1], sp["layer_z_mm"][-1]
+
+        def phi(X):
+            x, y, z = X[:, 0] / size[0], X[:, 1] / size[1], X[:, 2] / z_top
+            return ((1 + torch.cos(torch.pi * x) * torch.cos(2 * torch.pi * y)) * (0.4 + z**2 - 0.7 * z))[:, None]
+
+        counts = {"interior": 2**13, "source": 2**13, "top": 2**12, "bottom": 2**12}
+        sobol = torch.quasirandom.SobolEngine(5, scramble=True, seed=0)
+        pts = pinn.sample(sp, counts, lambda n: sobol.draw(n, dtype=torch.float64))
+        for X in pts.values():
+            X[:, -2:] = p * change
+        found = []
+        for eps in (-1e-2, 0.0, 1e-2):
+            u = lambda X, layer=None, e=eps: exact(X, layer) + e * phi(X)  # noqa: E731
+            field = type("Field", (), {"jet": staticmethod(autograd_jet(u)), "__call__": lambda self, X, u=u: u(X)})()
+            found.append(sum(pinn.energy(field, pts, sp).values()).item())
+        return (found[2] - found[0]) / 2e-2, (found[2] - 2 * found[1] + found[0]) / 1e-4
+
+    def test_the_exact_solution_is_the_minimum(self):
+        _, sp, _ = setup(W1, interface="single", sides="transform")
+        # Both sources over the whole x-y area, so θ has a closed form with layers, Robin faces and flux continuity.
+        sp["src_lo"][:, :2], sp["src_hi"][:, :2] = sp["bounds"][:2, 0], sp["bounds"][:2, 1]
+        for p in sp["bounds"][-2:].T:
+            slope, bend = self.variation(sp, p)
+            self.assertGreater(bend, 0)
+            # The slope in units of the curvature is how far the minimum is from θ along φ. θ is of order 10 here, and
+            # the sample integrates to about 1e-3; a 10% error in p moves the minimum far more.
+            self.assertLess(abs(slope / bend), 0.02)
+            self.assertGreater(abs(self.variation(sp, p, 1.1)[0] / bend), 0.1)
+
+    def test_slopes_with_cosine_and_layer_inputs_equal_autograd(self):
+        for dtype, tolerance in (("float64", 1e-12), ("float32", 1e-5)):
+            problem, sp, cfg_pinn = setup(W1, interface="single", sides="transform", cosines=4, layer_inputs=True,
+                                          output_scale=0.1, dtype=dtype)
+            model = pinn.Model(cfg_pinn, sp, seed=0)
+            draw = uniform(sp, 1)
+            X = pinn.sample(sp, W1["train"]["points"], draw)["interior"]
+            layer = pinn._layer(X[:, 2], sp["layer_z_mm"])
+            theta, slopes, _ = model.jet(X, layer, False)
+            Xg = X.clone().requires_grad_(True)
+            plain = model(Xg)[:, 0]
+            (g,) = torch.autograd.grad(plain.sum(), Xg)
+            self.assertLess(relative(theta, plain), tolerance)
+            self.assertLess(relative(slopes, g[:, :3]), tolerance)
+            coords_m, p = problems.output_grid(W1, problem), sp["bounds"][-2:].mean(dim=1)
+            with torch.no_grad():
+                plain = model(torch.cat([torch.as_tensor(coords_m * 1e3, dtype=X.dtype), p.expand(len(coords_m), 2)], 1))
+            self.assertLess(relative(pinn.deploy(model, pinn.query_input(coords_m, sp))(p), plain[:, 0]), tolerance)
+            # Continuous across an interface, although the slope in z jumps there.
+            at = torch.tensor([[0.3, 0.4, 0.1, 2.0, 30.0]], dtype=X.dtype)
+            self.assertLess(abs(model(at + 1e-6) - model(at - 1e-6)).item(), 1e-3)
+
+    def test_training_by_energy_lowers_it_and_layer_inputs_need_it(self):
+        changes = {"interface": "single", "sides": "transform", "cosines": 2, "layer_inputs": True, "mean_part": True,
+                   "dtype": "float32"}
+        problem, sp, cfg_pinn = setup(W1, **changes)
+        val = validation(W1, problem, refs=np.ones((W1["params"]["n_val"], len(problems.output_grid(W1, problem)))))
+        points = {"interior": 64, "source": 32, "top": 32, "bottom": 32}
+        cfg = W1["train"] | {"loss": "energy", "points": points, "lbfgs_points": points, "adam_steps": 150, "lr": 1e-2,
+                             "lbfgs_max_iter": 0, "val_every": 50}
+        history = pinn.train(pinn.Model(cfg_pinn, sp, 0), sp, cfg, 0, val)["history"]
+        self.assertEqual(set(history[0]["terms"]), {"conduction", "source", "cooling"})
+        self.assertLess(np.mean([e["loss"] for e in history[-30:]]), 0)
+        with self.assertRaisesRegex(ValueError, "layer_inputs"):
+            pinn.train(pinn.Model(cfg_pinn, sp, 0), sp, cfg | {"loss": "residual"}, 0, val)
 
 
 class DerivativeTest(unittest.TestCase):
@@ -141,7 +254,7 @@ class DerivativeTest(unittest.TestCase):
                 self.assertLess(relative(g, fd), 1e-6)
 
                 # The PDE residual in the top layer, which has no source and one κ, against a 3-point Laplacian.
-                r = pinn.residuals(model, pts, sp)["pde"]
+                r = pinn.residuals(model.jet, pts, sp)["pde"].detach()
                 top = X[:, sp["zc"]] > sp["layer_z_mm"][-2]
                 step = 1e-4
                 with torch.no_grad():
@@ -195,23 +308,61 @@ class ModelTest(unittest.TestCase):
             d = len(sp["bounds"])
             for coords_m in (problems.output_grid(cfg, problem), rng.uniform(0, problem["size_m"], (7, 3))):
                 with self.subTest(workload=problem["workload"], points=len(coords_m)):
-                    Xq = pinn.query_input(coords_m, sp)
-                    self.assertEqual(Xq.shape, (len(coords_m), d))
-                    # One multiplication by 1000 per value, so the mm coordinates are exact copies.
-                    np.testing.assert_array_equal(Xq[:, : d - 2].numpy(), coords_m[:, 5 - d :] * 1e3)
-                    self.assertTrue(torch.isnan(Xq[:, -2:]).all())
                     p = sp["bounds"][-2:].mean(dim=1)
-                    theta = pinn.predict(model, Xq, p)
-                    self.assertEqual(theta.shape, (len(coords_m),))
-                    self.assertTrue(theta.is_inference())
-                    self.assertFalse(theta.requires_grad)
-                    self.assertIsNone(theta.grad_fn)
-                    self.assertTrue(torch.equal(Xq[:, -2:], p.expand(len(Xq), 2)))
+                    X = torch.cat([torch.as_tensor(coords_m[:, 5 - d :] * 1e3), p.expand(len(coords_m), 2)], dim=1)
                     with torch.no_grad():
-                        self.assertTrue(torch.equal(theta, model(Xq)[:, 0]))
+                        plain = model(X)[:, 0].numpy()
+                    # Double: a few roundings from another batch split. Single: about 6e-8 per operation.
+                    for dtype, chunk, atol in (("float64", None, 1e-13), ("float64", 3, 1e-13), ("float32", 5, 2e-6)):
+                        fast = pinn.scaled(problem, {**cfg_pinn, "query_dtype": dtype, "query_chunk": chunk})
+                        theta = pinn.deploy(model, pinn.query_input(coords_m, fast))(p)
+                        self.assertEqual((theta.shape, theta.dtype), ((len(coords_m),), getattr(torch, dtype)))
+                        self.assertTrue(theta.is_inference())
+                        np.testing.assert_allclose(theta.numpy(), plain, rtol=0, atol=atol)
 
+    def test_mean_part_leaves_only_the_deviation_from_the_lateral_mean_to_the_network(self):
+        # W0 has no deviation: with a network that is zero, every residual vanishes and the query is the exact solution.
+        problem, sp, cfg_pinn = setup(W0, mean_part=True)
+        model = pinn.Model(cfg_pinn, sp, seed=0)
+        for q in model.parameters():
+            torch.nn.init.zeros_(q)
+        pts = pinn.sample(sp, W0["train"]["points"], uniform(sp, 0))
+        for key, value in pinn.residuals(model.jet, pts, sp).items():
+            self.assertLess(value.abs().max().item(), 1e-10, key)
+        coords_m, h = problems.output_grid(W0, problem), np.array([400.0, 900.0])
+        rise = pinn.rise_k(pinn.deploy(model, pinn.query_input(coords_m, sp))(problems.p_from_h(h, problem) * 1e3), problem)
+        np.testing.assert_allclose(rise.numpy(), problems.w0_exact(coords_m[:, 2], h, problem), atol=1e-12)
 
-class TrainTest(unittest.TestCase):
+        # With partial sources: mean plus network, in the PDE residual and in the query.
+        problem, plain, cfg_pinn = setup(W1)
+        lifted = pinn.scaled(problem, {**cfg_pinn, "mean_part": True})
+        model = pinn.Model(cfg_pinn, plain, seed=0)
+        pts = pinn.sample(plain, W1["train"]["points"], uniform(plain, 0))
+        z = pts["interior"][:, 2]
+        src = problem["sources"]
+        share = (src[:, 1] - src[:, 0]) * (src[:, 3] - src[:, 2]) / (problem["size_m"][0] * problem["size_m"][1])
+        in_z = (z[:, None] >= plain["src_lo"][:, 2]) & (z[:, None] <= plain["src_hi"][:, 2])
+        expected = in_z.to(torch.float64) @ (plain["s"] * torch.as_tensor(share))
+        a, b = pinn.residuals(model.jet, pts, plain), pinn.residuals(model.jet, pts, lifted)
+        np.testing.assert_allclose((a["pde"] - b["pde"]).detach().numpy(), expected.numpy(), atol=1e-9)
+        for key in ("top", "bottom", "side", "interface"):
+            self.assertTrue(torch.equal(a[key], b[key]))
+        coords_m = problems.output_grid(W1, problem)
+        flux, resistance, drop = problems.lateral_mean(coords_m[:, 2], problem)
+        p = problems.p_from_h(h, problem) * 1e3
+        rises = [pinn.rise_k(pinn.deploy(model, pinn.query_input(coords_m, sp))(p), problem).numpy() for sp in (plain, lifted)]
+        np.testing.assert_allclose(rises[1] - rises[0], flux(h) * (1 / h[1] + resistance) - drop, atol=1e-10)
+
+    def test_deploy_uses_the_side_transform_of_the_model(self):
+        problem, _, cfg_pinn = setup(W1)
+        sp = pinn.scaled(problem, {**cfg_pinn, "sides": "transform"})
+        model = pinn.Model(cfg_pinn, sp, seed=0)
+        coords_m, p = problems.output_grid(W1, problem), sp["bounds"][-2:].mean(dim=1)
+        with torch.no_grad():
+            plain = model(torch.cat([torch.as_tensor(coords_m * 1e3), p.expand(len(coords_m), 2)], dim=1))[:, 0]
+        theta = pinn.deploy(model, pinn.query_input(coords_m, sp))(p)
+        np.testing.assert_allclose(theta.numpy(), plain.numpy(), rtol=0, atol=1e-13)
+
     def run_w0(self, seed, **train_changes):
         problem, sp, cfg_pinn = setup(W0)
         model = pinn.Model(cfg_pinn, sp, seed)
@@ -291,7 +442,8 @@ class TrainTest(unittest.TestCase):
         Xq = pinn.query_input(val["coords_m"], sp)
         # References equal to the untrained model's output: its validation error is 0 and any L-BFGS step raises it.
         p_mm = problems.p_from_h(val["h"], problem) * 1e3
-        val["rise_k"] = np.array([pinn.rise_k(pinn.predict(model, Xq, p).numpy(), problem) for p in p_mm])
+        theta = pinn.deploy(model, Xq)
+        val["rise_k"] = np.array([pinn.rise_k(theta(p).numpy(), problem) for p in p_mm])
         start = copy.deepcopy(model.state_dict())
         result = pinn.train(model, sp, W0["train"] | {"adam_steps": 0}, 0, val)
         errors = [e["val_error"] for e in result["history"] if e["phase"] == "lbfgs"]
@@ -308,7 +460,7 @@ class TrainTest(unittest.TestCase):
         weights = W0["train"]["weights"]
 
         def loss():
-            return sum(weights[key] * torch.mean(r**2) for key, r in pinn.residuals(model, pts, sp).items()).item()
+            return sum(weights[key] * torch.mean(r**2) for key, r in pinn.residuals(model.jet, pts, sp).items()).item()
 
         before = loss()
         pinn.train(model, sp, W0["train"] | {"adam_steps": 100}, 0, validation(W0, problem))

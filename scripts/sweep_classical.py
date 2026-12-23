@@ -89,13 +89,15 @@ def main():
                 reason = f"{int(np.prod(n))} cells is above [sweep] max_cells.{method} = {cap}"
                 skipped.append({"n_cells": n, "method": method, "amg_reuse": reuse, "rtol": rtol, "reason": reason})
                 continue
-            phases = dict.fromkeys(("assembly", "setup", "system", "solve", "interpolation"), 0.0)
-            with measure.Meter(counters) as setup_window:
+            phases = dict.fromkeys(("assembly", "setup", "weights", "system", "solve", "interpolation"), 0.0)
+            with measure.Meter(counters, f"setting {len(candidates)} setup") as setup_window:
                 grid = classical.make_grid(problem, n)
                 parts = timed(phases, "assembly", classical.assemble_parts, problem, grid)
                 setup = timed(phases, "setup", classical.prepare, parts, method, {**c, "amg_reuse": reuse})
+                cg_start = classical.start(problem, grid, c)
+                to_G = timed(phases, "weights", classical.interpolation, grid, G, c.get("output_dtype", "float64"))
             rises, iterations, failure, queries, rounds = [], [], None, 0, 0
-            with measure.Meter(counters) as query_window:
+            with measure.Meter(counters, f"setting {len(candidates)} queries") as query_window:
                 start = time.perf_counter()
                 # One round is one pass over the validation set. Rounds repeat until the window lasts min_window_s,
                 # so a short window still spans enough counter updates; the first round gives the errors.
@@ -105,7 +107,8 @@ def main():
                         queries += 1
                         try:
                             x, iters = timed(
-                                phases, "solve", classical.solve, A, parts["b"], method, setup, rtol, c["maxiter"]
+                                phases, "solve", classical.solve, A, parts["b"], method, setup, rtol, c["maxiter"],
+                                cg_start(h)
                             )
                         except RuntimeError as error:
                             # CG at its iteration cap makes this setting fail; any other error fails the run.
@@ -115,7 +118,7 @@ def main():
                             if rounds == 0:
                                 iterations.append(c["maxiter"])
                             break
-                        rise_k = timed(phases, "interpolation", classical.on_grid, x, grid, G)
+                        rise_k = timed(phases, "interpolation", to_G, x)
                         if rounds == 0:
                             rises.append(rise_k)
                             iterations.append(iters)

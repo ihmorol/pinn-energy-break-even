@@ -70,11 +70,12 @@ def main():
                 for j, grid in enumerate(grids):
                     parts = classical.assemble_parts(problem, grid)
                     setup = classical.prepare(parts, c["method"], c)
+                    to_G = classical.interpolation(grid, G)
                     for i, h in enumerate(H):
                         A = classical.system(parts, h)
                         x, iters = classical.solve(A, parts["b"], c["method"], setup, rtol, c["maxiter"])
                         iterations.append(iters)
-                        out[i, j] = classical.on_grid(x, grid, G)
+                        out[i, j] = to_G(x)
                 return out
 
         else:
@@ -82,7 +83,7 @@ def main():
         # Separate windows: validation references may be charged to S_P (plan decision 5), held-out ones never are.
         solved = {}
         for name in ("val", "heldout"):
-            with measure.Meter(counters) as window:
+            with measure.Meter(counters, f"{name} references") as window:
                 solved[name] = rises(sets[name])
             record["phases"][f"{name}_references"] = window.result()
         result = {"method": r["method"], "tightest_target": tightest}

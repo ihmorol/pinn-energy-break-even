@@ -1,0 +1,257 @@
+# Settings of the whole W1 main run (issues #23 to #27, #29 and #79), run by
+# python scripts/run_w1.py --config configs/w1-run.toml --root .
+# The script makes each run config from this file and the records so far, as configs/w1-run-<step>.toml. The rules are
+# in docs/research-plan.md Sec. 8, "W1 protocol, approved 2026-12-12" and "W1 main run settings". Do not change this
+# file or the research plan while the run is on. [problem], [params] and [grid_out] are copied unchanged from
+# configs/w1-problem.toml (tests/test_configs.py).
+
+[sources]
+# The approved configs of the steps that ran before; only [measure] and the references path are replaced.
+verify = "configs/w0-verify.toml"
+reference = "configs/w1-reference.toml"
+sweep = "configs/w1-sweep.toml"
+analyze = "configs/w1-analyze.toml"
+# The W0 recipe check of 2026-12-12, charged to W1 tuning (research plan Sec. 8).
+other_tuning = [
+    "experiments/records/20261212T142025Z-train-pinn-seed-0.json",
+    "experiments/records/20261212T142236Z-train-pinn-seed-0.json",
+]
+
+[cap]
+# A stop limit, not the expected time: no step starts once the runs of this file reach either value (research plan
+# Sec. 8). Only time in a run counts, so hours without power do not.
+hours = 12.0
+kilojoules = 4800.0
+
+[backup]
+# Push the branch after every step, so the records and files are also off the PC.
+push = true
+
+[protocol]
+# Copied into every run record.
+stage = "1"
+approval_reference = "https://github.com/ihmorol/pinn-energy-break-even/pull/80"
+compute_budget = "at most 12 h and 4800 kJ for all of W1, and 1 h for one training attempt"
+retry_policy = "seeds 0, 1 and 2, no retries; only a run that was cut off is started again"
+
+[measure]
+# The boundary of decision 4 in docs/implementation-plan.md Sec. 7: CPU package plus GPU board, for every step, so each
+# cost that goes into N* covers the same components.
+counter_source = "windows-energy-meter"
+zones = ["package-0", "core"]
+gpu = true
+gpu_index = 0
+poll_s = 1.0
+# Length of the idle window read once per trial run.
+idle_s = 10.0
+
+[pinn]
+# The starting recipe. How it was found: docs/research-plan.md Sec. 8, "W1 main run settings".
+# W1 uses k_ref = 1 W/(m K) (docs/model-equations.md Sec. 4.2).
+k_ref_w_per_mk = 1.0
+width = 96
+depth = 3
+activation = "Tanh"
+# One network for all layers; layer_inputs lets it bend where two layers meet and keeps it continuous.
+interface = "single"
+layer_inputs = true
+# x and y enter as cosines, which have no slope at the insulated sides and can form small hot spots.
+sides = "transform"
+cosines = 12
+# The network learns the rise minus its closed-form mean over x and y. The rest is of order 1 K, a tenth of dt_ref_k.
+mean_part = true
+output_scale = 0.1
+# Enough for the energy loss, which has first derivatives only. The RTX 3070 has 1/64 of its speed in float64.
+dtype = "float32"
+# All PINN work runs on the RTX 3070: probe, training, validation, gate and queries (owner, 2026-12-23).
+device = "cuda"
+# The answer on G is float32 for both methods ([classical] output_dtype); it changes by about 3e-7.
+query_dtype = "float32"
+# Used only if device is "cpu": points per pass, so that a pass stays in the cache. A GPU takes each layer in one piece.
+query_chunk = 16384
+
+[train]
+# CPU threads beside the GPU: the 8 cores of the approved machine (docs/implementation-plan.md Sec. 7, decision 1).
+threads = 8
+# The energy of the field, whose minimum is the solution. Its parts have no weights to choose.
+loss = "energy"
+adam_steps = 10000
+lr = 3.0e-3
+# Down to 1% of lr at the last step, so that the noise of the random points averages out.
+lr_decay_rate = 0.01
+lr_decay_steps = 10000
+clip_norm = 10.0
+# New random points at every step: per layer for interior, per heat source for source.
+points = { interior = 8192, source = 512, top = 4096, bottom = 4096 }
+# Used for the last check only: the energy on fixed points has no minimum between them, so L-BFGS is left out.
+lbfgs_points = { interior = 8192, source = 512, top = 4096, bottom = 4096 }
+lbfgs_max_iter = 0
+lbfgs_max_eval = 1
+lbfgs_history = 50
+tolerance_grad = 1.0e-9
+tolerance_change = 1.0e-12
+val_every = 500
+budget_s = 3600.0
+
+[sweep]
+# Changes to configs/w1-sweep.toml. LU at 110,000 cells took 43 s per solve (#76), so it cannot be cheapest.
+max_cells = { lu = 20000 }
+# The old list started at 25 x 25 x 11, which is four times more accurate than 1e-2 needs. Coarser grids and a looser
+# tolerance keep the classical solver as cheap as the target allows.
+# The two 100 x 100 grids are left out: they were never close to the cheapest on 2026-12-12 and took most of the time.
+n_cells = [[5, 5, 11], [10, 10, 11], [15, 15, 11], [25, 25, 11], [25, 25, 22], [50, 50, 22], [50, 50, 44]]
+rtol = [1.0e-1, 3.0e-2, 1.0e-2, 1.0e-3]
+# Longer than before, because the prediction reads e_C from here and the GPU counter updates every 0.1 s.
+min_window_s = 5.0
+
+[classical]
+# CG starts from the closed-form mean over x and y, the same closed form that the PINN uses ([pinn] mean_part).
+start = "mean"
+# Same precision of the answer on G as a PINN query; the solve itself stays in float64.
+output_dtype = "float32"
+
+# The seed-0 search, in this order. A recipe names only what it changes. Every recipe is charged to S_P, so each one has
+# to answer a question of its own.
+[[recipes]]
+name = "start"
+
+[[recipes]]
+# Fewer weights and inputs, so cheaper steps and cheaper queries: enough for 1e-2?
+name = "small"
+pinn = { width = 48, cosines = 8 }
+
+[[recipes]]
+# Three times the steps: does more training still help?
+name = "long"
+train = { adam_steps = 30000, lr_decay_steps = 30000 }
+
+[[recipes]]
+# More weights, finer cosines and twice the steps: what does 1e-3 need?
+name = "large"
+pinn = { width = 160, cosines = 16 }
+train = { adam_steps = 20000, lr_decay_steps = 20000 }
+
+[[recipes]]
+# The usual PINN as the comparison: weighted squared residuals of the whole rise, one network per layer, Adam then
+# L-BFGS in float64, with the step counts of published work (10,000 and then 13,000 in Markidis 2021). The weight follows
+# from the size of the terms, mean(s^2) / mean(theta^2) = 683 (tests/test_run_w1.py).
+name = "residual"
+
+[recipes.pinn]
+interface = "per_layer"
+layer_inputs = false
+cosines = 1
+mean_part = false
+output_scale = 1.0
+width = 64
+dtype = "float64"
+
+[recipes.train]
+loss = "residual"
+adam_steps = 10000
+lr = 1.0e-3
+lr_decay_rate = 0.9
+lr_decay_steps = 1000
+points = { interior = 1334, top = 400, bottom = 400, interface = 400 }
+lbfgs_points = { interior = 1334, top = 400, bottom = 400, interface = 400 }
+lbfgs_max_iter = 10000
+lbfgs_max_eval = 12500
+weights = { pde = 1.0, top = 700.0, bottom = 700.0, interface = 700.0 }
+
+[seeds]
+search = 0
+# With the search run of the picked recipe these make the three attempts per target; no retries.
+full = [1, 2]
+
+[predict]
+# Runs after the sweep and before any training. See scripts/predict_break_even.py.
+threads = 8
+seed = 0
+# Shortest window for the queries of the untrained network, which give e_P and the trial block size, and for the
+# validation check. A count would not do: 60 GPU queries last about as long as two updates of the GPU energy counter.
+min_window_s = 5.0
+# Adam steps and L-BFGS iterations per recipe that give the cost of one step.
+probe_steps = 500
+# Pass rates to assume, the headline first: every attempt passes, two of three, one of three.
+p_pass = [1.0, 0.6666666666666666, 0.3333333333333333]
+# Query costs closer than this are too close to call: the blocks of the W0 trials varied by 2% to 3%.
+margin = 0.05
+# The length of the layout search in DeepOHeat-v1 (Sec. VI-C2); training is worth it only if N* is below it.
+planned_queries = 1000
+
+[gate]
+targets = [1.0e-2, 1.0e-3]
+# A recipe counts as good enough only if its worst validation error is at most half the target. The rule takes the
+# cheapest good recipe, and in W0 the worst held-out error was 2.7 and 3.6 times the worst validation error.
+safety = 0.5
+# Worst case, as for W0 (W1 protocol, approved 2026-12-12).
+rule = "worst"
+# Used only by rule = "quantile".
+quantile = 0.95
+threads = 1
+
+[trials]
+# The PINN is measured on each of these; adding "cpu" would also test hypothesis 6. The classical solver runs on the CPU:
+# its systems are small, and a weak GPU solver would be an unfair baseline (docs/methodology.md Sec. 6).
+placements = ["cuda"]
+pinn_threads = 8
+blocks = 10
+# Two trials per method and device, in mirrored order, so 20 blocks each. K is the smallest multiple of the 20 held-out
+# rows whose block should last margin * min_block_s, from the measured query time. The margin is wide because a trial query can be faster than the same query in the sweep.
+min_block_s = 5.0
+margin = 2.0
+# Each block waits a random time drawn from this range in s.
+gap_s = [1.0, 5.0]
+# Uncounted queries before a GPU block, in s: the rise time for a 1 s sensor average (references/
+# yang-2024-nvml-power-sensor.md, Sec. 5.1).
+gpu_rise_discard_s = 1.25
+# Gate V: every observed order of these verify_classical.py cases must be at least min_order.
+min_order = 1.9
+verify_cases = [
+    "manufactured_one_layer", "manufactured_layered", "w0_edges_on_faces",
+    "w0_edges_inside_cells_1", "w0_edges_inside_cells_2", "w0_edges_inside_cells_3", "w0_edges_inside_cells_4",
+    "w0_edges_inside_cells_5", "w0_edges_inside_cells_6", "w0_edges_inside_cells_7", "w0_edges_inside_cells_8",
+    "w0_edges_inside_cells_9", "w0_edges_inside_cells_10",
+]
+
+[problem]
+workload = "W1"
+size_m = [1.0e-3, 1.0e-3, 0.55e-3]
+# Bottom 0.10 mm (k = 20), heat layer 0.10 to 0.15 mm (k = 1), top 0.40 mm (k = 1).
+layer_z_m = [0.0, 0.10e-3, 0.15e-3, 0.55e-3]
+k_w_per_mk = [20.0, 1.0, 1.0]
+t_amb_k = 298.15
+# Our choice: puts theta near 1 for the 1D rise estimate in the proposal; not a run result.
+dt_ref_k = 10.0
+# Layout: DeepOHeat-v1 test power map 27 (the map the released hybrid_solver.ipynb solves). Rows x0, x1,
+# y0, y1, z0, z1 in m, then q in W/m³; 0.5, 1 and 2 mW over 400 tiles of 0.01 mm and 0.05 mm of height.
+# Overlapping components add, as in the published map. C0 to C9 order within a power level is ours.
+sources = [
+    [0.36e-3, 0.46e-3, 0.13e-3, 0.53e-3, 0.10e-3, 0.15e-3, 2.5e8],
+    [0.37e-3, 0.77e-3, 0.15e-3, 0.25e-3, 0.10e-3, 0.15e-3, 2.5e8],
+    [0.19e-3, 0.39e-3, 0.63e-3, 0.83e-3, 0.10e-3, 0.15e-3, 5.0e8],
+    [0.38e-3, 0.63e-3, 0.44e-3, 0.60e-3, 0.10e-3, 0.15e-3, 5.0e8],
+    [0.48e-3, 0.68e-3, 0.11e-3, 0.31e-3, 0.10e-3, 0.15e-3, 5.0e8],
+    [0.70e-3, 0.86e-3, 0.70e-3, 0.95e-3, 0.10e-3, 0.15e-3, 5.0e8],
+    [0.01e-3, 0.17e-3, 0.69e-3, 0.94e-3, 0.10e-3, 0.15e-3, 1.0e9],
+    [0.29e-3, 0.54e-3, 0.12e-3, 0.28e-3, 0.10e-3, 0.15e-3, 1.0e9],
+    [0.38e-3, 0.58e-3, 0.70e-3, 0.90e-3, 0.10e-3, 0.15e-3, 1.0e9],
+    [0.63e-3, 0.83e-3, 0.65e-3, 0.85e-3, 0.10e-3, 0.15e-3, 1.0e9],
+]
+
+[params]
+# DeepOHeat (DAC 2023) HTC range for both faces (model-equations Sec. 4.2).
+h_min = 333.33
+h_max = 1000.0
+# Our choice: the W0 set sizes with new seeds, so the W1 sets differ from the W0 sets (approved in #3).
+n_val = 8
+n_heldout = 20
+seed_val = 3
+seed_heldout = 4
+# Four more validation rows 5% of the range in from each corner (#3, approved 2026-12-12), so selection sees
+# the corner region while the held-out set keeps the exact corners unseen.
+val_near_corner_frac = 0.05
+
+[grid_out]
+# The DeepOHeat-v1 test grid: 0.01 mm on every axis, with grid points on z = 0.10 and 0.15 mm.
+n_xyz = [101, 101, 56]

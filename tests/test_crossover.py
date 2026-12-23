@@ -12,7 +12,6 @@ N_RESAMPLES = 999
 CONFIDENCE = 0.95
 SEED = 0
 DRIFT_MAX = 0.01
-PREDICTOR = {"predictor_model": "power_law_floor"}
 
 
 def lines(s_p, e_p, s_c, e_c, n=4):
@@ -107,13 +106,17 @@ class OutcomeTest(unittest.TestCase):
             with self.subTest(expected):
                 self.assertEqual(classify(samples, n_max), expected)
 
-    def test_reverse_crossing_is_no_crossing_with_reverse_value(self):
+    def test_pinn_cheaper_at_first_is_its_own_class(self):
         # PINN cheaper first (s_p < s_c), classical cheaper later (e_c < e_p).
         samples = lines(100.0, 10.0, 1000.0, 1.0)
         self.assertIsNone(crossover.n_star(100.0, 10.0, 1000.0, 1.0))
-        self.assertEqual(classify(samples, 10**6), "no_crossing")
         # Roles swapped give the reverse crossing: (1000 - 100) / (10 - 1).
-        self.assertEqual(crossover.n_star(1000.0, 1.0, 100.0, 10.0), 100.0)
+        reverse = crossover.n_star(1000.0, 1.0, 100.0, 10.0)
+        self.assertEqual(reverse, 100.0)
+        self.assertEqual(classify(samples, 10**6), "no_crossing")
+        self.assertEqual(crossover.outcome(None, None, None, 1.0, 10**6, CONFIDENCE, reverse), "cheaper_at_first")
+        # A resample tail that crosses still wins over the reverse value.
+        self.assertEqual(crossover.outcome(None, 50.0, None, 0.6, 100, CONFIDENCE, reverse), "indistinguishable")
 
     def test_no_crossing_point_with_many_crossing_resamples_is_indistinguishable(self):
         self.assertEqual(crossover.outcome(None, 50.0, None, 0.6, 100, CONFIDENCE), "indistinguishable")
@@ -130,47 +133,38 @@ class DriftTest(unittest.TestCase):
 
 
 class PredictTest(unittest.TestCase):
-    def pilot(self, error, targets):
-        cost = np.logspace(1, 4, 20)
-        return {
-            "cost": cost, "error": error(cost), "t_tune": 10.0, "p_pass": 0.5, "e_p": 0.1,
-            "targets": targets, "s_c": [1.0] * len(targets), "e_c": [1.0] * len(targets),
-        }
+    ARGS = {"t_tune": 900.0, "t_attempt": 100.0, "p_pass": [1.0, 0.5], "e_p": 1.0, "s_c": 10.0, "margin": 0.05,
+            "planned_queries": 1000}
 
-    def test_recovers_power_law_and_flags_target_below_floor(self):
-        a, b, floor = 2.0, 0.5, 1e-3
-        result = crossover.predict_n_star(self.pilot(lambda c: a * c**-b + floor, [0.05, 5e-4]), PREDICTOR)
-        for name, planted in (("a", a), ("b", b), ("floor", floor)):
-            # Acceptance check 6: within 1 percent on noise-free data.
-            self.assertAlmostEqual(result[name] / planted, 1.0, delta=0.01, msg=name)
-        reached, below = result["targets"]
-        self.assertTrue(below["unreachable"])
-        self.assertNotIn("n_star", below)
-        self.assertFalse(reached["unreachable"])
-        t_attempt = (a / (0.05 - floor)) ** (1 / b)
-        # Inherits the 1 percent fit tolerance, raised to the power 1 / b = 2.
-        self.assertAlmostEqual(reached["t_attempt"] / t_attempt, 1.0, delta=0.03)
-        self.assertEqual(reached["s_p"], 10.0 + reached["t_attempt"] / 0.5)
-        self.assertEqual(reached["n_star"], (reached["s_p"] - 1.0) / (1.0 - 0.1))
+    def test_attempt_cost_counts_every_step_and_check(self):
+        unit = {"start": 5.0, "adam": 2.0, "lbfgs": 3.0, "check": 10.0}
+        train = {"adam_steps": 100, "lbfgs_max_iter": 60, "val_every": 50}
+        # Checks: Adam steps 0 and 50; L-BFGS 0, 50 and 60; one at the end of the script.
+        self.assertEqual(crossover.attempt_cost(unit, train), 5 + 200 + 180 + 6 * 10)
 
-    def test_error_that_does_not_fall_is_unreachable(self):
-        result = crossover.predict_n_star(self.pilot(lambda c: 1e-3 * c**0.2, [0.05]), PREDICTOR)
-        self.assertLessEqual(result["b"], 0)
-        self.assertTrue(result["targets"][0]["unreachable"])
+    def test_outcome_follows_the_query_costs_and_n_star_the_pass_rates(self):
+        out = crossover.predict(**self.ARGS, e_c=3.0)
+        self.assertEqual((out["outcome"], out["n_star"]), ("crossing", [(1000 - 10) / 2, (1100 - 10) / 2]))
+        self.assertEqual(out["free_queries"], (1000 - 10) / 3)
+        self.assertTrue(out["worth_training"])
+        self.assertFalse(crossover.predict(**{**self.ARGS, "planned_queries": 400}, e_c=3.0)["worth_training"])
+        for e_c, outcome in ((0.5, "no_crossing"), (1.04, "too_close"), (0.96, "too_close")):
+            out = crossover.predict(**self.ARGS, e_c=e_c)
+            self.assertEqual((out["outcome"], out["n_star"], out["worth_training"]), (outcome, [None, None], False))
 
-    def test_fit_that_does_not_converge_is_recorded_not_raised(self):
-        pilot = self.pilot(lambda c: 2.0 * c**-0.5, [0.05, 5e-4])
-        with mock.patch.object(crossover.optimize, "curve_fit", side_effect=RuntimeError("maxfev exceeded")):
-            result = crossover.predict_n_star(pilot, PREDICTOR)
-        self.assertEqual(result["fit_failed"], "maxfev exceeded")
-        self.assertEqual([r["target"] for r in result["targets"]], [0.05, 5e-4])
-        self.assertTrue(all(r["unreachable"] is None and "n_star" not in r for r in result["targets"]))
-        good = crossover.predict_n_star(pilot, PREDICTOR)
-        self.assertIsNone(good["fit_failed"])
-
-    def test_unknown_model_raises(self):
-        with self.assertRaises(ValueError):
-            crossover.predict_n_star(self.pilot(lambda c: c**-0.5, [0.05]), {"predictor_model": "other"})
+    def test_check_needs_the_same_answer_and_n_star_within_the_factor(self):
+        predicted = crossover.predict(**self.ARGS, e_c=3.0)
+        measured = {"p_pass": 0.5, "s_p": 2200.0, "e_p": 1.0, "s_c": 10.0, "e_c": 3.0, "outcome": "crossing_extrapolated"}
+        for n, correct in ((495.0 * 1.9, True), (495.0 * 2.1, False), (495.0 / 1.9, True)):
+            check = crossover.check_prediction(predicted, {**measured, "n_star": n}, 2.0)
+            self.assertIs(check["correct"], correct)
+        # S_P is compared at the measured pass rate: 900 + 100 / 0.5 = 1100, half of 2200.
+        self.assertEqual(check["parts"], {"s_p": 0.5, "e_p": 1.0, "s_c": 1.0, "e_c": 1.0})
+        none = {**measured, "n_star": None}
+        self.assertIs(crossover.check_prediction(predicted, {**none, "outcome": "no_crossing"}, 2.0)["correct"], False)
+        never = crossover.predict(**self.ARGS, e_c=0.5)
+        self.assertIs(crossover.check_prediction(never, {**none, "outcome": "no_crossing"}, 2.0)["correct"], True)
+        self.assertIsNone(crossover.check_prediction(never, {**none, "outcome": "indistinguishable"}, 2.0)["correct"])
 
 
 if __name__ == "__main__":
