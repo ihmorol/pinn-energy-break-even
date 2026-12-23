@@ -296,6 +296,23 @@ class WholeRunTest(unittest.TestCase):
                 self.assertEqual(len(block["query_s"]), len(block["order"]))
                 self.assertLessEqual(sum(block["query_s"]), block["elapsed_s"])
 
+    def test_a_step_that_failed_three_times_on_this_code_is_not_tried_again(self):
+        study = run_w1.Study(self.path, self.root)
+        step = {"script": "gate", "config": "configs/tiny-run-gate-broken.toml", "seed": None, "since": None}
+        (self.root / step["config"]).write_text("# never read\n", encoding="utf-8")
+        self.addCleanup((self.root / step["config"]).unlink)
+        # Records name commits of the code repository; an old commit stands for the code before a fix.
+        head, old = git(ROOT, "rev-parse", "HEAD"), "0" * 40
+        broken = {**self.records[-1], "status": "failed", "config_path": step["config"], "training_seed": None,
+                  "failure_or_stop_reason": "RuntimeError: test"}
+        for commits, runs in (([head] * 3, False), ([head] * 2 + [old], True)):
+            fake = self.records + [{**broken, "git_commit": c} for c in commits]
+            with mock.patch.object(run_queue, "records", return_value=fake), mock.patch.object(study, "save"), \
+                    mock.patch.object(run_queue, "attempt", return_value=(1, False, [])) as attempt:
+                with self.assertRaisesRegex(SystemExit, "the run stops here" if runs else "failed 3 times"):
+                    study.run(step)
+                self.assertEqual(attempt.called, runs)
+
     def test_a_second_copy_is_refused(self):
         with socket.socket() as taken:
             taken.bind(("127.0.0.1", run_w1.PORT))

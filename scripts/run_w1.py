@@ -5,6 +5,7 @@ analysis. The prediction comes before any training, so its check against the tri
 far, committed, and run through run_queue.py, which commits the record. The state is the records, so after any stop, a
 power cut included, the same command carries on from the first step not done. The step that was cut off is recorded as
 stopped and starts again. A training that diverged is a result and is not repeated; any other failed step stops the run.
+A step that failed three times on the same code is not tried again, so an automatic restart cannot waste energy on it.
 
 After each step its files (models, curves, trials, power trace; not the large reference arrays) are copied to
 experiments/<settings name>/<run-id>/, runs.csv there gets one row per run, and the branch is pushed, so the data are
@@ -41,6 +42,7 @@ SHARED = ("problem", "params", "grid_out")
 MAX_COPY_BYTES = 5_000_000
 # Any fixed local port: holding it keeps a second copy of this script from starting on the same PC.
 PORT = 47613
+MAX_FAILURES = 3
 
 
 def toml_value(value):
@@ -136,6 +138,12 @@ class Study:
         record = self.result(step)
         if record is None:
             self.check_limits(label, budget_s)
+            code = run_queue.git(run_queue.CODE, "log", "-1", "--format=%H", "--", "src", "scripts")
+            failed = [r for r in self.mine() if r["status"] == "failed" and r["config_path"] == step["config"]
+                      and r["training_seed"] in (None, step["seed"]) and run_queue.on_or_after(r["git_commit"], code)]
+            if len(failed) >= MAX_FAILURES:
+                sys.exit(f"{label}: failed {len(failed)} times on this code ({failed[-1]['failure_or_stop_reason']}); "
+                         "it runs again only after a change under src or scripts")
             code, interrupted, _ = run_queue.attempt(step, self.root, label)
             record = self.result(step)
             if interrupted or record is None:
