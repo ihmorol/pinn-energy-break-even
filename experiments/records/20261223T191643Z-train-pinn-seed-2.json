@@ -1,0 +1,190 @@
+{
+  "schema_version": 2,
+  "is_template": false,
+  "run_id": "20261223T191643Z-train-pinn-seed-2",
+  "status": "completed",
+  "task_url": null,
+  "purpose": null,
+  "operator": null,
+  "started_at_utc": "2026-12-23T19:16:43Z",
+  "ended_at_utc": "2026-12-23T19:21:08Z",
+  "git_commit": "ed19cb33892637bb2964a926914c6dbd0362b5c6",
+  "working_tree_dirty": false,
+  "uncommitted_changes_path": null,
+  "config_path": "configs/w1-run-train-small.toml",
+  "config_sha256": "26460cb597081c59b0013ea784ecf4161812bfa596cae82e51572df7c4b307e4",
+  "workload_id": "W1",
+  "run_kind": "training",
+  "device_placement": "cuda",
+  "protocol": {
+    "path": "docs/research-plan.md",
+    "commit": "fa5d0b759f351dab0c895c40181314fe3d37e23a",
+    "stage": "1",
+    "approval_reference": "https://github.com/ihmorol/pinn-energy-break-even/pull/80",
+    "compute_budget": "at most 12 h and 4800 kJ for all of W1, and 1 h for one training attempt",
+    "retry_policy": "seeds 0, 1 and 2, no retries; only a run that was cut off is started again"
+  },
+  "environment": {
+    "hardware_id": null,
+    "cpu": "AMD Ryzen 7 7700 8-Core Processor",
+    "gpu": "NVIDIA GeForce RTX 3070",
+    "memory": "31.1 GiB",
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.13.7",
+    "pytorch": "2.15.0+cu134",
+    "scipy": "1.18.1",
+    "numpy": "2.5.3",
+    "pyamg": "5.4.1",
+    "nvidia_ml_py": "13.615.71",
+    "gpu_driver": "616.56",
+    "gpu_power_limit_w": 100.001,
+    "power_plan": "Power Scheme GUID: a1841308-3541-4fab-bc81-f71556f20b4a  (Power saver)",
+    "measurement_tool": "windows-energy-meter, nvml",
+    "measurement_tool_version": null,
+    "device": "cuda",
+    "thread_count": 8,
+    "threads": {
+      "OMP_NUM_THREADS": 8,
+      "OPENBLAS_NUM_THREADS": 8,
+      "MKL_NUM_THREADS": 8,
+      "torch": 8
+    }
+  },
+  "method": "pinn",
+  "training_seed": 2,
+  "query_seed": null,
+  "repetition": null,
+  "parameter_set_path": null,
+  "parameter_set_sha256": "90266ee1a3b940a244ea85a40fe48282cff620175651c7872243eaf3b54355be",
+  "output_grid_path": null,
+  "output_grid_sha256": "13e61428be135b0a2b2ab94c64927764a03fa0930c13acf4ff454611aa8382ce",
+  "problem_sha256": "31d968828e674d4dd3135116d551fe7e41980777b2e2a3d0df78480a96b18271",
+  "classical_reuse": null,
+  "model_path": "outputs/20261223T191643Z-train-pinn-seed-2/model.pt",
+  "model_sha256": "1a3b421f1e9fb88eb84fb48d3b8bfed461f7cb6a1e881fbfc1a0c79a8a7d36b7",
+  "query_batch_size": null,
+  "warmup_policy": null,
+  "gpu_synchronization": null,
+  "accuracy": {
+    "target_relative_l2": 0.001,
+    "acceptance_rule": null,
+    "reference_path": "outputs/20261223T174432Z-make-reference/references.npz",
+    "reference_error_allowance": null,
+    "errors_path": null,
+    "passes": null
+  },
+  "measurement": {
+    "boundary": [
+      "package-0",
+      "core",
+      "gpu-0"
+    ],
+    "counters": [],
+    "sampling_interval_s": 1.0,
+    "power_trace_path": "outputs/20261223T191643Z-train-pinn-seed-2/power.csv",
+    "power_trace_sha256": "c0db97a24d0fe9b057e57ed55c14add4a4e0873ca4e6aea6df1b2c187164fd50",
+    "background_energy_policy": null,
+    "setup": {
+      "energy_j": {
+        "package-0": 11.7414,
+        "core": 0.869025,
+        "gpu-0": 16.149
+      },
+      "elapsed_s": 0.3668602999532595,
+      "source_kind": "counter",
+      "notes": null
+    },
+    "training": {
+      "energy_j": {
+        "package-0": 8496.013379,
+        "core": 717.802485,
+        "gpu-0": 22829.852
+      },
+      "elapsed_s": 262.6724063999718,
+      "source_kind": "counter",
+      "notes": null
+    },
+    "query_block": {
+      "query_count": null,
+      "energy_j": null,
+      "elapsed_s": null,
+      "source_kind": null,
+      "notes": null
+    },
+    "query_blocks": [],
+    "run": {
+      "energy_j": {
+        "package-0": 8521.483786,
+        "core": 720.069555,
+        "gpu-0": 22878.474
+      },
+      "elapsed_s": 263.4448738999199,
+      "source_kind": "counter",
+      "notes": null
+    },
+    "overlap_notes": null
+  },
+  "phases": {
+    "adam": {
+      "elapsed_s": 262.5067842999706,
+      "energy_j": {
+        "package-0": 8495.513204,
+        "core": 717.766305,
+        "gpu-0": 22829.852
+      }
+    },
+    "lbfgs": {
+      "elapsed_s": 0.16562210000120103,
+      "energy_j": {
+        "package-0": 0.5001749999992171,
+        "core": 0.0361800000000585,
+        "gpu-0": 0.0
+      }
+    },
+    "validation": {
+      "energy_j": {
+        "package-0": 8.268419,
+        "core": 0.97185,
+        "gpu-0": 25.261
+      },
+      "elapsed_s": 0.2373090999899432,
+      "source_kind": "counter"
+    }
+  },
+  "training": {
+    "stop_reason": "budget_done",
+    "phase_times_s": {
+      "adam": 262.3183385999873,
+      "lbfgs": 0.2032424999633804
+    },
+    "history_path": "outputs/20261223T191643Z-train-pinn-seed-2/history.json"
+  },
+  "solver": {
+    "method": null,
+    "rtol": null,
+    "iteration_counts": []
+  },
+  "deployment_cost_policy": null,
+  "study_energy_entry_ids": [
+    "20261223T191643Z-train-pinn-seed-2-1",
+    "20261223T191643Z-train-pinn-seed-2-2",
+    "20261223T191643Z-train-pinn-seed-2-3"
+  ],
+  "raw_artifacts": [
+    {
+      "path": "outputs/20261223T191643Z-train-pinn-seed-2/history.json",
+      "sha256": "5c9501aa732f83519809975bc5314e0684833c2bf5cf9ab77d0d9e8d23b09331"
+    },
+    {
+      "path": "outputs/20261223T191643Z-train-pinn-seed-2/checks.json",
+      "sha256": "c0d56decc964c96f2397edc1e6a75f33e9d16bf249cbc4345242ef2de1846d97"
+    },
+    {
+      "path": "outputs/20261223T191643Z-train-pinn-seed-2/model.pt",
+      "sha256": "1a3b421f1e9fb88eb84fb48d3b8bfed461f7cb6a1e881fbfc1a0c79a8a7d36b7"
+    }
+  ],
+  "failure_or_stop_reason": null,
+  "warnings": [],
+  "notes": "phases.adam ends at the first L-BFGS check, so it holds the L-BFGS point sampling and one loss and validation evaluation; training.phase_times_s splits at the last Adam step"
+}
