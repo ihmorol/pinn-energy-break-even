@@ -47,12 +47,13 @@ def main():
             grid = classical.make_grid(problem, c["n_cells"])
             parts = classical.assemble_parts(problem, grid)
             setup = classical.prepare(parts, c["method"], c)
+            to_G = classical.interpolation(grid, G)
 
             def rise(h):
                 A = classical.system(parts, h)
                 # LU uses neither rtol nor maxiter, so an LU setting may leave both out; the record then shows null.
                 x, _ = classical.solve(A, parts["b"], c["method"], setup, c.get("rtol"), c.get("maxiter"))
-                return classical.on_grid(x, grid, G)
+                return to_G @ x
 
             record["solver"].update(method=c["method"], rtol=c.get("rtol"))
         elif method == "pinn":

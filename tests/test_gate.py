@@ -4,6 +4,7 @@ import datetime
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -69,7 +70,7 @@ def classical_rise(cfg):
     rises = []
     for h in problems.parameter_sets(cfg)["heldout"]:
         x, _ = classical.solve(classical.system(parts, h), parts["b"], c["method"], setup, c["rtol"], c["maxiter"])
-        rises.append(classical.on_grid(x, grid, G))
+        rises.append(classical.interpolation(grid, G) @ x)
     return np.array(rises)
 
 
@@ -154,7 +155,7 @@ class GateTest(unittest.TestCase):
         parts = classical.assemble_parts(problem, grid)
         heldout = problems.parameter_sets(cfg)["heldout"]
         rise = np.array([
-            classical.on_grid(classical.solve(classical.system(parts, h), parts["b"], "lu", None, None, None)[0], grid, G)
+            classical.interpolation(grid, G) @ classical.solve(classical.system(parts, h), parts["b"], "lu", None, None, None)[0]
             for h in heldout
         ])
         error = cfg["gate"]["target"] / 2
@@ -219,7 +220,9 @@ class GateTest(unittest.TestCase):
 class HeldOutReadersTest(unittest.TestCase):
     def test_only_the_reference_gate_and_trial_scripts_read_held_out_data(self):
         # Held-out rows come from parameter_sets(cfg)["heldout"] or the heldout_* keys of references.npz.
-        readers = {p.name for p in (ROOT / "scripts").glob("*.py") if "heldout" in p.read_text(encoding="utf-8")}
+        # The count n_heldout is not held-out data: run_w1.py needs it to size a query block.
+        readers = {p.name for p in (ROOT / "scripts").glob("*.py")
+                   if re.search(r"(?<!n_)heldout", p.read_text(encoding="utf-8"))}
         self.assertEqual(readers - {"make_reference.py"}, {"gate.py", "run_trials.py"})
 
 

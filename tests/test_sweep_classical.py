@@ -68,7 +68,7 @@ class SweepClassicalTest(ScriptChecks, unittest.TestCase):
             self.assertEqual(c["passes"], {repr(t): max(c["errors"]) <= t for t in g["targets"]})
             self.assertEqual(set(c["setup"]["energy_j"]), {"package-0", "core"})
             self.assertEqual(set(c["per_query"]["energy_j"]), {"package-0", "core"})
-            self.assertEqual(set(c["phases_s"]), {"assembly", "setup", "system", "solve", "interpolation"})
+            self.assertEqual(set(c["phases_s"]), {"assembly", "setup", "weights", "system", "solve", "interpolation"})
             self.assertEqual(len(c["iterations"]), self.cfg["params"]["n_val"])
             self.assertEqual(c["method"] == "lu", set(c["iterations"]) == {0})
             # Without [sweep] min_window_s each window holds one pass over the validation set.

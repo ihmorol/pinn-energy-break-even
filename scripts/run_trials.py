@@ -95,6 +95,7 @@ def main():
                 grid = classical.make_grid(problem, c["n_cells"])
                 parts = classical.assemble_parts(problem, grid)
                 setup = classical.prepare(parts, c["method"], c)
+                to_G = classical.interpolation(grid, G)
             if method != "classical":
                 data = (args.root / cfg["model"]["path"]).read_bytes()
                 if hashlib.sha256(data).hexdigest() != cfg["model"]["sha256"]:
@@ -115,13 +116,14 @@ def main():
             x0 = None
             if method != "classical":
                 rise = pinn.rise_k(pinn.predict(model, Xq, problems.p_from_h(h, problem) * pinn.MM_PER_M), problem)
+                # The answer ends in host memory for every method, so a GPU query pays for its copy.
+                x0 = rise.cpu().numpy()
                 if method == "pinn":
                     return None
-                x0 = rise.cpu().numpy()
             A = classical.system(parts, h)
             # LU uses neither rtol nor maxiter, so an LU setting may leave both out.
             x, iters = classical.solve(A, parts["b"], c["method"], setup, c.get("rtol"), c.get("maxiter"), x0)
-            classical.on_grid(x, grid, G)
+            to_G @ x
             return iters
 
         def block(order, gap_s):

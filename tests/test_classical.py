@@ -105,7 +105,7 @@ class W0Test(unittest.TestCase):
         for n_z in (11, 22, 44):
             grid, parts, a = lu(W0, (1, 1, n_z), H)
             x, _ = classical.solve(a, parts["b"], "lu", None, RTOL, MAXITER)
-            found.append(evaluate.rel_l2(classical.on_grid(x, grid, G), problems.w0_exact(G[:, 2], H, W0)))
+            found.append(evaluate.rel_l2(classical.interpolation(grid, G) @ x, problems.w0_exact(G[:, 2], H, W0)))
         self.assertTrue(np.all(orders(found) >= 1.9), orders(found))
 
     def test_heat_layer_edges_inside_cells_keep_total_power(self):
@@ -215,7 +215,7 @@ def layered_field(problem, points, slope_xy, flux):
     return 2.0 + points[:, :2] @ slope_xy + base[layer] + flux / k[layer] * (points[:, 2] - z_layers[layer])
 
 
-class OnGridTest(unittest.TestCase):
+class InterpolationTest(unittest.TestCase):
     def check_layered(self, problem, n, n_xyz, slope_xy, flux=2000.0):
         grid = classical.make_grid(problem, n)
         G = problems.output_grid({"grid_out": {"n_xyz": n_xyz}}, problem)
@@ -223,7 +223,7 @@ class OnGridTest(unittest.TestCase):
         field = layered_field(problem, centres, slope_xy, flux)
         # Exact up to rounding: linear between nodes, and the face value of the half cells in series is the exact
         # value on each interface.
-        np.testing.assert_allclose(classical.on_grid(field, grid, G), layered_field(problem, G, slope_xy, flux),
+        np.testing.assert_allclose(classical.interpolation(grid, G) @ field, layered_field(problem, G, slope_xy, flux),
                                    rtol=1e-12)
         return grid, G, field
 
@@ -242,18 +242,19 @@ class OnGridTest(unittest.TestCase):
         self.check_layered(W0, (1, 1, 11), W0_CFG["grid_out"]["n_xyz"], np.array([0.0, 0.0]))
 
     def test_one_layer_has_no_interface_nodes(self):
-        # W0 has one layer, so on_grid is the plain linear interpolation from the cell centres, as before #22.
+        # W0 has one layer, so this is the plain linear interpolation from the cell centres, as before #22.
         grid = classical.make_grid(W0, (1, 1, 44))
         self.assertEqual(len(grid["interfaces"]), 0)
         G = problems.output_grid(W0_CFG, W0)
         x = np.sin(np.linspace(0.0, 3.0, 44))
         plain = RegularGridInterpolator([grid["centres"][2]], x, bounds_error=False, fill_value=None)(G[:, 2:])
-        np.testing.assert_array_equal(classical.on_grid(x, grid, G), plain)
+        # The same two products and one sum per point, in another order.
+        np.testing.assert_allclose(classical.interpolation(grid, G) @ x, plain, rtol=1e-14)
 
     def test_point_outside_the_chip_raises(self):
         grid = classical.make_grid(W0, (1, 1, 11))
         with self.assertRaises(ValueError):
-            classical.on_grid(np.zeros(11), grid, np.array([[0.0, 0.0, -1e-6]]))
+            classical.interpolation(grid, np.array([[0.0, 0.0, -1e-6]]))
 
 
 if __name__ == "__main__":

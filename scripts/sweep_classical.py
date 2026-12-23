@@ -89,11 +89,12 @@ def main():
                 reason = f"{int(np.prod(n))} cells is above [sweep] max_cells.{method} = {cap}"
                 skipped.append({"n_cells": n, "method": method, "amg_reuse": reuse, "rtol": rtol, "reason": reason})
                 continue
-            phases = dict.fromkeys(("assembly", "setup", "system", "solve", "interpolation"), 0.0)
+            phases = dict.fromkeys(("assembly", "setup", "weights", "system", "solve", "interpolation"), 0.0)
             with measure.Meter(counters) as setup_window:
                 grid = classical.make_grid(problem, n)
                 parts = timed(phases, "assembly", classical.assemble_parts, problem, grid)
                 setup = timed(phases, "setup", classical.prepare, parts, method, {**c, "amg_reuse": reuse})
+                to_G = timed(phases, "weights", classical.interpolation, grid, G)
             rises, iterations, failure, queries, rounds = [], [], None, 0, 0
             with measure.Meter(counters) as query_window:
                 start = time.perf_counter()
@@ -115,7 +116,7 @@ def main():
                             if rounds == 0:
                                 iterations.append(c["maxiter"])
                             break
-                        rise_k = timed(phases, "interpolation", classical.on_grid, x, grid, G)
+                        rise_k = timed(phases, "interpolation", to_G.__matmul__, x)
                         if rounds == 0:
                             rises.append(rise_k)
                             iterations.append(iters)
