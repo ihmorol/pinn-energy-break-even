@@ -1,0 +1,135 @@
+{
+  "schema_version": 2,
+  "is_template": false,
+  "run_id": "20261223T201100Z-analyze",
+  "status": "completed",
+  "task_url": null,
+  "purpose": null,
+  "operator": null,
+  "started_at_utc": "2026-12-23T20:11:00Z",
+  "ended_at_utc": "2026-12-23T20:11:00Z",
+  "git_commit": "1eb0d5e92967a376fcb88fd6abfaee125004c4e8",
+  "working_tree_dirty": false,
+  "uncommitted_changes_path": null,
+  "config_path": "configs/w1-run-analyze-0.01-15.toml",
+  "config_sha256": "0fd4d6b40497bca22ec93b94998a2c4b69efa044a98e9f847360c7efe4f68815",
+  "workload_id": null,
+  "run_kind": "analysis",
+  "device_placement": null,
+  "protocol": {
+    "path": "docs/research-plan.md",
+    "commit": "fa5d0b759f351dab0c895c40181314fe3d37e23a",
+    "stage": null,
+    "approval_reference": null,
+    "compute_budget": null,
+    "retry_policy": null
+  },
+  "environment": {
+    "hardware_id": null,
+    "cpu": "AMD Ryzen 7 7700 8-Core Processor",
+    "gpu": null,
+    "memory": "31.1 GiB",
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.13.7",
+    "pytorch": "2.15.0+cu134",
+    "scipy": "1.18.1",
+    "numpy": "2.5.3",
+    "pyamg": "5.4.1",
+    "nvidia_ml_py": "13.615.71",
+    "gpu_driver": null,
+    "gpu_power_limit_w": null,
+    "power_plan": "Power Scheme GUID: a1841308-3541-4fab-bc81-f71556f20b4a  (Power saver)",
+    "measurement_tool": null,
+    "measurement_tool_version": null,
+    "device": null,
+    "thread_count": null,
+    "threads": {
+      "OMP_NUM_THREADS": 1,
+      "OPENBLAS_NUM_THREADS": 1,
+      "MKL_NUM_THREADS": 1,
+      "torch": null
+    }
+  },
+  "method": null,
+  "training_seed": null,
+  "query_seed": null,
+  "repetition": null,
+  "parameter_set_path": null,
+  "parameter_set_sha256": "90266ee1a3b940a244ea85a40fe48282cff620175651c7872243eaf3b54355be",
+  "output_grid_path": null,
+  "output_grid_sha256": "13e61428be135b0a2b2ab94c64927764a03fa0930c13acf4ff454611aa8382ce",
+  "problem_sha256": "31d968828e674d4dd3135116d551fe7e41980777b2e2a3d0df78480a96b18271",
+  "classical_reuse": null,
+  "model_path": null,
+  "model_sha256": null,
+  "query_batch_size": null,
+  "warmup_policy": null,
+  "gpu_synchronization": null,
+  "accuracy": {
+    "target_relative_l2": null,
+    "acceptance_rule": null,
+    "reference_path": null,
+    "reference_error_allowance": null,
+    "errors_path": null,
+    "passes": null
+  },
+  "measurement": {
+    "boundary": [],
+    "counters": [],
+    "sampling_interval_s": 1.0,
+    "power_trace_path": "outputs/20261223T201100Z-analyze/power.csv",
+    "power_trace_sha256": "89dfa0a826d122a746a1639a7d160541527a6da5681c81259ece76ff90415325",
+    "background_energy_policy": null,
+    "setup": {
+      "energy_j": null,
+      "elapsed_s": null,
+      "source_kind": null,
+      "notes": null
+    },
+    "training": {
+      "energy_j": null,
+      "elapsed_s": null,
+      "source_kind": null,
+      "notes": null
+    },
+    "query_block": {
+      "query_count": null,
+      "energy_j": null,
+      "elapsed_s": null,
+      "source_kind": null,
+      "notes": null
+    },
+    "query_blocks": [],
+    "run": {
+      "energy_j": null,
+      "elapsed_s": 0.09854859998449683,
+      "source_kind": "unavailable",
+      "notes": "run kind analysis makes no energy claim and has no counters"
+    },
+    "overlap_notes": null
+  },
+  "phases": {},
+  "training": {
+    "stop_reason": null,
+    "phase_times_s": {},
+    "history_path": null
+  },
+  "solver": {
+    "method": null,
+    "rtol": null,
+    "iteration_counts": []
+  },
+  "deployment_cost_policy": null,
+  "study_energy_entry_ids": [
+    "20261223T201100Z-analyze-1"
+  ],
+  "raw_artifacts": [
+    {
+      "path": "outputs/20261223T201100Z-analyze/analysis.json",
+      "sha256": "d8a79e8782a114a11c2ff1cc867fc0415c944008802de96dbf95049344bb8d2a"
+    }
+  ],
+  "failure_or_stop_reason": null,
+  "warnings": [],
+  "notes": null
+}
