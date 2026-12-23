@@ -1,14 +1,20 @@
 """Tests for scripts/run_w1.py: the choices between runs, and the whole W1 order on a tiny W0 case with fake counters.
 
-The tiny case checks the plumbing, not accuracy or energy. One recipe diverges, the PINN passes the loose target and
-misses the tight one, and a second call must find every step done.
+The tiny case checks the plumbing, not accuracy or energy. One recipe diverges, and the PINN passes the loose target and
+misses the tight one. The run is cut off twice: a training is killed, as by a power loss, and the script stops inside a
+trial group. The third call must finish it, and a fourth must find every step done.
 """
 
 import collections
+import csv
 import json
+import os
 import shutil
+import socket
+import subprocess
 import sys
 import tempfile
+import time
 import tomllib
 import unittest
 from pathlib import Path
@@ -16,7 +22,7 @@ from unittest import mock
 
 from test_end_to_end import E2E, W0
 from test_gate import run_script
-from test_measure import ROOT, fake_powercap, make_root, records
+from test_measure import ROOT, fake_powercap, ledger, make_root, records
 from test_run_queue import git
 from test_run_trials import FAKE_COUNTER
 
@@ -39,7 +45,7 @@ def write_settings(root):
     shutil.copyfile(ROOT / "configs" / "w0-verify.toml", configs / "w0-verify.toml")
     shared = tomllib.loads(W0)
     meters = {"powercap_root": (root / "powercap").as_posix(), "zones": ["package-0", "core"], "gpu": False,
-              "poll_s": 60.0, "idle_s": 0.05}
+              "poll_s": 0.1, "idle_s": 0.05}
     targets = {"targets": [LOOSE, TIGHT]}
     for name in ("reference", "sweep"):
         tables = fixture(name)
@@ -54,6 +60,8 @@ def write_settings(root):
         "sources": {"verify": "configs/w0-verify.toml", "reference": "configs/reference.toml",
                     "sweep": "configs/sweep.toml", "analyze": "configs/analyze.toml", "other_tuning": []},
         "cap": {"hours": 1.0, "kilojoules": 100.0},
+        "backup": {"push": True},
+        "protocol": {"retry_policy": "test"},
         "measure": meters,
         **fixture("pinn"),
         **fixture("train"),
@@ -78,6 +86,42 @@ def run_step(step, root):
     if done.returncode and "FloatingPointError" not in done.stderr:
         raise AssertionError(f"{step}: {done.stderr}")
     return done.returncode, False
+
+
+class Cut(Exception):
+    """The driver ends here, as in a power loss."""
+
+
+def kill_training(step, root):
+    """Start the starting recipe for real, kill it once its trace has an energy row, and leave a damaged ledger."""
+    if "tune-start" not in step["config"]:
+        return run_step(step, root)
+    command = [sys.executable, "-B", "-c", FAKE_COUNTER, str(ROOT / "scripts" / "train_pinn.py")]
+    command += ["--config", str(root / step["config"]), "--root", str(root), "--seed", "0"]
+    child = subprocess.Popen(command, env={**os.environ, "PYTHONPATH": str(ROOT / "src")})
+    traces, deadline = [], time.monotonic() + 120
+    while not any(line.endswith(",") for t in traces for line in t.read_text(encoding="utf-8").splitlines()[1:]):
+        if child.poll() is not None or time.monotonic() > deadline:
+            raise AssertionError("the training ended before it could be killed")
+        time.sleep(0.05)
+        traces = list((root / "outputs").glob("*-train-pinn-seed-0/power.csv"))
+    child.kill()
+    child.wait()
+    with traces[0].open("ab") as file:
+        file.write(b"9.9,1\0\0\0")
+    with (root / "experiments" / "study-energy.csv").open("a", encoding="utf-8") as file:
+        file.write("half a row")
+    lock = root / ".git" / "index.lock"
+    lock.touch()
+    for path in (lock, *traces[0].parent.iterdir()):
+        os.utime(path, (time.time() - 3600,) * 2)
+    raise Cut
+
+
+def cut_in_trials(step, root):
+    if step["config"].endswith("group-1-pinn-cpu.toml"):
+        raise Cut
+    return run_step(step, root)
 
 
 class ChoiceTest(unittest.TestCase):
@@ -114,9 +158,19 @@ class WholeRunTest(unittest.TestCase):
                      ("config", "user.email", "w1-test@example.invalid"), ("checkout", "-q", "-b", "records"),
                      ("add", "-A"), ("commit", "-q", "-m", "start")):
             git(root, *args)
-        cls.enterClassContext(mock.patch.object(run_queue, "run_step", run_step))
+        cls.remote = Path(cls.enterClassContext(tempfile.TemporaryDirectory()))
+        git(cls.remote, "init", "-q", "--bare")
+        git(root, "remote", "add", "origin", str(cls.remote))
         cls.enterClassContext(mock.patch.object(sys, "argv", ["run_w1.py", "--config", str(cls.path), "--root", str(root)]))
-        run_w1.main()
+        for cut in (kill_training, cut_in_trials):
+            with mock.patch.object(run_queue, "run_step", cut):
+                try:
+                    run_w1.main()
+                except Cut:
+                    continue
+                raise AssertionError(f"{cut.__name__} did not cut the run")
+        with mock.patch.object(run_queue, "run_step", run_step):
+            run_w1.main()
         cls.records = records(root)
 
     def result(self, target):
@@ -128,13 +182,69 @@ class WholeRunTest(unittest.TestCase):
         kinds = collections.Counter((r["run_kind"], r["status"]) for r in self.records)
         self.assertEqual(kinds, {
             ("verification", "completed"): 1, ("reference", "completed"): 1, ("sweep", "completed"): 1,
-            ("tuning", "completed"): 1, ("tuning", "failed"): 1, ("prediction", "completed"): 2,
-            ("training", "completed"): 1, ("gate", "completed"): 6, ("trial", "completed"): 5,
+            ("tuning", "completed"): 1, ("tuning", "failed"): 1, ("tuning", "stopped"): 1,
+            ("prediction", "completed"): 2, ("training", "completed"): 1, ("gate", "completed"): 6,
+            # One more than the two groups need: the first trial of the group that was cut in two.
+            ("trial", "completed"): 6,
             ("analysis", "completed"): 2,
         })
         self.assertFalse(any(r["config_path"].startswith("configs/tiny") and r["config_path"] not in
                              git(self.root, "ls-files").splitlines() for r in self.records))
         self.assertEqual(git(self.root, "status", "--porcelain"), "")
+        self.assertEqual({r["protocol"]["retry_policy"] for r in self.records if r["run_kind"] != "verification"
+                          and r["run_kind"] != "analysis"}, {"test"})
+
+    def test_a_killed_training_keeps_its_energy_and_is_not_charged_to_the_pinn(self):
+        [stopped] = [r for r in self.records if r["status"] == "stopped"]
+        window = stopped["measurement"]["run"]
+        self.assertGreater(window["energy_j"]["package-0"], 0)
+        # The clock counters gain 1 J per second; the damaged last row (9.9 s) is not used.
+        self.assertLess(window["elapsed_s"], 9.9)
+        self.assertIn("interrupted", stopped["failure_or_stop_reason"])
+        rows = [row["run_id"] for row in ledger(self.root)]
+        self.assertEqual(rows.count(stopped["run_id"]), 2)
+        self.assertEqual(set(rows), {r["run_id"] for r in self.records})
+        for r in self.records:
+            if r["run_kind"] == "analysis":
+                self.assertNotIn(stopped["run_id"], (self.root / r["config_path"]).read_text(encoding="utf-8"))
+
+    def test_the_trials_of_a_target_come_from_one_uncut_group(self):
+        [analysis] = [r for r in self.records if f"-analyze-{LOOSE}-" in r["config_path"]]
+        used = tomllib.loads((self.root / analysis["config_path"]).read_text(encoding="utf-8"))["analysis"]["records"]
+        steps = {r["run_id"]: r["config_path"] for r in self.records if r["run_kind"] == "trial"}
+        groups = [steps[Path(p).stem] for p in used if Path(p).stem in steps]
+        self.assertEqual(len(groups), 3)
+        self.assertTrue(all("-group-2-" in g for g in groups), groups)
+
+    def test_files_for_the_paper_are_saved_and_pushed(self):
+        self.assertEqual(git(self.remote, "rev-parse", "records"), git(self.root, "rev-parse", "HEAD"))
+        folder = self.root / "experiments" / "tiny-run"
+        with (folder / "runs.csv").open(encoding="utf-8", newline="") as file:
+            rows = {row["run_id"]: row for row in csv.DictReader(file)}
+        self.assertEqual(set(rows), {r["run_id"] for r in self.records})
+        tracked = set(git(self.root, "ls-files", "experiments/tiny-run").splitlines())
+        for r in self.records:
+            here = {Path(p).name for p in tracked if Path(p).parent.name == r["run_id"]}
+            self.assertIn("power.csv", here, r["run_id"])
+            if r["run_kind"] == "tuning" and r["status"] == "completed":
+                self.assertLessEqual({"model.pt", "history.json", "checks.json"}, here)
+                self.assertGreater(float(rows[r["run_id"]]["val_error"]), 0)
+                history = json.loads((folder / r["run_id"] / "history.json").read_text(encoding="utf-8"))["history"]
+                self.assertEqual(set(history[0]["terms"]), {"pde", "top", "bottom"})
+                self.assertEqual(max(history[0]["val_errors"]), history[0]["val_error"])
+                trace = (folder / r["run_id"] / "power.csv").read_text(encoding="utf-8")
+                for event in ("setup start", "training start", "training end", "validation end"):
+                    self.assertIn(event, trace)
+            if r["run_kind"] == "trial":
+                block = json.loads((folder / r["run_id"] / "trials.json").read_text(encoding="utf-8"))["blocks"][0]
+                self.assertEqual(len(block["query_s"]), len(block["order"]))
+                self.assertLessEqual(sum(block["query_s"]), block["elapsed_s"])
+
+    def test_a_second_copy_is_refused(self):
+        with socket.socket() as taken:
+            taken.bind(("127.0.0.1", run_w1.PORT))
+            with self.assertRaisesRegex(SystemExit, "already running"):
+                run_w1.main()
 
     def test_a_second_call_runs_nothing_again(self):
         head = git(self.root, "rev-parse", "HEAD")

@@ -2,23 +2,32 @@
 
 Order: solver check, references, classical sweep, seed-0 search, pilot predictor, full training, accuracy gates, query
 trials, analysis. Each step is one call of another script. Its config is written from the settings and the records so
-far, committed, and run through run_queue.py, which commits the record. The state is the records, so after any stop the
-same command carries on from the first step not done. A training that diverged is a result and is not repeated; any
-other failed step stops the run. At the end the JSON outputs are copied to experiments/<settings name>/ for the paper.
+far, committed, and run through run_queue.py, which commits the record. The state is the records, so after any stop, a
+power cut included, the same command carries on from the first step not done. The step that was cut off is recorded as
+stopped and starts again. A training that diverged is a result and is not repeated; any other failed step stops the run.
+
+After each step its files (models, curves, trials, power trace; not the large reference arrays) are copied to
+experiments/<settings name>/<run-id>/, runs.csv there gets one row per run, and the branch is pushed, so the data are
+also off this PC.
 
 Choices (docs/research-plan.md Sec. 8):
 - recipe, per target: the lowest training energy among those whose worst validation error meets the target, otherwise
   the lowest validation error;
 - deployed seed: the lowest validation error of the three. All three are gated, because the pass rate needs them, but
   only the deployed seed decides whether the PINN passes;
-- PINN trials only at a target that both methods passed. The classical solver is measured wherever it passed, as in W0.
+- PINN trials only at a target that both methods passed. The classical solver is measured wherever it passed, as in W0;
+- the trials of one target are one group, run in one go. A group that a stop cut in two is run again as a new group.
 """
 
 import argparse
+import csv
 import ctypes
 import json
 import math
+import os
 import shutil
+import socket
+import subprocess
 import sys
 import tomllib
 from pathlib import Path
@@ -28,6 +37,10 @@ from pinn_energy_break_even import measure
 from predict_break_even import artifact, cost
 
 SHARED = ("problem", "params", "grid_out")
+# Larger files stay under outputs/: only references.npz is.
+MAX_COPY_BYTES = 5_000_000
+# Any fixed local port: holding it keeps a second copy of this script from starting on the same PC.
+PORT = 47613
 
 
 def toml_value(value):
@@ -65,6 +78,7 @@ class Study:
         self.root, self.settings = root, path.relative_to(root).as_posix()
         self.cfg, self.name = tomllib.loads(path.read_text(encoding="utf-8")), path.stem
         self.counters = self.source("analyze")["analysis"]["counters"]
+        self.settled = {}
 
     def source(self, key):
         return tomllib.loads((self.root / self.cfg["sources"][key]).read_text(encoding="utf-8"))
@@ -83,9 +97,13 @@ class Study:
             and r["training"]["stop_reason"] == "diverged"
         ), None)
 
+    def mine(self, prefix=""):
+        """Every record of this run so far, or those whose step name starts with prefix."""
+        return [r for r in run_queue.records(self.root) if r["config_path"].startswith(f"configs/{self.name}-{prefix}")]
+
     def check_limits(self, label, budget_s):
         """Stop before a step that the cap does not cover, or when the research plan changed during the run."""
-        mine = [r for r in run_queue.records(self.root) if r["config_path"].startswith(f"configs/{self.name}-")]
+        mine = self.mine()
         windows = [r["measurement"]["run"] for r in mine if r["measurement"]["run"]["elapsed_s"] is not None]
         hours = (sum(w["elapsed_s"] for w in windows) + budget_s) / 3600
         kilojoules = sum(self.energy(w) for w in windows if w["energy_j"]) / 1000
@@ -119,12 +137,67 @@ class Study:
             code, interrupted, _ = run_queue.attempt(step, self.root, label)
             record = self.result(step)
             if interrupted or record is None:
+                self.save()
                 sys.exit(f"{label}: exit code {code}; the run stops here. Find the cause, then call the same command")
         print(f"{label}: {record['run_id']} ({record['status']})", flush=True)
+        self.settled[record["run_id"]] = record
+        self.save()
         return record
 
+    def save(self):
+        """Copy the files of every run so far next to the paper's data, commit them, and push the branch."""
+        folder = self.root / "experiments" / self.name
+        runs = sorted({r["run_id"]: r for r in [*self.mine(), *self.settled.values()]}.items())
+        for run_id, _ in runs:
+            source = self.root / measure.OUTPUTS / run_id
+            for path in filter(Path.is_file, source.iterdir() if source.is_dir() else []):
+                copy = folder / run_id / path.name
+                size = path.stat().st_size
+                # A size that differs is a copy that a power loss cut short.
+                if size <= MAX_COPY_BYTES and not (copy.is_file() and copy.stat().st_size == size):
+                    copy.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(path, copy)
+        folder.mkdir(parents=True, exist_ok=True)
+        with (folder / "runs.csv").open("w", encoding="utf-8", newline="") as file:
+            writer = csv.writer(file, lineterminator="\n")
+            writer.writerow(["run_id", "step", "kind", "status", "seed", "target", "device", "started_at_utc", "elapsed_s",
+                             *(f"{c}_j" for c in self.counters), "mean_power_w", "val_error", "passes", "notes"])
+            writer.writerows(self.row(r) for _, r in runs)
+        relative = folder.relative_to(self.root).as_posix()
+        # Forced, because .gitignore leaves out model files; these are small.
+        run_queue.git(self.root, "add", "-f", "--", relative)
+        if run_queue.git(self.root, "diff", "--cached", "--name-only", "--", relative):
+            run_queue.git(self.root, "commit", "-q", "-m", f"chore: save the files of {runs[-1][0]}", "--", relative)
+            self.push()
+
+    def push(self):
+        """Push the branch; without a network the run goes on, and the next step tries again."""
+        if not self.cfg["backup"]["push"]:
+            return
+        command = ["git", "-C", str(self.root), "push", "-q", "origin", "HEAD"]
+        # No login window or prompt may hold up a run that nobody watches.
+        env = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "GCM_INTERACTIVE": "never"}
+        try:
+            done = subprocess.run(command, env=env, capture_output=True, text=True, errors="replace", timeout=120)
+            problem = done.stderr.strip() if done.returncode else None
+        except subprocess.TimeoutExpired:
+            problem = "no answer in 120 s"
+        if problem:
+            print(f"WARNING: the push failed, the data are only on this PC for now: {problem}", flush=True)
+
+    def row(self, r):
+        """One runs.csv row: what the run was, what it used and how it ended."""
+        w, a = r["measurement"]["run"], r["accuracy"]
+        joules = [(w["energy_j"] or {}).get(c) for c in self.counters]
+        power_w = sum(joules) / w["elapsed_s"] if None not in joules and w["elapsed_s"] else None
+        error = self.val_error(r) if r["training"]["history_path"] else None
+        return [r["run_id"], Path(r["config_path"]).stem.removeprefix(f"{self.name}-"), r["run_kind"], r["status"],
+                r["training_seed"], a["target_relative_l2"], r["device_placement"], r["started_at_utc"], w["elapsed_s"],
+                *joules, power_w, error, a["passes"], r["failure_or_stop_reason"] or r["notes"]]
+
     def tables(self, kind, **tables):
-        return {"run": {"kind": kind}, "measure": self.cfg["measure"], **tables}
+        head = {"run": {"kind": kind}, "protocol": self.cfg["protocol"], "measure": self.cfg["measure"]}
+        return {**head, **tables}
 
     def record_path(self, record):
         return (measure.RECORDS / f"{record['run_id']}.json").as_posix()
@@ -150,7 +223,7 @@ def run_study(s):
     references = s.step("reference", "make_reference", s.tables("reference", **{k: source[k] for k in keep if k in source}))
     refs_path = references["accuracy"]["reference_path"]
     source = s.source("sweep")
-    source["sweep"]["references"] = refs_path
+    source["sweep"].update(cfg.get("sweep", {}), references=refs_path)
     solver_defaults = source["classical"]
     sweep = s.step("sweep", "sweep_classical", s.tables("sweep", **{k: source[k] for k in keep if k in source}))
     sweep_path = sweep["accuracy"]["errors_path"]
@@ -248,7 +321,16 @@ def run_study(s):
             classical[i] = ({**extra, **setting}, gate(f"classical-{t}-{i}", t, classical={**extra, **setting}))
         gates[t] = (pinn, deployed, judged, classical)
 
-    # All trials run back to back, with the classical solver first and last, so one power state covers both methods.
+    def open_group(prefix, size):
+        """Name of the first trial group that is empty or whole; one that a stop cut in two is left behind."""
+        number = 1
+        while True:
+            name = f"{prefix}-group-{number}-"
+            if sum(r["status"] == "completed" for r in s.mine(f"trial-{name}")) in (0, size):
+                return name
+            number += 1
+
+    # A group runs back to back, with the classical solver first and last, so one power state covers both methods.
     analyses = []
     for t, (pinn, deployed, judged, classical) in gates.items():
         verdict = judged[deployed["run_id"]]
@@ -256,19 +338,21 @@ def run_study(s):
             k = block_size(swept["candidates"][i]["per_query"]["elapsed_s"], trials, n_heldout)
             rest = (t, "classical", classical_gate)
             args = {"threads": solver_defaults["threads"], "k": k, "active": cpu, "classical": setting}
-            runs = [trial(f"classical-{t}-{i}-1", *rest, seed=0, **args)] if passed(classical_gate) else []
-            if passed(classical_gate) and passed(verdict):
+            both = passed(classical_gate) and passed(verdict)
+            group = open_group(f"{t}-{i}", 2 + len(trials["placements"]) * both)
+            runs = [trial(f"{group}classical-1", *rest, seed=0, **args)] if passed(classical_gate) else []
+            if both:
                 model = {"path": deployed["model_path"], "sha256": deployed["model_sha256"]}
                 for place in trials["placements"]:
                     on_gpu = place != "cpu"
                     runs.append(trial(
-                        f"pinn-{t}-{place}", t, "pinn", verdict, seed=0, threads=trials["pinn_threads"],
+                        f"{group}pinn-{place}", t, "pinn", verdict, seed=0, threads=trials["pinn_threads"],
                         k=block_size(query_s[chosen[t], place], trials, n_heldout),
                         active=s.counters if on_gpu else cpu, rise_s=trials["gpu_rise_discard_s"] if on_gpu else 0.0,
                         pinn={**pinn, "device": place}, model=model,
                     ))
             if passed(classical_gate):
-                runs.append(trial(f"classical-{t}-{i}-2", *rest, seed=1, **args))
+                runs.append(trial(f"{group}classical-2", *rest, seed=1, **args))
             # A target that the deployed seed missed is missed, whatever the other seeds did.
             pinn_gates = list(judged.values()) if passed(verdict) else [verdict]
             analyses.append((t, i, runs + pinn_gates + [classical_gate]))
@@ -286,21 +370,6 @@ def run_study(s):
         s.step(f"analyze-{t}-{i}", "analyze", {k: source[k] for k in ("run", "measure", "analysis")})
 
 
-def export(s):
-    """Copy the JSON outputs of this run to experiments/<settings name>/ and commit them; models and arrays stay out."""
-    folder = Path("experiments", s.name)
-    for r in run_queue.records(s.root):
-        if r["config_path"].startswith(f"configs/{s.name}-"):
-            for path in sorted((s.root / measure.OUTPUTS / r["run_id"]).glob("*.json")):
-                # history.json has one entry per Adam step; checks.json holds the validation curve.
-                if path.name != "history.json":
-                    (s.root / folder / r["run_id"]).mkdir(parents=True, exist_ok=True)
-                    shutil.copyfile(path, s.root / folder / r["run_id"] / path.name)
-    run_queue.git(s.root, "add", "--", folder.as_posix())
-    if run_queue.uncommitted(s.root):
-        run_queue.git(s.root, "commit", "-q", "-m", "chore: add the JSON outputs of the W1 run")
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--config", type=Path, required=True, help="settings file, configs/w1-run.toml")
@@ -311,9 +380,16 @@ def main():
         ctypes.windll.kernel32.SetThreadExecutionState(0x80000001)
     root = args.root.resolve()
     study = Study(args.config.resolve(), root)
-    run_queue.commit_left(root)
-    run_study(study)
-    export(study)
+    with socket.socket() as only_one:
+        try:
+            only_one.bind(("127.0.0.1", PORT))
+        except OSError:
+            sys.exit("run_w1.py is already running on this PC")
+        run_queue.commit_left(root)
+        # Also shows at once whether this PC can push.
+        study.push()
+        run_study(study)
+        study.push()
     print("W1 run finished", flush=True)
 
 

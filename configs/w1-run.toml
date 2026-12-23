@@ -18,9 +18,21 @@ other_tuning = [
 ]
 
 [cap]
-# No step starts once the runs of this file reach either limit (W1 cap, research plan Sec. 8).
-hours = 17.5
-kilojoules = 6890.0
+# A stop limit, not the expected time: no step starts once the runs of this file reach either value (research plan
+# Sec. 8). Only time in a run counts, so hours without power do not.
+hours = 8.0
+kilojoules = 3200.0
+
+[backup]
+# Push the branch after every step, so the records and files are also off the PC.
+push = true
+
+[protocol]
+# Copied into every run record.
+stage = "1"
+approval_reference = "https://github.com/ihmorol/pinn-energy-break-even/pull/80"
+compute_budget = "at most 8 h and 3200 kJ for all of W1, and 1 h for one training attempt"
+retry_policy = "seeds 0, 1 and 2, no retries; only a run that was cut off is started again"
 
 [measure]
 # The boundary of decision 4 in docs/implementation-plan.md Sec. 7: CPU package plus GPU board, for every step, so each
@@ -65,6 +77,10 @@ tolerance_change = 1.0e-12
 weights = { pde = 1.0, top = 1000.0, bottom = 1000.0, interface = 1000.0, side = 1000.0 }
 val_every = 100
 budget_s = 3600.0
+
+[sweep]
+# Replaces the cap of configs/w1-sweep.toml: LU at 110,000 cells took 43 s per solve (#76), so it cannot be cheapest.
+max_cells = { lu = 55000 }
 
 # The seed-0 search, in this order: the starting recipe, then one change at a time. A recipe names only what it changes.
 [[recipes]]
