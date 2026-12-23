@@ -59,11 +59,16 @@ def interval(samples, n_resamples, confidence, seed):
     return {"lo": lo, "hi": hi, "frac_none": float(np.isinf(res.bootstrap_distribution).mean())}
 
 
-def outcome(n_point, lo, hi, frac_none, n_measured_max, confidence):
-    """Outcome class of methodology Sec. 1 from the point N*, its interval lo..hi and the no-crossing share frac_none."""
+def outcome(n_point, lo, hi, frac_none, n_measured_max, confidence, reverse=None):
+    """Outcome class of methodology Sec. 1 from the point N*, its interval lo..hi and the no-crossing share frac_none.
+
+    reverse is the query count after which the classical solver is cheaper, when the PINN is cheaper before it.
+    """
     if n_point is None:
         # A finite lower end means more than a tail of resamples cross, so a crossing is not ruled out.
-        return "no_crossing" if lo is None else "indistinguishable"
+        if lo is not None:
+            return "indistinguishable"
+        return "no_crossing" if reverse is None else "cheaper_at_first"
     if frac_none > (1 - confidence) / 2 or hi is None:
         return "indistinguishable"
     if hi <= 0:

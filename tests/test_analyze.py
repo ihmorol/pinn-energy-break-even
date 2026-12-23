@@ -39,6 +39,10 @@ def record(run_id, kind, status="completed", target=None, method="pinn", placeme
     return r
 
 
+def target_of(r):
+    return r["accuracy"]["target_relative_l2"]
+
+
 def attempt(run_id, target, run):
     """A completed training record and the passing gate record that judged its model."""
     return [
@@ -75,14 +79,17 @@ def study():
     ]
 
 
-def run_analyze(root, recs):
+def run_analyze(root, recs, **analysis):
     for r in recs:
         (root / "input").mkdir(exist_ok=True)
         (root / "input" / f"{r['run_id']}.json").write_text(json.dumps(r), encoding="utf-8")
-    paths = [f"input/{r['run_id']}.json" for r in recs]
+    # A record that an [analysis] key names is read through that key only.
+    named = {*analysis.get("other_tuning", ()), analysis.get("val_references")}
+    paths = [p for r in recs if (p := f"input/{r['run_id']}.json") not in named]
     extra = (
         f"\n[analysis]\nthreads = 1\nrecords = {json.dumps(paths)}\ncounters = {json.dumps(COUNTERS)}\n"
         "n_resamples = 199\nconfidence = 0.95\nseed = 0\ndrift_max = 0.01\n"
+        + "".join(f"{key} = {json.dumps(value)}\n" for key, value in analysis.items())
     )
     config = write_config(root, root / "powercap", kind="analysis", zones=[], extra=extra)
     env = {**os.environ, "PYTHONPATH": str(ROOT / "src")}
@@ -134,7 +141,7 @@ class AnalyzeTest(unittest.TestCase):
         # Reverse crossing: (S_C - S_P) / (e_P - e_C) = (400 - 120) / (3 - 2) in J and (52 - 12) / (0.2 - 0.1) in s.
         for unit, expected in (("J", 280.0), ("s", 400.0)):
             cell = cells[B, "gpu", "cpu"][unit]
-            self.assertEqual((cell["n_star"], cell["outcome"]), (None, "no_crossing"))
+            self.assertEqual((cell["n_star"], cell["outcome"]), (None, "cheaper_at_first"))
             self.assertAlmostEqual(cell["reverse_crossing"], expected, delta=1e-9 * expected)
 
     def test_diverged_training_record_lowers_pass_rate(self):
@@ -159,8 +166,36 @@ class AnalyzeTest(unittest.TestCase):
         done = run_analyze(root, [*recs, missed])
         self.assertEqual(done.returncode, 0, done.stderr)
         cells = json.loads(next(root.glob("outputs/*/analysis.json")).read_text(encoding="utf-8"))["cells"]
-        self.assertEqual([c for c in cells if c["target"] == B], [{"target": B, "gate_missed": ["pinn"]}])
+        # The tuning run and both attempts at B: 100 + 20 + 20 J and 10 + 2 + 2 s.
+        spent = {"J": 140.0, "s": 14.0}
+        self.assertEqual([c for c in cells if c["target"] == B],
+                         [{"target": B, "gate_missed": ["pinn"], "pinn_setup_spent": spent}])
         self.assertEqual({c["pinn_placement"] for c in cells if c["target"] == A}, {"cpu", "gpu"})
+
+    def test_seed_0_counts_once_and_other_tuning_and_validation_references_are_charged(self):
+        crossing = [r for r in study() if target_of(r) == A and r["run_id"] not in ("train-a3", "train-a4", "gate-a4", "pinn-a4")]
+        # Two tuning runs; the picked one is also the first attempt. The W0 check has the hashes of another problem.
+        picked = record("tune-picked", "tuning", target=A, run=(200.0, 20.0), model="model-tune-picked")
+        gate = record("gate-picked", "gate", target=A, passes=True, model="model-tune-picked")
+        w0 = record("w0-check", "training", run=(30.0, 3.0))
+        w0.update(problem_sha256="another", parameter_set_sha256="another")
+        refs = record("refs", "reference")
+        refs["phases"] = {"val_references": window(70.0, 7.0), "heldout_references": window(1e6, 1e6)}
+        root = self.new_root()
+        recs = [record("tune", "tuning", run=(100.0, 10.0)), picked, gate, w0, refs, *crossing]
+        attempts = [f"input/{name}.json" for name in ("tune-picked", "train-a1", "train-a2")]
+        done = run_analyze(root, recs, attempts=attempts, other_tuning=["input/w0-check.json"],
+                           val_references="input/refs.json")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        [cell] = json.loads(next(root.glob("outputs/*/analysis.json")).read_text(encoding="utf-8"))["cells"]
+        # J: tuning 100 + 30, references 70, three passing attempts of 200 each. s: a tenth of each.
+        for unit, scale in (("J", 1.0), ("s", 0.1)):
+            self.assertEqual(cell[unit]["p_pass"], 1.0)
+            self.assertAlmostEqual(cell[unit]["t_tune"], 200.0 * scale, delta=1e-9)
+            self.assertAlmostEqual(cell[unit]["s_p"], 400.0 * scale, delta=1e-9)
+            self.assertAlmostEqual(cell["without_val_references"][unit]["s_p"], 330.0 * scale, delta=1e-9)
+        done = run_analyze(self.new_root(), crossing, attempts=["input/tune-picked.json"])
+        self.assertIn("are not in records", done.stderr)
 
     def test_missing_trials_without_a_missed_gate_are_refused(self):
         root = self.new_root()

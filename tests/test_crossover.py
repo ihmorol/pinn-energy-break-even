@@ -107,13 +107,17 @@ class OutcomeTest(unittest.TestCase):
             with self.subTest(expected):
                 self.assertEqual(classify(samples, n_max), expected)
 
-    def test_reverse_crossing_is_no_crossing_with_reverse_value(self):
+    def test_pinn_cheaper_at_first_is_its_own_class(self):
         # PINN cheaper first (s_p < s_c), classical cheaper later (e_c < e_p).
         samples = lines(100.0, 10.0, 1000.0, 1.0)
         self.assertIsNone(crossover.n_star(100.0, 10.0, 1000.0, 1.0))
-        self.assertEqual(classify(samples, 10**6), "no_crossing")
         # Roles swapped give the reverse crossing: (1000 - 100) / (10 - 1).
-        self.assertEqual(crossover.n_star(1000.0, 1.0, 100.0, 10.0), 100.0)
+        reverse = crossover.n_star(1000.0, 1.0, 100.0, 10.0)
+        self.assertEqual(reverse, 100.0)
+        self.assertEqual(classify(samples, 10**6), "no_crossing")
+        self.assertEqual(crossover.outcome(None, None, None, 1.0, 10**6, CONFIDENCE, reverse), "cheaper_at_first")
+        # A resample tail that crosses still wins over the reverse value.
+        self.assertEqual(crossover.outcome(None, 50.0, None, 0.6, 100, CONFIDENCE, reverse), "indistinguishable")
 
     def test_no_crossing_point_with_many_crossing_resamples_is_indistinguishable(self):
         self.assertEqual(crossover.outcome(None, 50.0, None, 0.6, 100, CONFIDENCE), "indistinguishable")
