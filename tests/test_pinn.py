@@ -87,7 +87,46 @@ def layered_1d(sp, p):
     return u
 
 
+def autograd_jet(u):
+    """The same outputs as Model.jet for any θ = u(X, layer) (B, 1), by nested autograd: slow, but independent of it."""
+    def jet(X, layer, laplacian):
+        X = X.detach().requires_grad_(True)
+        theta = u(X, layer)
+        (g,) = torch.autograd.grad(theta.sum(), X, create_graph=True)
+        c = X.shape[1] - 2
+        lap = sum(torch.autograd.grad(g[:, i].sum(), X, create_graph=True)[0][:, i] for i in range(c)) if laplacian else None
+        return theta[:, 0], g[:, :c], lap
+
+    return jet
+
+
 class ResidualTest(unittest.TestCase):
+    def test_jet_and_its_loss_gradient_equal_nested_autograd(self):
+        cases = [(W0, {}), (W0, {"interface": "per_layer", "split_z_m": [0.25e-3, 0.30e-3]})] + [
+            (W1, {"interface": i, "sides": s}) for i in ("single", "per_layer") for s in ("loss", "transform")]
+        for device in ["cpu"] + ["cuda"] * torch.cuda.is_available():
+            for cfg, changes in cases:
+                _, sp, cfg_pinn = setup(cfg, device=device, **changes)
+                model = pinn.Model(cfg_pinn, sp, seed=0)
+                gen = torch.Generator(device).manual_seed(6)
+                d = len(sp["bounds"])
+                pts = pinn.sample(sp, cfg["train"]["points"] | {"interface": 8},
+                                  lambda n: torch.rand(n, d, generator=gen, dtype=torch.float64, device=device))
+                found = []
+                for jet in (model.jet, autograd_jet(model)):
+                    r = pinn.residuals(jet, pts, sp)
+                    model.zero_grad()
+                    sum(torch.mean(v**2) for v in r.values()).backward()
+                    found.append((r, [q.grad.clone() for q in model.parameters()]))
+                (fast, fast_grad), (slow, slow_grad) = found
+                self.assertEqual(set(fast), set(slow))
+                with self.subTest(device=device, workload=cfg["problem"]["workload"], **changes):
+                    # float64 rounding in a few hundred operations, relative to the size of each quantity.
+                    for key in fast:
+                        self.assertLess(relative(fast[key], slow[key]), 1e-11, key)
+                    for a, b in zip(fast_grad, slow_grad, strict=True):
+                        self.assertLess(relative(a, b), 1e-10)
+
     def test_manufactured_theta_has_zero_residuals_for_both_interface_candidates(self):
         split = {"interface": "per_layer", "split_z_m": [0.25e-3, 0.30e-3]}
         cases = [("W0", W0, {"interface": "single"}, {"pde", "top", "bottom"})] + [
@@ -105,7 +144,7 @@ class ResidualTest(unittest.TestCase):
             for p in sp["bounds"][-2:].T:
                 for X in pts.values():
                     X[:, -2:] = p
-                r = pinn.residuals(layered_1d(sp, p.numpy()), pts, sp)
+                r = pinn.residuals(autograd_jet(layered_1d(sp, p.numpy())), pts, sp)
                 self.assertEqual(set(r), keys)
                 for key, value in r.items():
                     with self.subTest(workload=name, interface=interface, p=p.tolist(), residual=key):
@@ -141,7 +180,7 @@ class DerivativeTest(unittest.TestCase):
                 self.assertLess(relative(g, fd), 1e-6)
 
                 # The PDE residual in the top layer, which has no source and one κ, against a 3-point Laplacian.
-                r = pinn.residuals(model, pts, sp)["pde"]
+                r = pinn.residuals(model.jet, pts, sp)["pde"].detach()
                 top = X[:, sp["zc"]] > sp["layer_z_mm"][-2]
                 step = 1e-4
                 with torch.no_grad():
@@ -222,7 +261,7 @@ class ModelTest(unittest.TestCase):
         model = pinn.Model(cfg_pinn, sp, seed=0)
         gen = torch.Generator().manual_seed(0)
         pts = pinn.sample(sp, W1["train"]["points"], lambda n: torch.rand(n, 5, generator=gen, dtype=torch.float64))
-        terms = {key: torch.mean(r**2) for key, r in pinn.residuals(model, pts, sp).items()}
+        terms = {key: torch.mean(r**2) for key, r in pinn.residuals(model.jet, pts, sp).items()}
         ones = dict.fromkeys(terms, 1.0)
         weights = pinn.balanced(ones, terms, model, 0.0)
         norms = {key: torch.cat([g.flatten() for g in torch.autograd.grad(
@@ -338,7 +377,7 @@ class TrainTest(unittest.TestCase):
         weights = W0["train"]["weights"]
 
         def loss():
-            return sum(weights[key] * torch.mean(r**2) for key, r in pinn.residuals(model, pts, sp).items()).item()
+            return sum(weights[key] * torch.mean(r**2) for key, r in pinn.residuals(model.jet, pts, sp).items()).item()
 
         before = loss()
         pinn.train(model, sp, W0["train"] | {"adam_steps": 100}, 0, validation(W0, problem))

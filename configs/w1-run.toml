@@ -54,12 +54,12 @@ activation = "Tanh"
 interface = "per_layer"
 sides = "loss"
 dtype = "float64"
-# The CPU used less energy per Adam step at both widths (step-cost runs, 2026-12-12).
-device = "cpu"
+# All PINN work runs on the RTX 3070: probe, training, validation, gate and queries (owner, 2026-12-23).
+device = "cuda"
 # Queries only; training stays in float64. The answer changes by about 3e-7, far below the targets, and the RTX 3070
 # has 1/64 of its speed in float64. The classical answer on G is float32 too ([classical] output_dtype).
 query_dtype = "float32"
-# Points per pass on the CPU, so that a pass stays in the cache; a GPU takes each layer in one piece.
+# Used only if device is "cpu": points per pass, so that a pass stays in the cache. A GPU takes each layer in one piece.
 query_chunk = 16384
 
 [train]
@@ -178,8 +178,9 @@ quantile = 0.95
 threads = 1
 
 [trials]
-# The PINN is measured on each of these; the classical solver runs on the CPU only.
-placements = ["cpu", "cuda"]
+# The PINN is measured on each of these; adding "cpu" would also test hypothesis 6. The classical solver runs on the CPU:
+# its systems are small, and a weak GPU solver would be an unfair baseline (docs/methodology.md Sec. 6).
+placements = ["cuda"]
 pinn_threads = 8
 blocks = 10
 # Two trials per method and device, in mirrored order, so 20 blocks each. K is the smallest multiple of the 20 held-out

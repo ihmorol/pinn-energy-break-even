@@ -211,6 +211,18 @@ class Study:
         return json.loads(artifact(self.root, record, "history.json"))["val_error"]
 
 
+def need_gpu(devices):
+    """Stop at once when a step needs the GPU and torch cannot use it, and not after the classical steps."""
+    if "cuda" not in devices:
+        return
+    # In its own process, so this script holds no CUDA context while a step is measured.
+    code = "import torch; print(torch.cuda.get_device_name(0) if torch.cuda.is_available() else '')"
+    name = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True).stdout.strip()
+    if not name:
+        sys.exit("the settings need a GPU, but torch cannot use one; install the CUDA build of torch (CONTRIBUTING.md)")
+    print(f"PINN steps run on {name}", flush=True)
+
+
 def run_study(s):
     cfg, root = s.cfg, s.root
     targets, trials, seeds = cfg["gate"]["targets"], cfg["trials"], cfg["seeds"]
@@ -261,6 +273,10 @@ def run_study(s):
                                   s.tables("prediction", pinn={**cfg["pinn"], "device": place}, predict=predict)))
         costs = json.loads(artifact(root, predictions[-1], "prediction.json"))["unit_costs"]
         query_s.update({(name, place): c["s"]["query"] for name, c in costs.items()})
+
+    attempts_s = {n: a["s"] for n, a in json.loads(artifact(root, predictions[0], "prediction.json"))["attempts"].items()}
+    print(f"predicted time of the seed-0 search: {sum(attempts_s.values()) / 3600:.1f} h; minutes per recipe: "
+          f"{ {n: round(t / 60, 1) for n, t in attempts_s.items()} }", flush=True)
 
     def train(name, recipe, kind, seed):
         return s.step(f"{name}-{recipe}", "train_pinn", s.tables(kind, **full[recipe]), seed)
@@ -389,6 +405,7 @@ def main():
             only_one.bind(("127.0.0.1", PORT))
         except OSError:
             sys.exit("run_w1.py is already running on this PC")
+        need_gpu({study.cfg["pinn"]["device"], *study.cfg["trials"]["placements"]})
         run_queue.commit_left(root)
         # Also shows at once whether this PC can push.
         study.push()

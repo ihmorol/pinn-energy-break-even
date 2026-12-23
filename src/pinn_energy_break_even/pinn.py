@@ -95,6 +95,8 @@ class Model(torch.nn.Module):
         self.register_buffer("layer_z_mm", sp["layer_z_mm"])
         self.zc = sp["zc"]
         self.side_transform = sp["side_transform"]
+        if cfg_pinn["activation"] != "Tanh":
+            raise ValueError(f"[pinn] activation = {cfg_pinn['activation']!r}; jet has the derivatives of Tanh only")
 
     def forward(self, X, layer=None):
         """θ (B, 1) at X (B, d); layer (B,) picks each row's network, otherwise the row's z picks it."""
@@ -108,6 +110,50 @@ class Model(torch.nn.Module):
             rows = layer == index
             theta[rows] = net(Xn[rows])
         return theta
+
+    def jet(self, X, layer, laplacian):
+        """θ (B,), its slopes (B, c) and, if asked, its Laplacian (B,) over the c coordinates in mm at X (B, d).
+
+        The derivatives go forward through the layers with the value, and every layer network works in the same batch.
+        One pass gives what nested autograd needs several for, so a training step on a GPU is a few hundred large
+        operations and not several thousand small ones.
+        """
+        c, n_nets = self.zc + 1, len(self.nets)
+        if n_nets > 1:
+            # Slot (net, k) holds the k-th row of that network; short networks repeat row 0, which nothing reads.
+            count = torch.bincount(layer, minlength=n_nets)
+            order, size = torch.argsort(layer, stable=True), int(count.max())
+            slot = layer[order] * size + torch.arange(len(X), device=X.device) - (torch.cumsum(count, 0) - count)[layer[order]]
+            rows = torch.zeros(n_nets * size, dtype=torch.long, device=X.device).index_put_((slot,), order)
+            back = torch.empty_like(order).index_put_((order,), slot)
+            X = X[rows]
+        unit, width = (X[:, :c] - self.lo[:c]) / (self.hi - self.lo)[:c], (self.hi - self.lo)[:c]
+        slope, bend = (2 / width).expand(len(X), c), None
+        if self.side_transform:
+            # First and second derivative of -cos(π t) for x and y; z keeps the linear map.
+            t = torch.pi * unit[:, :2]
+            slope = torch.cat([torch.pi * torch.sin(t) / width[:2], slope[:, 2:]], dim=1)
+            bend = torch.pi**2 * torch.cos(t) / width[:2] ** 2
+        linears = [[m for m in net if isinstance(m, torch.nn.Linear)] for net in self.nets]
+        weights = [torch.stack([m.weight for m in same]).mT for same in zip(*linears)]
+        biases = [torch.stack([m.bias for m in same])[:, None] for same in zip(*linears)]
+        shape = (n_nets, -1, len(self.lo))
+        first = weights[0]
+        value = _normalized(X, self.lo, self.hi, self.side_transform).view(shape) @ first + biases[0]
+        # Channel i is ∂/∂x_i. The first layer sees x_i in one input only, so its slope is one row of the weights.
+        d1 = slope.view(n_nets, -1, c).permute(2, 0, 1)[..., None] * first[:, :c].transpose(0, 1)[:, :, None]
+        d2 = None
+        if laplacian:
+            d2 = bend.view(n_nets, -1, 2) @ first[:, :2] if bend is not None else torch.zeros_like(value)
+        for w, b in zip(weights[1:], biases[1:]):
+            a = torch.tanh(value)
+            da = 1 - a * a
+            if laplacian:
+                d2 = (da * (d2 - 2 * a * (d1 * d1).sum(0))) @ w
+            d1 = (da * d1) @ w
+            value = a @ w + b
+        out = [value.reshape(-1), d1.reshape(c, -1).T, d2.reshape(-1) if laplacian else None]
+        return tuple(o if o is None or n_nets == 1 else o[back] for o in out)
 
 
 def sample(sp, counts, draw):
@@ -140,32 +186,37 @@ def sample(sp, counts, draw):
     return pts
 
 
-def residuals(u, pts, sp):
-    """Residuals (n,) of model-equations Sec. 7 keyed pde, top, bottom, side, interface; u(X, layer) gives θ (B, 1)."""
-    zc, kappa = sp["zc"], sp["kappa"]
+def residuals(jet, pts, sp):
+    """Residuals (n,) of model-equations Sec. 7 keyed pde, top, bottom, side, interface; jet is Model.jet or its like.
 
-    def grad(X, layer=None):
-        X = X.detach().requires_grad_(True)
-        theta = u(X, layer)
-        (g,) = torch.autograd.grad(theta.sum(), X, create_graph=True)
-        return X, theta[:, 0], g
-
-    X, _, g = grad(pts["interior"])
-    lap = sum(torch.autograd.grad(g[:, c].sum(), X, create_graph=True)[0][:, c] for c in range(zc + 1))
-    coords = X.detach()[:, : zc + 1, None]
+    All sets that need only first derivatives go through the network in one pass, because a GPU pays for every pass.
+    """
+    zc, kappa, z = sp["zc"], sp["kappa"], sp["layer_z_mm"]
+    X = pts["interior"]
+    layer = _layer(X[:, zc], z)
+    coords = X[:, : zc + 1, None]
     source = ((sp["src_lo"].T <= coords) & (coords <= sp["src_hi"].T)).all(dim=1).to(X.dtype) @ sp["s"]
-    r = {"pde": kappa[_layer(X[:, zc], sp["layer_z_mm"])] * lap + source}
-    _, theta, g = grad(pts["top"])
-    r["top"] = theta + pts["top"][:, -2] * g[:, zc]
-    _, theta, g = grad(pts["bottom"])
-    r["bottom"] = theta - pts["bottom"][:, -1] * g[:, zc]
-    if "side_x" in pts:
-        r["side"] = torch.cat([grad(pts["side_x"])[2][:, 0], grad(pts["side_y"])[2][:, 1]])
+    r = {"pde": kappa[layer] * jet(X, layer, True)[2] + source}
+
+    # (points, layer whose network and conductivity they use); an interface point appears once from each side.
+    faces = {"top": (pts["top"], torch.full_like(pts["top"][:, 0], len(kappa) - 1, dtype=torch.long)),
+             "bottom": (pts["bottom"], torch.zeros_like(pts["bottom"][:, 0], dtype=torch.long))}
+    for key in ("side_x", "side_y"):
+        if key in pts:
+            faces[key] = pts[key], _layer(pts[key][:, zc], z)
     if "interface" in pts:
-        below = _layer(pts["interface"][:, zc], sp["layer_z_mm"]) - 1
-        _, theta_b, g_b = grad(pts["interface"], below)
-        _, theta_a, g_a = grad(pts["interface"], below + 1)
-        r["interface"] = torch.cat([theta_b - theta_a, kappa[below] * g_b[:, zc] - kappa[below + 1] * g_a[:, zc]])
+        above = _layer(pts["interface"][:, zc], z)
+        faces["below"], faces["above"] = (pts["interface"], above - 1), (pts["interface"], above)
+    theta, g, _ = jet(torch.cat([X for X, _ in faces.values()]), torch.cat([k for _, k in faces.values()]), False)
+    sizes = [len(X) for X, _ in faces.values()]
+    theta, g = dict(zip(faces, theta.split(sizes))), dict(zip(faces, g.split(sizes)))
+    r["top"] = theta["top"] + pts["top"][:, -2] * g["top"][:, zc]
+    r["bottom"] = theta["bottom"] - pts["bottom"][:, -1] * g["bottom"][:, zc]
+    if "side_x" in pts:
+        r["side"] = torch.cat([g["side_x"][:, 0], g["side_y"][:, 1]])
+    if "interface" in pts:
+        flux = kappa[above - 1] * g["below"][:, zc] - kappa[above] * g["above"][:, zc]
+        r["interface"] = torch.cat([theta["below"] - theta["above"], flux])
     return r
 
 
@@ -220,7 +271,7 @@ def train(model, sp, cfg_train, seed, val, on_check=None):
         entry["val_error"], entry["weights"] = max(entry["val_errors"]), {key: weights[key] for key in entry["terms"]}
 
     def loss_of(pts):
-        terms = {key: torch.mean(r**2) for key, r in residuals(model, pts, sp).items()}
+        terms = {key: torch.mean(r**2) for key, r in residuals(model.jet, pts, sp).items()}
         loss = sum(weights[key] * term for key, term in terms.items())
         if not torch.isfinite(loss):
             raise FloatingPointError(f"training loss is {loss.item()}")
@@ -245,15 +296,17 @@ def train(model, sp, cfg_train, seed, val, on_check=None):
             weights = balanced(weights, terms, model, cfg["balance_decay"])
             loss = sum(weights[key] * term for key, term in terms.items())
         loss.backward()
-        entry = {"phase": "adam", "step": step, "loss": loss.item(), "grad_max": _grad_max(model),
-                 "terms": {key: term.item() for key, term in terms.items()}}
+        # One read of all values, because each read makes a GPU wait.
+        values = torch.stack([loss, *terms.values()]).tolist()
+        entry = {"phase": "adam", "step": step, "loss": values[0], "grad_max": _grad_max(model),
+                 "terms": dict(zip(terms, values[1:]))}
         if step % cfg["val_every"] == 0:
             validate(entry)
         log(entry)
         torch.nn.utils.clip_grad_norm_(model.parameters(), cfg["clip_norm"])
         adam.step()
         decay.step()
-    # loss.item() waits for the device, so this timer read follows the last step.
+    # Reading the loss waits for the device, so this timer read follows the last step.
     adam_s = time.perf_counter() - start
 
     lbfgs = torch.optim.LBFGS(model.parameters(), history_size=cfg["lbfgs_history"], line_search_fn="strong_wolfe",

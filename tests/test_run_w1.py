@@ -175,6 +175,24 @@ class ChoiceTest(unittest.TestCase):
         self.assertEqual(set(weights.values()), {float(f"{ratio:.0e}")})
 
 
+    def test_a_missing_gpu_stops_the_run_at_the_start(self):
+        for answer, stops in (("\n", True), ("NVIDIA GeForce RTX 3070\n", False)):
+            done = subprocess.CompletedProcess([], 0, stdout=answer)
+            with mock.patch.object(run_w1.subprocess, "run", return_value=done) as asked:
+                run_w1.need_gpu({"cpu"})
+                asked.assert_not_called()
+                if stops:
+                    with self.assertRaisesRegex(SystemExit, "need a GPU"):
+                        run_w1.need_gpu({"cuda"})
+                else:
+                    run_w1.need_gpu({"cuda"})
+
+    def test_every_pinn_step_of_w1_is_set_to_the_gpu(self):
+        cfg = tomllib.loads((ROOT / "configs" / "w1-run.toml").read_text(encoding="utf-8"))
+        devices = {r.get("pinn", {}).get("device", cfg["pinn"]["device"]) for r in cfg["recipes"]}
+        self.assertEqual(devices | set(cfg["trials"]["placements"]), {"cuda"})
+
+
 class WholeRunTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
