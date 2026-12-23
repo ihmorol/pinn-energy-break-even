@@ -21,3 +21,4 @@ run_id,step,kind,status,seed,target,device,started_at_utc,elapsed_s,package-0_j,
 20261223T194726Z-gate-pinn,gate-pinn-0.001-seed-2,gate,completed,,0.001,cuda,2026-12-23T19:47:26Z,1.1941713999258354,38.199841,78.793,97.96989025801982,,False,"missed_some_parameters: worst error 1.364e-03, mean 5.865e-04 over 20 held-out parameters"
 20261223T194738Z-gate-classical,gate-classical-0.001-54,gate,completed,,0.001,cpu,2026-12-23T19:47:38Z,0.6279174999799579,19.68588,11.775,50.10352474808264,,True,"passed: worst error 9.736e-04, mean 6.603e-04 over 20 held-out parameters"
 20261223T194750Z-trial-classical,trial-0.01-15-group-1-classical-1,trial,completed,,0.01,cpu,2026-12-23T19:47:50Z,154.42212680005468,4712.084879,2543.323,46.98425043966841,,,
+20261223T195038Z-trial-pinn,trial-0.01-15-group-1-pinn-cuda-1,trial,completed,,0.01,cuda,2026-12-23T19:50:38Z,165.8720455999719,5255.53083,13381.403,112.35729180639682,,,
