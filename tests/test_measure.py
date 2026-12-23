@@ -92,6 +92,10 @@ class CloseInterruptedTest(Case):
         with self.assertRaisesRegex(RuntimeError, "may still be alive"):
             measure.close_interrupted(self.root)
         self.assertEqual(records(self.root), [])
+        # A file can be a little ahead of time.time() on Windows; that run is alive too.
+        os.utime(run_dir / measure.STARTED, (time.time() + 5,) * 2)
+        with self.assertRaisesRegex(RuntimeError, "may still be alive"):
+            measure.close_interrupted(self.root)
         os.utime(run_dir / measure.STARTED, (0, 0))
         self.assertEqual(measure.close_interrupted(self.root), [run_dir.name])
         [closed] = records(self.root)

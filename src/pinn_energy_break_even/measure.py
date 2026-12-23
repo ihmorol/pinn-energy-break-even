@@ -485,7 +485,9 @@ def close_interrupted(root):
         if (root / RECORDS / f"{run_dir.name}.json").exists():
             continue
         trace = run_dir / TRACE
-        if 0 <= time.time() - max(p.stat().st_mtime for p in run_dir.iterdir()) < ALIVE_S:
+        # On Windows a file written just now can be some ms ahead of time.time(), so only a time far ahead (a clock that
+        # was set back) counts as old.
+        if abs(time.time() - max(p.stat().st_mtime for p in run_dir.iterdir())) < ALIVE_S:
             raise RuntimeError(f"run {run_dir.name} wrote to its folder in the last {ALIVE_S} s, so it may still be "
                                "alive. Wait for it, or end its process and try again")
         record = json.loads(started.read_text(encoding="utf-8"))

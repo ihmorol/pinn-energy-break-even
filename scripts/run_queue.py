@@ -138,8 +138,9 @@ def commit_left(root):
     if git(root, "rev-parse", "--abbrev-ref", "HEAD") in ("main", "HEAD"):
         sys.exit("run the queue on a records branch, not on main or a detached HEAD")
     lock = Path(root, git(root, "rev-parse", "--git-path", "index.lock"))
-    # A Git command here takes about a second, so an older lock belongs to one that a power loss ended.
-    if lock.exists() and not 0 <= time.time() - lock.stat().st_mtime < 60:
+    # A Git command here takes about a second, so an older lock belongs to one that a power loss ended. A new file can be
+    # some ms ahead of time.time() on Windows, so a lock from just now may have a negative age.
+    if lock.exists() and abs(time.time() - lock.stat().st_mtime) >= 60:
         lock.unlink()
         print("removed the Git lock that an earlier stop left", flush=True)
     for run_id in measure.close_interrupted(root):

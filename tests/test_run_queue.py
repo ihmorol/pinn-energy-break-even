@@ -13,6 +13,9 @@ from pathlib import Path
 
 from test_measure import ROOT, make_root, records
 
+sys.path.insert(0, str(ROOT / "scripts"))
+import run_queue  # noqa: E402
+
 STEP = '[[step]]\nscript = "verify_classical"\nconfig = "{}"\n'
 ENV = {**os.environ, "PYTHONPATH": str(ROOT / "src")}
 
@@ -100,6 +103,15 @@ class RunQueueTest(unittest.TestCase):
         self.assertIn(f"done in {record['run_id']}", again.stdout)
         self.assertEqual(len(records(self.root)), 1)
         self.assertTrue(self.clean())
+
+    def test_only_an_old_git_lock_is_removed(self):
+        lock = self.root / ".git" / "index.lock"
+        # Seconds from now: just written, a little ahead of time.time() (Windows), old, and from a clock set back.
+        for offset_s, kept in ((0, True), (5, True), (-3600, False), (3600, False)):
+            lock.touch()
+            os.utime(lock, (time.time() + offset_s,) * 2)
+            run_queue.commit_left(self.root)
+            self.assertEqual(lock.exists(), kept, offset_s)
 
     def test_refuses_other_changes_main_and_bad_steps(self):
         (self.root / "notes.txt").write_text("x", encoding="utf-8")
