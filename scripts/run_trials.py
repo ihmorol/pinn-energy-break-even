@@ -95,6 +95,7 @@ def main():
                 grid = classical.make_grid(problem, c["n_cells"])
                 parts = classical.assemble_parts(problem, grid)
                 setup = classical.prepare(parts, c["method"], c)
+                start = classical.start(problem, grid, c)
                 to_G = classical.interpolation(grid, G, c.get("output_dtype", "float64"))
             if method != "classical":
                 data = (args.root / cfg["model"]["path"]).read_bytes()
@@ -113,8 +114,9 @@ def main():
 
         def query(h):
             """One query for h (2,) in W/(m² K); returns the CG iteration count, or None for the PINN."""
-            x0 = None
-            if method != "classical":
+            if method == "classical":
+                x0 = start(h)
+            else:
                 rise = pinn.rise_k(theta(problems.p_from_h(h, problem) * pinn.MM_PER_M), problem)
                 # The answer ends in host memory for every method, so a GPU query pays for its copy.
                 x0 = rise.cpu().numpy()

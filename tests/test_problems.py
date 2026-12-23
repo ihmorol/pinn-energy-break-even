@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 import sympy as sp
 
-from pinn_energy_break_even import problems
+from pinn_energy_break_even import classical, problems
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -293,6 +293,33 @@ class RecordHashesTest(unittest.TestCase):
                 changed[table][name] = value
                 new = problems.record_hashes(changed)
                 self.assertEqual({k for k in base if base[k] != new[k]}, {key})
+
+
+class LateralMeanTest(unittest.TestCase):
+    def test_equals_the_exact_w0_solution(self):
+        w0 = problems.load_problem(W0_CFG)
+        z = problems.output_grid(W0_CFG, w0)[:, 2]
+        for h in ((333.33, 1000.0), (700.0, 400.0)):
+            flux, resistance, drop = problems.lateral_mean(z, w0)
+            # Both are closed forms; a few roundings of a rise near 1 K.
+            np.testing.assert_allclose(flux(h) * (1 / h[1] + resistance) - drop, problems.w0_exact(z, h, w0), atol=1e-13)
+
+    def test_equals_the_mean_of_a_3d_solution_in_layers_with_partial_sources(self):
+        problem = problems.load_problem(W1_CFG)
+        table = {"start": "mean", "amg_kind": "smoothed_aggregation", "amg_cycle": "V", "amg_reuse": "fixed"}
+        gaps = []
+        for n in ([8, 8, 22], [8, 8, 44]):
+            grid = classical.make_grid(problem, n)
+            parts = classical.assemble_parts(problem, grid)
+            h = np.array([350.0, 900.0])
+            start = classical.start(problem, grid, table)(h)
+            x, _ = classical.solve(classical.system(parts, h), parts["b"], "cg_amg",
+                                   classical.prepare(parts, "cg_amg", table), 1e-12, 1000, start)
+            mean = x.reshape(n).mean(axis=(0, 1))
+            gaps.append(np.max(np.abs(mean / start[: n[2]] - 1)))
+        # The 3D mean carries the z error of the scheme, so it closes in on the closed form at second order.
+        self.assertLess(gaps[1], 1e-3)
+        self.assertGreater(gaps[0] / gaps[1], 3.5)
 
 
 if __name__ == "__main__":

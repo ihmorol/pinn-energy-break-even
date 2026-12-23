@@ -90,6 +90,32 @@ def w0_exact(z_m, h, problem):
     return f_bot / h_bot + (f_bot * z_m - q * double_integral(z_m)) / k
 
 
+def lateral_mean(z_m, problem):
+    """Closed-form mean of the rise over x and y at heights z_m (N,) in m: rise in K = flux(h) (1 / h_bot + R) - D.
+
+    With insulated sides and one h per face, the mean over x and y obeys the 1D problem with the mean source, exactly and
+    for every layout. flux(h) is the heat flux out of the bottom in W/m², R (N,) the thermal resistance from the bottom
+    to z in m² K/W, and D (N,) in K the drop that the heat made below z causes.
+    """
+    layer_z, k, s, (lx, ly, _) = problem["layer_z_m"], problem["k_w_per_mk"], problem["sources"], problem["size_m"]
+    edges = np.unique(np.concatenate([layer_z, s[:, 4], s[:, 5]]))
+    mid, dz = (edges[:-1] + edges[1:]) / 2, np.diff(edges)
+    k = conductivity(mid, problem)
+    q = ((s[:, 4] <= mid[:, None]) & (mid[:, None] <= s[:, 5])) @ (
+        s[:, 6] * (s[:, 1] - s[:, 0]) * (s[:, 3] - s[:, 2]) / (lx * ly))
+    made = np.concatenate([[0.0], np.cumsum(q * dz)])
+    resistance = np.concatenate([[0.0], np.cumsum(dz / k)])
+    drop = np.concatenate([[0.0], np.cumsum((made[:-1] + q * dz / 2) * dz / k)])
+
+    def flux(h):
+        h_top, h_bot = h
+        return (made[-1] / h_top + drop[-1]) / (1 / h_top + 1 / h_bot + resistance[-1])
+
+    i = np.clip(np.searchsorted(edges, z_m, side="right") - 1, 0, len(mid) - 1)
+    d = z_m - edges[i]
+    return flux, resistance[i] + d / k[i], drop[i] + (made[i] + q[i] * d / 2) * d / k[i]
+
+
 def _sha256(a):
     return hashlib.sha256(np.ascontiguousarray(a, dtype="<f8").tobytes()).hexdigest()
 

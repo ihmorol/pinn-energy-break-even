@@ -118,6 +118,18 @@ def solve(A, b, method, setup, rtol, maxiter, x0=None):
     return x, iters
 
 
+def start(problem, grid, cfg):
+    """Function from h to the start (N,) in K of CG: the closed-form mean over x and y if [classical] start = "mean",
+    otherwise None (zero). The PINN may use the same closed form ([pinn] mean_part), so both methods get it."""
+    if cfg.get("start") is None:
+        return lambda h: None
+    if cfg["start"] != "mean":
+        raise ValueError(f"[classical] start = {cfg['start']!r}, expected 'mean' or no start")
+    flux, resistance, drop = problems.lateral_mean(grid["centres"][2], problem)
+    columns = len(grid["centres"][0]) * len(grid["centres"][1])
+    return lambda h: np.tile(flux(h) * (1 / h[1] + resistance) - drop, columns)
+
+
 def interpolation(grid, G, dtype=np.float64):
     """Function from cell values x (N,) in K to the rise on the output grid G (M, 3) in m, as (M,) of dtype.
 

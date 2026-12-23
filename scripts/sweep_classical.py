@@ -94,6 +94,7 @@ def main():
                 grid = classical.make_grid(problem, n)
                 parts = timed(phases, "assembly", classical.assemble_parts, problem, grid)
                 setup = timed(phases, "setup", classical.prepare, parts, method, {**c, "amg_reuse": reuse})
+                cg_start = classical.start(problem, grid, c)
                 to_G = timed(phases, "weights", classical.interpolation, grid, G, c.get("output_dtype", "float64"))
             rises, iterations, failure, queries, rounds = [], [], None, 0, 0
             with measure.Meter(counters, f"setting {len(candidates)} queries") as query_window:
@@ -106,7 +107,8 @@ def main():
                         queries += 1
                         try:
                             x, iters = timed(
-                                phases, "solve", classical.solve, A, parts["b"], method, setup, rtol, c["maxiter"]
+                                phases, "solve", classical.solve, A, parts["b"], method, setup, rtol, c["maxiter"],
+                                cg_start(h)
                             )
                         except RuntimeError as error:
                             # CG at its iteration cap makes this setting fail; any other error fails the run.
