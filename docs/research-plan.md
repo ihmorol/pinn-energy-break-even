@@ -235,15 +235,31 @@ Points for the owner before the next steps:
 - **The classical query cost is inflated by the interpolation (blocking before the predictor and the trials).** The PINN builds its query input on G once at setup, while `classical.on_grid` finds the cell and the linear weights of each of the 571,256 points of G again in every query: 69.7 of 79.1 ms. G and the grid are fixed, so the weights can be built once at setup, charged to S_C, and applied as one sparse product per query, a valid reuse. In a setup probe (not a recorded run) on the 25 × 25 × 22 grid, such a product gave the same values as `on_grid` in 2.9 ms against 71 ms. Without that, e_C is several times too high, and the predictor reads e_C from the sweep. Proposed: that code change with tests, then the sweep again (about 25 minutes), before step 7.
 - **An early signal, not a result.** The sweep metered only the CPU package. Adding the idle GPU board (about 16 W in the CPU step-cost runs, our arithmetic) puts a classical query at about 5.8 J for 1e-2 and 6.3 J for 1e-3 on the same boundary as the PINN figures above. Three of the four PINN placements then cost about 2 to 5 times as much per query, and the GPU at width 32 (5.8 J) about the same. The classical cost will fall after the change above. If the trials confirm this, W1 may have no crossing whatever the training cost.
 - The 1e-3 classical setting passed the validation set with a worst error of 8.68e-4, close to the target. The held-out gate decides.
-- PR #70 (the `on_grid` interface fix and the LU cap) is not merged into `main` yet; the runs above used it from the run branch.
+- PR #70 (the `on_grid` interface fix and the LU cap) was not merged into `main` when these runs were made; they used it from the run branch.
 
-Still open: the supervisor's approval, the W1 budget cap after the estimate, whether a wall meter is available, the approvers' names for the W0 approval (Sec. 7), and the Stage 2 items (W1b source subsets, W3, the W2 material source).
+### W1 main run settings (#79)
+
+Written on 2026-12-23, before any W1 tuning, training or trial. The owner approves this part by merging the PR that adds it, and no W1 run starts before that. `scripts/run_w1.py` runs every step from `configs/w1-run.toml` and makes the choices between runs by the rules above and here. This file must not change while the run is on, because `analyze.py` refuses records made under different versions of it.
+
+- **Cap.** The proposed cap: at most 17.5 h and 6,890 kJ for all of W1, and 1 h for one attempt. The script starts no step beyond it. The expected time is about 3 to 5 h (our estimate from the runs of 2026-12-12).
+- **No fallbacks in this run (a change to the approved protocol).** The search has the starting recipe and the 7 single changes. If none meets a target on the validation set, the recipe with the lowest validation error goes to the gate, and a miss is the result for that target. Reason: none of the four fallbacks is built, and the course draft is due on 2026-12-27. This can go against the PINN, so the paper must state it as a limit.
+- **No warm start in this run.** It was planned only if time allows. The paper marks C4 and H8 as not tested.
+- **Values the single changes left open.** The weights 100 and 10000 apply to the Robin, interface and side terms together. "More points" doubles every point set of an Adam step. "Longer L-BFGS" has at most 10000 iterations and 12500 evaluations, the longest of the W0 pilot.
+- **Interpolation (#76).** `classical.interpolation` builds the weights from cells to G once per grid, at setup, so each query is one sparse product. The solver check (gate V), the references and the sweep run again on this code.
+- **Boundary.** The references and the sweep now meter the GPU board too. Without it, the predictor could not read e_C and the validation references could not be added to S_P over the same boundary as the training.
+- **What S_P holds.** The seed-0 search, the W0 recipe check of 2026-12-12 and the validation references, plus the mean cost of the three attempts over their pass rate. The seed-0 run of the picked recipe counts once, as an attempt. N* without the validation references is reported beside it. The step-cost runs, the pilot trainings and the held-out references stay in the study ledger only.
+- **Gate.** All three seeds are gated, because the pass rate needs them. The seed with the lowest validation error is the deployed one, and it alone decides whether the PINN passes the target.
+- **Predictor.** Three pilots (seeds 0, 1 and 2) of each picked recipe, at 10% of its Adam steps and L-BFGS caps, before seeds 1 and 2 are trained in full. The tuning cost is the measured one. The pass rate is set to 1, because a pilot cannot show it.
+- **Trials.** Two classical trials per target, before and after the PINN trials. The PINN runs on the CPU (8 threads) and on the GPU, the classical solver on the CPU (1 thread). Blocks are sized for about 10 s, so that none falls below 5 s. On the GPU, 1.25 s of uncounted queries come before each block. A PINN query on the GPU now includes the copy of its answer to host memory, where the classical answer already is.
+- **Classical trials at a missed target.** The classical solver is measured wherever it passed, as in W0, also when the PINN missed. No N* is given there.
+
+Still open: the supervisor's approval, whether a wall meter is available, the approvers' names for the W0 approval (Sec. 7), and the Stage 2 items (W1b source subsets, W3, the W2 material source).
 
 Code and configs:
 
 - Built: the `"lower"` quantile method, the near-corner validation points and the minimum sweep window (#67, off by default, so W0 is unchanged), and `[pinn] split_z_m` with the two W0 recipe-check configs (#68).
 - Set by the run agent in the W1 configs it writes: `[gate] rule = "worst"`, `[sweep] min_window_s = 1.0`, and trial blocks of at least 5 s. `configs/w1-problem.toml` holds `val_near_corner_frac`, and `configs/w1-analyze.toml` holds the boundary counters and the predictor and drift settings.
-- Before the analysis (task 17): the sixth outcome class in `crossover.py` and `analyze.py`, and the second-largest error column.
+- Built for the main run (#79): `scripts/run_w1.py` with `configs/w1-run.toml`, the interpolation weights, the sixth outcome class (`cheaper_at_first`), the second-largest error in `analysis.json`, and the S_P parts named above.
 - A fallback's code only if it is reached.
 
 ## 9. Deliverables

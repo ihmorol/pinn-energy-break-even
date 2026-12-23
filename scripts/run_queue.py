@@ -113,6 +113,30 @@ def run_step(step, root):
         return child.wait(), True
 
 
+def attempt(step, root, label):
+    """Run one step on a clean tree and commit its new records; returns (exit code, interrupted, new run IDs)."""
+    if changed := uncommitted(root):
+        sys.exit(f"{label}: uncommitted changes: {', '.join(changed)}; commit them first so the record is clean")
+    print(f"{label}: running", flush=True)
+    before = {p.stem for p in (root / measure.RECORDS).glob("*.json")}
+    code, interrupted = run_step(step, root)
+    new = sorted({p.stem for p in (root / measure.RECORDS).glob("*.json")} - before)
+    commit_records(root, new)
+    return code, interrupted, new
+
+
+def commit_left(root):
+    """Commit the records that an earlier stop left uncommitted, unless other files changed too. Refuses main."""
+    if git(root, "rev-parse", "--abbrev-ref", "HEAD") in ("main", "HEAD"):
+        sys.exit("run the queue on a records branch, not on main or a detached HEAD")
+    changed = uncommitted(root)
+    left = [Path(p).stem for p in changed if Path(p).parent == measure.RECORDS and p.endswith(".json")]
+    allowed = {measure.LEDGER.as_posix(), *(f"{measure.RECORDS.as_posix()}/{r}.json" for r in left)}
+    if left and set(changed) <= allowed:
+        print("records left uncommitted by an earlier stop:")
+        commit_records(root, sorted(left), " (committed by the next queue run)")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--queue", type=Path, required=True, help="TOML file with one [[step]] table per run")
@@ -127,14 +151,7 @@ def main():
         if folder.is_dir() and measure.RUN_ID.fullmatch(folder.name) and folder.name not in have:
             print(f"no record for outputs/{folder.name}/: that run ended without writing one; note it in the PR")
     if not args.dry_run:
-        if git(root, "rev-parse", "--abbrev-ref", "HEAD") in ("main", "HEAD"):
-            sys.exit("run the queue on a records branch, not on main or a detached HEAD")
-        changed = uncommitted(root)
-        left = [Path(p).stem for p in changed if Path(p).parent == measure.RECORDS and p.endswith(".json")]
-        allowed = {measure.LEDGER.as_posix(), *(f"{measure.RECORDS.as_posix()}/{r}.json" for r in left)}
-        if left and set(changed) <= allowed:
-            print("records left uncommitted by an earlier stop:")
-            commit_records(root, sorted(left), " (committed by the next queue run)")
+        commit_left(root)
     for i, step in enumerate(steps, start=1):
         label = f"step {i}/{len(steps)}: {step['script']} {step['config']}"
         label += f" seed {step['seed']}" if step["seed"] is not None else ""
@@ -147,14 +164,7 @@ def main():
         if args.dry_run:
             print(f"{label}: to run")
             continue
-        if uncommitted(root):
-            changed = ", ".join(uncommitted(root))
-            sys.exit(f"{label}: uncommitted changes: {changed}; commit them first so the record is clean")
-        print(f"{label}: running", flush=True)
-        before = {p.stem for p in (root / measure.RECORDS).glob("*.json")}
-        code, interrupted = run_step(step, root)
-        new = sorted({p.stem for p in (root / measure.RECORDS).glob("*.json")} - before)
-        commit_records(root, new)
+        code, interrupted, new = attempt(step, root, label)
         if interrupted or code != 0 or not new:
             sys.exit(f"{label}: exit code {code}{', no record' if not new else ''}; the queue stops here, and the next "
                      "call tries this step again")

@@ -1,0 +1,321 @@
+"""Run the whole W1 main run from one settings file, and make each choice between runs by the approved rules.
+
+Order: solver check, references, classical sweep, seed-0 search, pilot predictor, full training, accuracy gates, query
+trials, analysis. Each step is one call of another script. Its config is written from the settings and the records so
+far, committed, and run through run_queue.py, which commits the record. The state is the records, so after any stop the
+same command carries on from the first step not done. A training that diverged is a result and is not repeated; any
+other failed step stops the run. At the end the JSON outputs are copied to experiments/<settings name>/ for the paper.
+
+Choices (docs/research-plan.md Sec. 8):
+- recipe, per target: the lowest training energy among those whose worst validation error meets the target, otherwise
+  the lowest validation error;
+- deployed seed: the lowest validation error of the three. All three are gated, because the pass rate needs them, but
+  only the deployed seed decides whether the PINN passes;
+- PINN trials only at a target that both methods passed. The classical solver is measured wherever it passed, as in W0.
+"""
+
+import argparse
+import ctypes
+import json
+import math
+import shutil
+import sys
+import tomllib
+from pathlib import Path
+
+import run_queue
+from pinn_energy_break_even import measure
+from predict_break_even import artifact, cost
+
+SHARED = ("problem", "params", "grid_out")
+
+
+def toml_value(value):
+    # A JSON string, number, boolean or list is also a TOML value; a table needs its own form.
+    if isinstance(value, dict):
+        return "{ " + ", ".join(f"{k} = {toml_value(v)}" for k, v in value.items()) + " }"
+    return json.dumps(value)
+
+
+def toml(tables):
+    return "".join(
+        f"\n[{name}]\n" + "".join(f"{key} = {toml_value(value)}\n" for key, value in table.items())
+        for name, table in tables.items()
+    )
+
+
+def pick_recipe(tuned, target, energy):
+    """Name of the recipe for a target from tuned (name -> (record, validation error)), or None when all diverged."""
+    ok = {name: r for name, (r, error) in tuned.items() if error is not None and error <= target}
+    if ok:
+        return min(ok, key=lambda name: energy(ok[name]))
+    finished = {name: error for name, (_, error) in tuned.items() if error is not None}
+    return min(finished, key=finished.get, default=None)
+
+
+def block_size(per_query_s, t, n_heldout):
+    """Queries per block: the smallest multiple of the held-out count that should last margin * min_block_s."""
+    return n_heldout * math.ceil(t["margin"] * t["min_block_s"] / per_query_s / n_heldout)
+
+
+class Study:
+    """The settings, the repository root and the steps run so far."""
+
+    def __init__(self, path, root):
+        self.root, self.settings = root, path.relative_to(root).as_posix()
+        self.cfg, self.name = tomllib.loads(path.read_text(encoding="utf-8")), path.stem
+        self.counters = self.source("analyze")["analysis"]["counters"]
+
+    def source(self, key):
+        return tomllib.loads((self.root / self.cfg["sources"][key]).read_text(encoding="utf-8"))
+
+    def energy(self, window):
+        return cost(window, "J", self.counters)
+
+    def result(self, step):
+        """The record that settles this step: a completed one, or a training that diverged."""
+        done = run_queue.done_record(step, self.root)
+        if done or step["script"] != "train_pinn":
+            return done
+        return next((
+            r for r in run_queue.records(self.root)
+            if (r["config_path"], r["training_seed"]) == (step["config"], step["seed"])
+            and r["training"]["stop_reason"] == "diverged"
+        ), None)
+
+    def check_limits(self, label, budget_s):
+        """Stop before a step that the cap does not cover, or when the research plan changed during the run."""
+        mine = [r for r in run_queue.records(self.root) if r["config_path"].startswith(f"configs/{self.name}-")]
+        windows = [r["measurement"]["run"] for r in mine if r["measurement"]["run"]["elapsed_s"] is not None]
+        hours = (sum(w["elapsed_s"] for w in windows) + budget_s) / 3600
+        kilojoules = sum(self.energy(w) for w in windows if w["energy_j"]) / 1000
+        cap = self.cfg["cap"]
+        if hours > cap["hours"] or kilojoules > cap["kilojoules"]:
+            sys.exit(f"{label}: the cap is reached ({hours:.2f} of {cap['hours']} h with this step's budget, "
+                     f"{kilojoules:.0f} of {cap['kilojoules']} kJ)")
+        if len({r["protocol"]["commit"] for r in mine}) > 1:
+            sys.exit(f"{label}: the research plan changed during the run, so analyze.py would refuse the records")
+
+    def step(self, name, script, tables, seed=None):
+        """Write and commit configs/<settings name>-<name>.toml, run the script on it, and return its record."""
+        config = f"configs/{self.name}-{name}.toml"
+        text = f"# Written by scripts/run_w1.py from {self.settings}; do not edit.\n" + toml(
+            {**tables, **{key: self.cfg[key] for key in SHARED}})
+        path = self.root / config
+        if not path.is_file() or path.read_text(encoding="utf-8") != text:
+            path.write_text(text, encoding="utf-8", newline="\n")
+        # Checked apart from the write: a stop between the two leaves the file uncommitted.
+        if config in run_queue.uncommitted(self.root):
+            run_queue.git(self.root, "add", "--", config)
+            run_queue.git(self.root, "commit", "-q", "-m", f"chore: add W1 run config {name}", "--", config)
+        budget_s = tables["train"]["budget_s"] if "train" in tables else 0.0
+        return self.run({"script": script, "config": config, "seed": seed, "since": None}, budget_s)
+
+    def run(self, step, budget_s=0.0):
+        label = f"{step['script']} {step['config']}" + ("" if step["seed"] is None else f" seed {step['seed']}")
+        record = self.result(step)
+        if record is None:
+            self.check_limits(label, budget_s)
+            code, interrupted, _ = run_queue.attempt(step, self.root, label)
+            record = self.result(step)
+            if interrupted or record is None:
+                sys.exit(f"{label}: exit code {code}; the run stops here. Find the cause, then call the same command")
+        print(f"{label}: {record['run_id']} ({record['status']})", flush=True)
+        return record
+
+    def tables(self, kind, **tables):
+        return {"run": {"kind": kind}, "measure": self.cfg["measure"], **tables}
+
+    def record_path(self, record):
+        return (measure.RECORDS / f"{record['run_id']}.json").as_posix()
+
+    def val_error(self, record):
+        """Best validation error of a training record, or None when it diverged."""
+        if record["status"] != "completed":
+            return None
+        return json.loads(artifact(self.root, record, "history.json"))["val_error"]
+
+
+def run_study(s):
+    cfg, root = s.cfg, s.root
+    targets, trials, seeds = cfg["gate"]["targets"], cfg["trials"], cfg["seeds"]
+
+    # The solver check counts only when it ran on the current solver code.
+    solver = "src/pinn_energy_break_even/classical.py"
+    since = run_queue.git(run_queue.CODE, "log", "-1", "--format=%H", "--", solver)
+    verify = s.run({"script": "verify_classical", "config": cfg["sources"]["verify"], "seed": None, "since": since})
+
+    keep = ("gate", "reference", "sweep", "classical")
+    source = s.source("reference")
+    references = s.step("reference", "make_reference", s.tables("reference", **{k: source[k] for k in keep if k in source}))
+    refs_path = references["accuracy"]["reference_path"]
+    source = s.source("sweep")
+    source["sweep"]["references"] = refs_path
+    solver_defaults = source["classical"]
+    sweep = s.step("sweep", "sweep_classical", s.tables("sweep", **{k: source[k] for k in keep if k in source}))
+    sweep_path = sweep["accuracy"]["errors_path"]
+    swept = json.loads(artifact(root, sweep, "sweep.json"))
+    # The cheapest passing setting by energy and by runtime; one entry when both are the same.
+    picks = {t: sorted(set(swept["chosen"][repr(t)].values()), key=str) for t in targets}
+    if any(None in p for p in picks.values()):
+        sys.exit(f"no classical setting passes every target on the validation set: {swept['chosen']}")
+
+    def train(name, recipe, kind, seed, share=1.0):
+        t = {**cfg["train"], **recipe.get("train", {}), "references_path": refs_path}
+        # Recorded only: training does not read the target.
+        t["target_relative_l2"] = min(targets)
+        for key in ("adam_steps", "lbfgs_max_iter", "lbfgs_max_eval"):
+            t[key] = round(t[key] * share)
+        return s.step(f"{name}-{recipe['name']}", "train_pinn",
+                      s.tables(kind, pinn={**cfg["pinn"], **recipe.get("pinn", {})}, train=t), seed)
+
+    recipes = {r["name"]: r for r in cfg["recipes"]}
+    tuned = {}
+    for name, recipe in recipes.items():
+        record = train("tune", recipe, "tuning", seeds["search"])
+        tuned[name] = (record, s.val_error(record))
+    chosen = {t: pick_recipe(tuned, t, lambda r: s.energy(r["measurement"]["training"])) for t in targets}
+    if None in chosen.values():
+        sys.exit("every recipe of the seed-0 search diverged")
+    print(f"picked recipes: {chosen}; validation errors: { {n: e for n, (_, e) in tuned.items()} }", flush=True)
+
+    query_s = {}
+    for name in dict.fromkeys(chosen.values()):
+        recipe, picked = recipes[name], tuned[name][0]
+        pilots = [train("pilot", recipe, "prediction", seed, cfg["predict"]["fraction"]) for seed in seeds["pilot"]]
+        pilots = [r for r in pilots if r["status"] == "completed"]
+        if not pilots:
+            sys.exit(f"every pilot of recipe {name} diverged, so there is no query time and no prediction")
+        # The same cost as in the analysis: the rest of the search, the W0 check and the validation references.
+        others = [r for r, _ in tuned.values() if r is not picked]
+        others += [json.loads((root / p).read_text(encoding="utf-8")) for p in cfg["sources"]["other_tuning"]]
+        windows = [r["measurement"]["run"] for r in others] + [references["phases"]["val_references"]]
+        p = {k: v for k, v in cfg["predict"].items() if k != "fraction"} | {
+            "targets": [t for t in targets if chosen[t] == name], "counters": s.counters, "sweep_path": sweep_path,
+            "pilot_records": [s.record_path(r) for r in pilots],
+            "t_tune_j": sum(map(s.energy, windows)), "t_tune_s": sum(w["elapsed_s"] for w in windows),
+        }
+        for place in trials["placements"]:
+            pinn = {**cfg["pinn"], **recipe.get("pinn", {}), "device": place}
+            record = s.step(f"predict-{name}-{place}", "predict_break_even", s.tables("prediction", pinn=pinn, predict=p))
+            block = record["measurement"]["query_block"]
+            query_s[name, place] = block["elapsed_s"] / block["query_count"]
+
+    attempts = {
+        name: [tuned[name][0], *(train("train", recipes[name], "training", seed) for seed in seeds["full"])]
+        for name in dict.fromkeys(chosen.values())
+    }
+
+    def gate(name, target, **tables):
+        [method] = {"classical", "pinn"} & set(tables)
+        g = {**cfg["gate"], "method": method, "target": target, "references": refs_path}
+        del g["targets"]
+        return s.step(f"gate-{name}", "gate", s.tables("gate", gate=g, **tables))
+
+    def trial(name, target, method, gate_record, seed, threads, k, active, rise_s=0.0, **tables):
+        t = {key: trials[key] for key in ("blocks", "gap_s", "min_order", "verify_cases")} | {
+            "method": method, "target": target, "threads": threads, "seed": seed, "queries_per_block": k,
+            "rise_discard_s": rise_s, "active_counters": active, "verify_record": s.record_path(verify),
+            "gate_record": s.record_path(gate_record),
+        }
+        # run_trials.py reads [classical] for every method.
+        record = s.step(f"trial-{name}", "run_trials", s.tables("trial", trials=t, **{"classical": {}, **tables}))
+        shortest = min(b["elapsed_s"] for b in record["measurement"]["query_blocks"])
+        if shortest < trials["min_block_s"]:
+            print(f"WARNING: {record['run_id']} has a block of {shortest:.2f} s, below {trials['min_block_s']} s")
+        return record
+
+    def passed(record):
+        return record["accuracy"]["passes"] is True
+
+    n_heldout = cfg["params"]["n_heldout"]
+    cpu = [c for c in s.counters if not c.startswith("gpu-")]
+    gates = {}
+    for t in targets:
+        name = chosen[t]
+        judged = {}
+        pinn = {**cfg["pinn"], **recipes[name].get("pinn", {})}
+        for r in attempts[name]:
+            if r["status"] == "completed":
+                model = {"path": r["model_path"], "sha256": r["model_sha256"]}
+                judged[r["run_id"]] = gate(f"pinn-{t}-seed-{r['training_seed']}", t, pinn=pinn, model=model)
+        deployed = min((r for r in attempts[name] if r["status"] == "completed"), key=s.val_error)
+        classical = {}
+        for i in picks[t]:
+            setting = {k: v for k, v in swept["candidates"][i].items()
+                       if k in ("n_cells", "method", "amg_reuse", "rtol") and v is not None}
+            extra = {k: v for k, v in solver_defaults.items() if k != "threads"}
+            classical[i] = ({**extra, **setting}, gate(f"classical-{t}-{i}", t, classical={**extra, **setting}))
+        gates[t] = (pinn, deployed, judged, classical)
+
+    # All trials run back to back, with the classical solver first and last, so one power state covers both methods.
+    analyses = []
+    for t, (pinn, deployed, judged, classical) in gates.items():
+        verdict = judged[deployed["run_id"]]
+        for i, (setting, classical_gate) in classical.items():
+            k = block_size(swept["candidates"][i]["per_query"]["elapsed_s"], trials, n_heldout)
+            rest = (t, "classical", classical_gate)
+            args = {"threads": solver_defaults["threads"], "k": k, "active": cpu, "classical": setting}
+            runs = [trial(f"classical-{t}-{i}-1", *rest, seed=0, **args)] if passed(classical_gate) else []
+            if passed(classical_gate) and passed(verdict):
+                model = {"path": deployed["model_path"], "sha256": deployed["model_sha256"]}
+                for place in trials["placements"]:
+                    on_gpu = place != "cpu"
+                    runs.append(trial(
+                        f"pinn-{t}-{place}", t, "pinn", verdict, seed=0, threads=trials["pinn_threads"],
+                        k=block_size(query_s[chosen[t], place], trials, n_heldout),
+                        active=s.counters if on_gpu else cpu, rise_s=trials["gpu_rise_discard_s"] if on_gpu else 0.0,
+                        pinn={**pinn, "device": place}, model=model,
+                    ))
+            if passed(classical_gate):
+                runs.append(trial(f"classical-{t}-{i}-2", *rest, seed=1, **args))
+            # A target that the deployed seed missed is missed, whatever the other seeds did.
+            pinn_gates = list(judged.values()) if passed(verdict) else [verdict]
+            analyses.append((t, i, runs + pinn_gates + [classical_gate]))
+
+    for t, i, recs in analyses:
+        source = s.source("analyze")
+        tried = attempts[chosen[t]]
+        source["analysis"].update(
+            records=[s.record_path(r) for r in [*(r for r, _ in tuned.values()), *tried[1:], *recs]],
+            attempts=[s.record_path(r) for r in tried], other_tuning=cfg["sources"]["other_tuning"],
+            val_references=s.record_path(references),
+        )
+        for unused in ("predictor_model", "agreement_factor"):
+            source["analysis"].pop(unused, None)
+        s.step(f"analyze-{t}-{i}", "analyze", {k: source[k] for k in ("run", "measure", "analysis")})
+
+
+def export(s):
+    """Copy the JSON outputs of this run to experiments/<settings name>/ and commit them; models and arrays stay out."""
+    folder = Path("experiments", s.name)
+    for r in run_queue.records(s.root):
+        if r["config_path"].startswith(f"configs/{s.name}-"):
+            for path in sorted((s.root / measure.OUTPUTS / r["run_id"]).glob("*.json")):
+                # history.json has one entry per Adam step; checks.json holds the validation curve.
+                if path.name != "history.json":
+                    (s.root / folder / r["run_id"]).mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(path, s.root / folder / r["run_id"] / path.name)
+    run_queue.git(s.root, "add", "--", folder.as_posix())
+    if run_queue.uncommitted(s.root):
+        run_queue.git(s.root, "commit", "-q", "-m", "chore: add the JSON outputs of the W1 run")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--config", type=Path, required=True, help="settings file, configs/w1-run.toml")
+    parser.add_argument("--root", type=Path, required=True, help="repository root; records and outputs are under it")
+    args = parser.parse_args()
+    if sys.platform == "win32":
+        # ES_CONTINUOUS | ES_SYSTEM_REQUIRED: no sleep while this process lives.
+        ctypes.windll.kernel32.SetThreadExecutionState(0x80000001)
+    root = args.root.resolve()
+    study = Study(args.config.resolve(), root)
+    run_queue.commit_left(root)
+    run_study(study)
+    export(study)
+    print("W1 run finished", flush=True)
+
+
+if __name__ == "__main__":
+    main()
