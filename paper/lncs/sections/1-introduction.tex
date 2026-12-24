@@ -1,39 +1,34 @@
 \section{Introduction}\label{sec:intro}
 
-Temperature affects how fast a chip can run, how long it lasts and whether it is safe to operate. Excess heat can make a chip slower, less reliable and shorter-lived~\cite{liu2023deepoheat}. The problem is harder in a stacked 3D chip, because heat made in one layer has to pass through other layers before it can leave~\cite{yu2026deepoheatv1}. Chip designers therefore use thermal simulation to find the hot regions and to keep the chip within its temperature limits~\cite{liu2023deepoheat,yu2026deepoheatv1}. One simulation is not enough. In a published search for a cooler chip layout, the design changed over 1{,}000 steps, and each step needed a new thermal check. With a classical solver this search took 4.94\,h~\cite{yu2026deepoheatv1}.
+A chip gets hot when it works. Too much heat makes it slower, less reliable and shorter-lived~\cite{liu2023deepoheat}. In a stacked 3D chip the problem is harder, because the heat of one layer has to pass through other layers before it can leave~\cite{yu2026deepoheatv1}. So designers calculate temperature maps to find the hot regions before the chip is made. One map is not enough. In a published search for a cooler layout, the design changed 1{,}000 times, and every change needed a new thermal check. With a classical solver this search took 4.94\,h~\cite{yu2026deepoheatv1}.
 
-Cooling is a design choice that needs the same repeated work. The top and bottom faces of a chip can remove heat at different rates, and each pair of rates gives a different temperature map. We study this on one three-layer chip that follows DeepOHeat-v1~\cite{yu2026deepoheatv1}. Its layout, materials and ten heat sources stay fixed. Stronger cooling on both faces lowers its hottest point from 21.9\,K to 8.8\,K above ambient (Fig.~\ref{fig:chip-cooling}). A query gives one cooling pair, and the answer is the temperature rise at the same set of points throughout the chip.
+There are two ways to get these maps. A classical solver cuts the chip into small cells, writes a heat balance for each cell and solves all the balances together. It needs no training. But when the design or the cooling changes, it has to solve again. In this paper we call this a \emph{query}: one new cooling condition, answered with the temperature map of the entire chip.
 
-The usual way to compute each map is a classical solver. A finite-difference solver divides the chip into small cells and balances the heat in each one. We trust it because we can check its error against an exact solution or a finer grid. One solve can be fast and use little energy. In our one-dimensional pilot, the setting that met the $10^{-3}$ target took 0.389\,ms and 17.0\,mJ per query (Table~\ref{tab:w0-pilot}). The solver can also reuse the grid and the parts of the matrix that do not depend on cooling. But every new cooling pair still needs a new solve, so the total cost keeps growing.
+A physics-informed neural network (PINN)~\cite{raissi2019} works in a different way. We train it once so that it follows the heat equation. After that, one fast calculation gives the map for any cooling condition in its range. The training does not need any solved example. But it uses a lot of energy, and we pay for it before the first map. In one published case the training took about 2\,h, which is as long as about 60 runs of the commercial solver it was compared with~\cite{liu2023deepoheat}.
 
-A parametric physics-informed neural network (PINN)~\cite{raissi2019} spreads the work differently. Its inputs are a point in the chip and a cooling pair, so one trained network covers the whole range of settings. During training, it learns to satisfy the heat equation and the conditions at the faces and between the layers. After training, a new pair needs only one forward pass. But the training is paid before the first useful answer. In the cooling case of DeepOHeat, the trained network answered 1200 times faster than a commercial solver on the same CPU. This speedup counts only the prediction time. The training took about 2\,h, which is as long as about 60 runs of that solver at 2\,min each~\cite{liu2023deepoheat}.
+\begin{figure}[!tb]
+\centering
+\input{figures/idea}
+\caption{The idea of a break-even point. This is a drawing and not a measurement.}\label{fig:idea}
+\end{figure}
 
-A PINN therefore saves cost only after enough queries. We ask how many queries, if any, it needs to repay its training. If a method costs $S$ once and $e$ per query, $N$ queries cost $S+Ne$. We use P for the PINN and C for the classical solver. If the PINN has the higher setup cost and the lower per-query cost, the two costs meet at the break-even point $\Nstar=(\SP-\SC)/(\eC-\eP)$. This formula is not new~\cite{mcgreivy2024,winkler2026}, but its terms are hard to measure fairly.
+Figure~\ref{fig:idea} shows how we compare the two. The line of the solver starts near zero and goes up with every query. The line of the PINN starts high because of the training. If a PINN query is cheaper, its line goes up more slowly, and at some point the two lines meet. This is the break-even point. From there on, the PINN is the cheaper choice. But if a PINN query costs more, the lines never meet, and no number of queries can cover the training.
 
-First, $\SP$ is more than the final training run. The search for a usable recipe and the failed attempts also use electricity. Studies that report such runs do not add them to the cost~\cite{chuang2022,mishra2023}. Second, both methods must reach the same accuracy. In one study the classical solver ran to machine precision, while the largest pointwise error of the PINN was about $10^{-3}$ to $5\times10^{-3}$~\cite{markidis2021}. A ratio of the two runtimes then does not compare equal answers. We follow McGreivy and Hakim~\cite{mcgreivy2024} and use an efficient classical setting that meets the same error target. Third, green computing needs energy, not only runtime. A PINN on a GPU and a solver on a CPU use different power, so energy and runtime can rank the two methods in different orders. Energy reports should state which components they cover~\cite{henderson2020}, and energy estimates can be far from measured values~\cite{patterson2022,jay2023}. We therefore measure joules with hardware counters and report seconds separately.
+The formula behind this figure is known~\cite{mcgreivy2024,winkler2026}. The published numbers are still very different. One study reports about 70 and 646 queries~\cite{winkler2026}, and another one reports a few thousand for one problem and more than a million for another~\cite{zhang2026}. It is hard to see why, because three things change from study to study. First, the solver is often much more accurate than the network, so it does work that the comparison does not need. Second, the search for good settings and the failed trainings are often not counted. Third, the cost is given in time. Time does not show the energy, because a GPU and a CPU do not draw the same power. So when we read a break-even number, we cannot tell how much of it comes from the network and how much from the solver beside it.
 
-Section~\ref{sec:related} compares eleven published studies (Table~\ref{tab:lit}). The comparison shows five gaps:
+\pending{This paper separates the two. We train PINNs for one three-layer chip and compare the same networks with one classical solver that we run in five ways. In the first way the solver works on a fine grid and starts from nothing for every query. In each next way we remove one weakness. The last one is the fastest solver we know for this chip. All five must pass the same accuracy check as the PINN. So if the break-even point moves, the solver is the reason. We measure the energy of the CPU and the GPU, and we count every training attempt.}
 
-\begin{itemize}
-\item None of the studies measures energy for both a neural PDE solver and a classical solver.
-\item None gives a break-even point for a physics-trained model at matched accuracy with tuning and failed runs counted.
-\item None shows how the break-even point changes with the accuracy target, the number of parameters, the PDE or the device.
-\item None predicts the break-even point from a short pilot and then checks the prediction.
-\item None counts the cost of a physics-trained warm start in an energy break-even against a multigrid solver.
-\end{itemize}
+We use two test problems. W0 is a very simple chip with a known exact answer, and we use it to check our method. W1 is the real test, a 3D chip with three layers and ten heat sources. In a first W1 run, the PINN was accurate enough at the 1\% target and only just at the 0.1\% target. But each of its queries took longer than a query of the solver, so there was no break-even point in time. A short check, made before any training, had said the same.
+\pending{In a second run we used all five solvers. Against the first one, the networks cover their training energy after \val{J-1-fine-n} queries at the 1\% target. Against the fifth one, they never do.}
+% Other endings: "Against the fifth one, they need Y queries." / "They do not cover it against any of the five."
 
-Our contribution is a measurement, not a new formula. Figure~\ref{fig:overview} shows how it works. We choose the cheapest classical setting that meets the accuracy target. We train the PINN and record every attempt, including failed ones. Both methods then face the same accuracy gate on held-out cooling pairs. If both pass, we measure blocks of queries and compute the break-even point, in joules and in seconds. If one fails, the failure and its cost are the result.
-
-We use two workloads. W0 is a one-dimensional pilot with an exact solution, and W1 is the three-layer chip. W1 is harder, because heat spreads in three dimensions through layers with different conductivities. In the W0 pilot, the classical solver passed both accuracy targets, and the PINN missed both after 84.8\,kJ of training. In a later check, a network split at the faces of the heat layer met the $10^{-2}$ target but not $10^{-3}$. The main W1 trials have not run, so this paper reports no measured break-even point yet.
-
-The contributions are:
+The contributions of this paper are:
 
 \begin{itemize}
-\item A protocol and code that measure the energy and runtime break-even point of a PINN against an error-matched classical solver, with tuning and failed runs counted.
-\item A plan for a break-even map over accuracy target, device, number of parameters and PDE type.
-\item A pilot predictor of the break-even point, fixed before the trials and checked after them.
-\item A physics-trained warm start, with its training cost counted in the same energy break-even.
-\item Open release of the code and the run records.
+\item \pending{We measure how far the break-even point of the same trained networks moves when only the classical solver changes. We give it in energy and in time, at the same accuracy, with all training counted.}
+\item We test a short check that runs before the training and says if a PINN can cover its cost at all.
+\item We give four simple steps that help a designer decide if training is worth it.
+\item We release the code and the records of all runs, also of the failed ones.
 \end{itemize}
 
-Section~\ref{sec:related} reviews related work, and Section~\ref{sec:method} describes the methodology. Section~\ref{sec:impl} is kept for the implementation. Section~\ref{sec:results} reports the W0 pilot, and Section~\ref{sec:conclusion} concludes the paper.
+Section~\ref{sec:related} looks at earlier work. Sections~\ref{sec:method} and~\ref{sec:impl} explain the method and the runs. Section~\ref{sec:results} gives the results, Section~\ref{sec:discussion} explains what they mean for other problems, and Section~\ref{sec:conclusion} concludes the paper.

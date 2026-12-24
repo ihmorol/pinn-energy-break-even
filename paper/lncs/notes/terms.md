@@ -18,6 +18,11 @@ One name per concept, used in every section, table and caption. "Avoid" lists na
 | study electricity ledger | All electricity the study used, including development, debugging, gates and repeats; kept apart from the cost ledger | carbon footprint |
 | training attempt | One training run of one configuration and seed, ending with one run label | run (alone), trial (reserved for metered query trials) |
 | pass rate p_pass | Fraction of training attempts that pass the accuracy gate | success rate |
+| step (of the solver) | One of the five ways to run the classical solver, from 1 (fine grid) to 5 (direct). A later step has one weakness less | variant, level, baseline (only step 5 is our baseline) |
+| short check | The three measurements before training that say if a PINN can cover its cost. In the code and the plan it is the pilot predictor | quick check, pilot predictor (in the paper) |
+| first run, second run | The W1 main run of 23 and 24 December (PR 81), and the W1 rerun (PR 82) | main run, rerun (in the paper) |
+| map | The temperature rise at all points of G for one cooling pair | field, solution, answer grid |
+| cover its cost | What the PINN does at the break-even point | pay back, amortize |
 | accuracy target ε* | 10^-2 and 10^-3 (primary), 10^-4 (stretch) | tolerance (reserved for solver rtol) |
 | relative L2 error ε_rel | ‖θ − θ_ref‖₂ / ‖θ_ref‖₂ on G, per held-out parameter | accuracy, MAPE |
 | accuracy gate | The check on the held-out set that both methods must pass before metered trials; rule "worst" (candidate) | test, validation (validation is a different set) |

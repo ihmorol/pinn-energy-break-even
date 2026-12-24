@@ -1,32 +1,103 @@
-> Planning outline written before the first draft. The paper was shortened on 2026-12-03 (see `removed-material.md`); section titles are now Introduction, Related Work, Method, Implementation, Expected Results and Conclusion, and the table list is in `traceability.md` and the compiled PDF.
+# Paper outline
 
-# One-page outline
+Written 2026-12-24 with AI assistance (Claude Code). It replaces the planning outline of 2026-12-03 (`git show c1ee213:paper/lncs/notes/outline.md`). The draft in `sections/` follows it.
 
-Checked against docs/research-plan.md (goal, C1 to C5, Q1 to Q7, scope, stages, limits of claims) on 2026-12-03 before drafting. Result of the check is at the end.
+"Rerun" means the part needs the W1 rerun of PR 82, which had not run when this was written. Everything else rests on saved records.
 
-| Sec. | Main point | Opener idea | Bridge to next | Tables and figures |
-|---|---|---|---|---|
-| Abstract | Spine in about 230 words: problem, gap, measurement design, hypotheses, meaning | — | — | 5 keywords |
-| 1 Introduction (≤2 pp) | Inference speedups hide training energy; nobody has metered both sides; we measure the existing break-even in joules | A chip designer's layout search needs many temperature solves; a trained PINN answers fast, but only after it is trained | "To show that these gaps are real, the next section compares the published work cell by cell." | none |
-| 2 Related Work and Gap Analysis (≤2 pp prose) | Five themes; each solves part of the problem and leaves energy, the full ledger, or the physics-trained case open | The gaps claimed above should come from the record, so we group the published work by what it measures | "The methodology answers G1 to G5 in that order." | Table 1 short literature comparison (+ Table A.1 full, appendix); Table 2 gap summary |
-| 3 Methodology (flexible) | The formula is borrowed; the contribution is what goes into each term and how it is metered | Notation first, then one subsection per gap | "The next section shows how each part is built in code and which values are fixed." | Table 3 notation; Table 4 cost ledger (what is charged where); Table 5 design choices; Fig. 1 overview (methodology-flowchart); Fig. 2 outcome classes (schematic, no data) |
-| 4 Implementation | What exists in code, what each script measures, the machine, how to rerun it | The method only counts if its values can be traced to files | "With the harness fixed, we can state in advance what each run would have to show." | Table 6 configuration; Table 7 energy measurement setup; Table 8 experiment matrix; Table 9 implementation status |
-| 5 Results (Expected) | Hypotheses with support and refute rules; empty result tables in the final layout | Nothing is measured on W1 yet; this section fixes what will count as evidence. Sec. 5.3 reports the W0 pilot, where the PINN missed its gate | "We close by tying these hypotheses back to the gaps and listing what could still mislead us." | Table 10 hypotheses; Table 11 pilot and verification checks (TBD); Table 12 W1 break-even (TBD); Table 13 ledger, predictor and warm start (TBD); Table 14 Stage 2 map (TBD); Fig. 3 placeholder cost lines; Fig. 4 placeholder map |
-| 6 Conclusion (≤2 pp) | Problem, gaps, design, expectations, limits, next steps | Return to the designer's question | — (end) | Table 15 threats to validity |
-| Appendix A | Full literature comparison | — | — | Table A.1 |
+## 1. The paper in one minute
 
-## Contributions (same order and scope in Sec. 1, Sec. 3 and Sec. 6)
+**Title:** One Network, Five Solvers: When Does a PINN Cover the Energy of Its Training?
 
-- C1 A protocol and harness that meter the energy and runtime break-even of a physics-trained PINN against an error-matched classical solver on one machine, with tuning and failed runs charged (G1, G2). Main claim.
-- C2 A plan for a break-even map over accuracy targets, parameter dimension, PDE type and device placement (G3); Stage 1 covers targets and placement on W1.
-- C3 A pilot predictor of N*, frozen before the trials and then checked (G4).
-- C4 A physics-trained warm start charged in the same energy break-even (G5).
-- C5 The open harness and run records (deliverable, not a novelty claim).
+**Message.** Whether a PINN covers its training energy depends on the solver that it is compared with, and a short check before training can tell which case you are in.
 
-## Check against the research plan
+**Story.** A designer needs many temperature maps of one chip. A classical solver pays a little for each map. A PINN pays a lot once, for the training, and then answers. We train one set of networks and compare it with five ways to run the same solver, from a careless one to the fastest one we know. All of them are accurate enough. The network stays the same, so only the solver can move the break-even point. We measure this in energy, on one PC, with every training attempt counted.
 
-- Goal and contributions C1 to C5 match research-plan Sec. 1 and 3. Questions Q1 to Q7 map to H1 to H8 (Q1→H3, Q2→H1, Q3→H4, Q4→interval widths in Table 12, Q5→H7, Q6→H5, H6, Q7→H8).
-- Workloads limited to W0, W1, W1b, W2, optional W3. No new workload or method is added. W1 is described as our own test chip (its values come from a preprint, which is not cited).
-- Stage 1 and Stage 2 kept apart; Stage 2 is presented as planned and not implemented.
-- Limits of claims (research-plan Sec. 10): no claim that PINNs win, that a break-even exists, or that energy and runtime rankings differ; these appear only as hypotheses.
-- Novelty: the formula and decision rules are cited as earlier work (published sources only: McGreivy and Hakim Eq. 1, Winkler and Stoll Eqs. 26 to 27); the claim is the measurement.
+**What is new, as far as our search goes:**
+
+| Earlier work | What it shows | What it does not show |
+|---|---|---|
+| McGreivy and Hakim 2024 | 79% of the reviewed articles had a weak baseline. They redid ten studies with stronger solvers | Speed only. No break-even point per solver, no energy |
+| Zhang et al. 2026 (NeurIPS) | Break-even counts at matched error for many models | Models trained on solver data, time only, one baseline per error level |
+| Winkler and Stoll 2027 | Break-even counts of about 70 and 646 | Trained on solver data, accuracy not matched, time only |
+| This paper | How far the break-even point of one physics-trained network moves when only the solver changes, in measured energy, and whether a check before training sees it | One chip, one PC |
+
+Two searches on 2026-12-24 and the 59 papers in our evidence table did not show a study that does this. We did not search Scopus or Web of Science, and the paper says so.
+
+**What we may not say:** that PINNs never cover their cost; that nobody has a break-even point for a PINN (Li et al. 2026 give one, in time, without matched accuracy); that the formula or the advice to use a strong baseline is new; that steps 1 and 2 of the ladder are our baseline; the energy result of the first run without its condition.
+
+## 2. The flow
+
+The flow comes from the two explainer videos, because people could follow those. Each part answers the question that the part before it leaves open.
+
+| Question of the reader | Where |
+|---|---|
+| Why does anyone need so many temperature maps? | 1, first paragraphs |
+| How can the total cost of two methods be compared? | 1, Fig. 1 |
+| So why is the answer not known already? | 1, then 2 |
+| What exactly do you compare, and is it fair? | 3 and 4 |
+| Does your method work at all? | 5.1, W0 |
+| Was the PINN good enough on a real chip, and did it cover its cost? | 5.2, first run |
+| Is that because of the PINN or because of your solver? | 5.3, the ladder |
+| Could you have known this before training? | 5.4, the quick check |
+| What should I do with my own problem? | 6 |
+
+## 3. Section by section
+
+| Section | Words | What it holds | State |
+|---|---:|---|---|
+| Abstract | 239 | Problem, question, what we did, what we found, what to do with it | Two sentences rerun |
+| 1 Introduction | about 850 | Many maps; solver pays each time, PINN pays first; Fig. 1; why the answer is unclear; what we do; contributions | One paragraph rerun |
+| 2 Related Work | about 700 | PINN against solver; one network for many queries; who counted a break-even point; weak baselines and energy; the gap in one paragraph; Tables 1 and 2 | Done |
+| 3 Methodology | about 1,900 | 3.1 chip and query. 3.2 break-even point and lower bound. 3.3 one solver, five steps. 3.4 the PINN. 3.5 accuracy check and energy. 3.6 quick check | Done |
+| 4 Implementation | about 370 | PC and counters, settings, the two W1 runs and why there are two | Done |
+| 5 Results | about 1,400 | 5.1 W0. 5.2 W1 first run. 5.3 the ladder. 5.4 the quick check | 5.3 and half of 5.4 rerun |
+| 6 Discussion | about 650 | Why the answer moves; when a PINN can cover its cost; what to do before training; limits | First part rerun |
+| 7 Conclusion | about 250 | Answer, advice, next steps | One paragraph rerun |
+
+## 4. How the rerun gets into the paper
+
+1. `w1-values.tex` holds the W1 numbers of the tables and every number of the rerun. Until the run is done, its keys are missing, the PDF shows an orange [rerun], and the LaTeX log names each missing key.
+2. `python paper/lncs/figures/src/make_w1.py` reads the records and writes that file, the ladder table and the ladder figure. Nobody types a number by hand.
+3. Sentences whose meaning depends on the rerun are inside `\pending{...}` and are orange in the PDF. They are written for the result that the plan expects. The other possible endings are in a comment directly under each one. After the run, choose the right sentence and remove `\pending`.
+4. When no orange is left, set `\reruntrue` in `main.tex`. The build then stops with an error if a value is still missing.
+
+What the plan expects (research plan Sec. 8, estimates and not results): against step 1 a break-even point after some tens to about 2,000 queries, against step 5 none at 1e-3 and none or a near tie at 1e-2.
+
+| If the rerun shows | Change |
+|---|---|
+| What we expect | Only remove `\pending` |
+| A break-even point against all five steps | Title and message stay. Abstract, 5.3, 6.1 and 7 say how far the point moves instead of where it disappears |
+| No break-even point even at step 1 | The message becomes "not even against a careless solver". 6.1 explains why |
+| The PINN misses the target | 5.3 reports the miss and its cost at that target, and the ladder is given for the other one |
+| No rerun before the deadline | Take out 5.3 and the rows marked rerun, and use the first run alone. Change the title, one sentence of the abstract and the first contribution too, because they are about the five solvers. The quick check and the guide still stand |
+
+## 5. Figures and tables
+
+| Item | Source |
+|---|---|
+| Fig. 1, the idea of a break-even point (a drawing, no data) | `figures/idea.tex` |
+| Fig. 2 and 3, the W1 chip and four cooling cases | `figures/src/make_chip.py` |
+| Fig. 4, what we do, in six boxes | `figures/overview.tex` |
+| Fig. 5, W0 errors | `figures/src/make_results.py` |
+| Fig. 6, W1 error during training | `figures/src/make_w1.py`, first run |
+| Fig. 7, break-even point at each step (rerun) | `figures/src/make_w1.py` |
+| Tables: literature, gaps, symbols, five steps, counted costs, settings, W0, W1 first run, ladder (rerun), hypotheses, other studies, limits | `tables/` |
+
+Left out and still in Git: the 16-box protocol figure, `chip-heat`, `w0-pilot-recipes`, `w0-pilot-heldout`, `w0-setup-bound`, `attempt-states`, `study-energy`, `w1-query`, and both algorithms.
+
+## 6. Where the numbers come from
+
+| Numbers | Source |
+|---|---|
+| W1 first run | `experiments/w1-run/20261223T201100Z-analyze/analysis.json` (1e-2) and `20261223T201109Z-analyze/analysis.json` (1e-3), through `make_w1.py` |
+| Classical query, own devices only | `make_w1.py`, from the CPU package values of the four classical trials. Calculated after the result was known |
+| Time and energy of the check, the trainings and the references | Sums over the 31 records of 23 and 24 December, through `make_w1.py` |
+| W0 | `make_results.py` and the W0 records |
+| Published costs | Notes in `references/`. For the two DeepOHeat papers, `traceability.md`. They were read by an AI agent, so a member must check the pages |
+
+## 7. For the owner to decide
+
+1. **Title.** The new one is a suggestion.
+2. **Li et al. 2026.** It is a preprint, so the rule of 2026-12-03 keeps it out. It is the closest PINN result. The sentence that names it is ready as a comment in `2-related-work.tex` and in `tables/other-studies.tex`.
+3. **Jediný 2025** (bachelor's thesis, energy from chip power ratings). Issue #79 asks for it after a member has read the pages. The sentence is ready as a comment in `2-related-work.tex`.
+4. **Disclosure of Interests.** Only the authors can fill it in.

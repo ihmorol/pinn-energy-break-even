@@ -16,12 +16,6 @@ Chung, J.W., Ma, J.J., Wu, R., Liu, J., Kweon, O.J., Xia, Y., Wu, Z.,
   Systems 38 (NeurIPS 2025), Datasets and Benchmarks Track. pp. 121191--121219
   (2025). \doi{10.52202/085713-3652}
 
-\bibitem{deryck2024}
-De~Ryck, T., Bonnet, F., Mishra, S., de~B{\'e}zenac, E.: An operator
-  preconditioning perspective on training in physics-informed machine learning.
-  In: The Twelfth International Conference on Learning Representations (ICLR
-  2024) (2024), checked at proceedings.iclr.cc
-
 \bibitem{eshaghi2026}
 Eshaghi, M.S., Anitescu, C., Valizadeh, N., Wang, Y., Zhuang, X., Rabczuk, T.:
   {NOWS}: Neural operator warm starts for accelerating iterative solvers.
@@ -45,7 +39,7 @@ Hao, Z., Yao, J., Su, C., Su, H., Wang, Z., Lu, F., Xia, Z., Zhang, Y., Liu,
 Henderson, P., Hu, J., Romoff, J., Brunskill, E., Jurafsky, D., Pineau, J.:
   Towards the systematic reporting of the energy and carbon footprints of
   machine learning. Journal of Machine Learning Research  \textbf{21}(248),
-  1--43 (2020), checked at jmlr.org/papers/v21/20-312.html
+  1--43 (2020)
 
 \bibitem{jay2023}
 Jay, M., Ostapenco, V., Lef{\`e}vre, L., Trystram, D., Orgerie, A.C., Fichel,
@@ -64,7 +58,7 @@ Khan, K.N., Hirki, M., Niemi, T., Nurminen, J.K., Ou, Z.: {RAPL} in action:
 Krishnapriyan, A.S., Gholami, A., Zhe, S., Kirby, R.M., Mahoney, M.W.:
   Characterizing possible failure modes in physics-informed neural networks.
   In: Advances in Neural Information Processing Systems 34 (NeurIPS 2021). pp.
-  26548--26560 (2021), checked at proceedings.neurips.cc
+  26548--26560 (2021)
 
 \bibitem{liu2023deepoheat}
 Liu, Z., Li, Y., Hu, J., Yu, X., Shiau, S., Ai, X., Zeng, Z., Zhang, Z.:
@@ -83,12 +77,6 @@ McGreivy, N., Hakim, A.: Weak baselines and reporting biases lead to
   equations. Nature Machine Intelligence  \textbf{6}(10),  1256--1269 (2024).
   \doi{10.1038/s42256-024-00897-5}
 
-\bibitem{mishra2023}
-Mishra, S., Molinaro, R.: Estimates on the generalization error of
-  physics-informed neural networks for approximating {PDEs}. IMA Journal of
-  Numerical Analysis  \textbf{43}(1),  1--43 (2023).
-  \doi{10.1093/imanum/drab093}
-
 \bibitem{patterson2022}
 Patterson, D., Gonzalez, J., H{\"o}lzle, U., Le, Q., Liang, C., Munguia, L.M.,
   Rothchild, D., So, D.R., Texier, M., Dean, J.: The carbon footprint of
@@ -100,13 +88,6 @@ Raissi, M., Perdikaris, P., Karniadakis, G.E.: Physics-informed neural
   networks: A deep learning framework for solving forward and inverse problems
   involving nonlinear partial differential equations. Journal of Computational
   Physics  \textbf{378},  686--707 (2019). \doi{10.1016/j.jcp.2018.10.045}
-
-\bibitem{rathore2024}
-Rathore, P., Lei, W., Frangella, Z., Lu, L., Udell, M.: Challenges in training
-  {PINNs}: A loss landscape perspective. In: Proceedings of the 41st
-  International Conference on Machine Learning (ICML 2024). Proceedings of
-  Machine Learning Research, vol.~235, pp. 42159--42191 (2024), checked at
-  proceedings.mlr.press/v235
 
 \bibitem{sukumar2022}
 Sukumar, N., Srivastava, A.: Exact imposition of boundary conditions with
@@ -126,38 +107,16 @@ Urb{\'a}n, J.F., Stefanou, P., Pons, J.A.: Unveiling the optimization process
   be? Journal of Computational Physics  \textbf{523},  113656 (2025).
   \doi{10.1016/j.jcp.2024.113656}
 
-\bibitem{wang2021gradient}
-Wang, S., Teng, Y., Perdikaris, P.: Understanding and mitigating gradient flow
-  pathologies in physics-informed neural networks. SIAM Journal on Scientific
-  Computing  \textbf{43}(5),  A3055--A3081 (2021). \doi{10.1137/20M1318043}
-
 \bibitem{wang2021deeponet}
 Wang, S., Wang, H., Perdikaris, P.: Learning the solution operator of
   parametric partial differential equations with physics-informed {DeepONets}.
   Science Advances  \textbf{7}(40),  eabi8605 (2021).
   \doi{10.1126/sciadv.abi8605}
 
-\bibitem{wang2022ntk}
-Wang, S., Yu, X., Perdikaris, P.: When and why {PINNs} fail to train: A neural
-  tangent kernel perspective. Journal of Computational Physics  \textbf{449},
-  110768 (2022). \doi{10.1016/j.jcp.2021.110768}
-
 \bibitem{winkler2026}
 Winkler, G., Stoll, M.: No free lunch in flow surrogates under time-varying
   boundary conditions: A two-regime study. Journal of Computational Science
   \textbf{102},  103075 (2027). \doi{10.1016/j.jocs.2026.103075}
-
-\bibitem{wu2023}
-Wu, C., Zhu, M., Tan, Q., Kartha, Y., Lu, L.: A comprehensive study of
-  non-adaptive and residual-based adaptive sampling for physics-informed neural
-  networks. Computer Methods in Applied Mechanics and Engineering
-  \textbf{403},  115671 (2023). \doi{10.1016/j.cma.2022.115671}
-
-\bibitem{xu2025}
-Xu, C., Liu, D., Nassereldine, A., Xiong, J.: {FP64} is all you need:
-  Rethinking failure modes in physics-informed neural networks. In: Advances in
-  Neural Information Processing Systems 38 (NeurIPS 2025). pp. 158613--158634
-  (2025). \doi{10.52202/085713-4785}
 
 \bibitem{yang2024}
 Yang, Z., Adamek, K., Armour, W.: Accurate and convenient energy measurements
@@ -171,5 +130,11 @@ Yu, X., Liu, Z., Li, H., Li, Y., Ai, X., Zeng, Z., Young, I., Zhang, Z.:
   simulation and optimization in {3D-IC} design. IEEE Transactions on
   Components, Packaging and Manufacturing Technology  \textbf{16}(1),  82--96
   (2026). \doi{10.1109/TCPMT.2025.3619906}
+
+\bibitem{zhang2026}
+Zhang, Y., Roberts, N., Marwah, T., Khodak, M.: Breakeven complexity: A new
+  perspective on neural partial differential equation solvers. In: Advances in
+  Neural Information Processing Systems 39 (NeurIPS 2026) (2026),
+  \url{https://neurips.cc/virtual/2026/oral/148645}
 
 \end{thebibliography}
