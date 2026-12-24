@@ -118,7 +118,8 @@ def check_prediction(predicted, measured, factor):
 
     parts gives predicted over measured for each input, S_P at the measured pass rate, so a miss can be traced. correct
     needs the same answer to "is there a crossing?", and N* within the factor when there is one. It is None when either
-    side could not decide.
+    side could not decide. ratio reads the headline pass rate of the prediction. ratio_at_pass_rate uses the pass rate
+    that was measured, which no prediction can know, so it shows how good the costs alone were.
     """
     s_p = expected_setup(predicted["t_tune"], predicted["t_attempt"], measured["p_pass"])
     parts = {"s_p": s_p / measured["s_p"]}
@@ -127,6 +128,7 @@ def check_prediction(predicted, measured, factor):
     found = {"crossing_measured": True, "crossing_extrapolated": True, "no_crossing": False,
              "cheaper_at_first": False}.get(measured.get("outcome"))
     ratio = predicted["n_star"][0] / measured["n_star"] if says and found else None
+    known = n_star(s_p, *(predicted[k] for k in ("e_p", "s_c", "e_c"))) / measured["n_star"] if says and found else None
     correct = None if None in (says, found) else says == found and (ratio is None or 1 / factor <= ratio <= factor)
     return {"predicted_outcome": predicted["outcome"], "predicted_n_star": predicted["n_star"], "ratio": ratio,
-            "correct": correct, "parts": parts}
+            "ratio_at_pass_rate": known, "correct": correct, "parts": parts}

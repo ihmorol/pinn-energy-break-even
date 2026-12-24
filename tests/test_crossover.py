@@ -158,6 +158,9 @@ class PredictTest(unittest.TestCase):
         for n, correct in ((495.0 * 1.9, True), (495.0 * 2.1, False), (495.0 / 1.9, True)):
             check = crossover.check_prediction(predicted, {**measured, "n_star": n}, 2.0)
             self.assertIs(check["correct"], correct)
+            # The headline assumed that every attempt passes; at the measured rate of 0.5 N* is (1100 - 10) / 2.
+            self.assertAlmostEqual(check["ratio"], 495.0 / n, delta=1e-12)
+            self.assertAlmostEqual(check["ratio_at_pass_rate"], 545.0 / n, delta=1e-12)
         # S_P is compared at the measured pass rate: 900 + 100 / 0.5 = 1100, half of 2200.
         self.assertEqual(check["parts"], {"s_p": 0.5, "e_p": 1.0, "s_c": 1.0, "e_c": 1.0})
         none = {**measured, "n_star": None}

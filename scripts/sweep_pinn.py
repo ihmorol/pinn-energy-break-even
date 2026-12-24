@@ -4,7 +4,7 @@ The classical solver may use any grid that meets the target and fills G from it,
 [sweep] models names the trained model that is deployed there. Every grid of [sweep] query_cells is tried with every
 fill, and a setting passes when its worst validation error is within [sweep] safety times the target. The errors come
 first and are not timed. Then, for each fill_on, the n_timed smallest passing grids are timed: on one device a query
-with more points is not cheaper, so the larger ones need no timing, and each second here is charged to the PINN.
+with more points is not cheaper, so the larger ones need no timing.
 
 sweep.json has the keys of the classical sweep. Every setting is listed, with per_query null if it was not timed, and
 the cheapest one per target is chosen once by energy, over the counters in energy_counters, and once by runtime.

@@ -201,7 +201,7 @@ def main():
             f" {t['active_counters']}, the whole boundary is every counter"
         )
         if method != "pinn":
-            # The block of trials.json holds the count of every query; the record keeps those of one pass over the rows.
+            # trials.json holds the count of every query; the record keeps one count per held-out row of the first block.
             by_row = dict(zip(blocks[0]["order"], blocks[0]["iterations"]))
             record["solver"].update(method=c["method"], rtol=c.get("rtol"), iteration_counts=[by_row[i] for i in sorted(by_row)])
         if method != "classical":

@@ -18,7 +18,8 @@ Optional [analysis] keys, for one target per config:
 - earlier_search: trainings of earlier runs that led to this recipe list. They are not in the headline, which holds what
   someone pays who follows the list; with_earlier_search adds their whole cost. Only their cost is read.
 - predictions with recipe and agreement_factor: the prediction records, one per PINN device. Each cell then says how
-  the prediction for that recipe compares with the measurement.
+  the prediction for that recipe compares with the measurement. solver names the rows to read when a prediction holds
+  several classical solvers.
 
 Beside the headline, each cell has two more readings of the same trials. active_devices leaves out the GPU board for a
 method that does not use it (methodology Sec. 6); training still counts every counter. attempts_only leaves out the
@@ -125,7 +126,8 @@ def output(record, root):
 
 def add_prediction_checks(cells, predictions, a):
     """Compare each cell with the prediction for its recipe, target and PINN device; None when a trial drifted."""
-    rows = {(p["device"], r["target"]): r for p in predictions for r in p["rows"] if r["recipe"] == a["recipe"]}
+    rows = {(p["device"], r["target"]): r for p in predictions for r in p["rows"]
+            if r["recipe"] == a["recipe"] and r.get("solver") == a.get("solver")}
     for cell in cells:
         if "gate_missed" in cell:
             continue

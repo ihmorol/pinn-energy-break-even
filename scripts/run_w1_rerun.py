@@ -5,7 +5,7 @@ output grid G, every training ran its whole budget although the target was met l
 kind of chip was left out. Here the rules are the same for both methods. They are in docs/research-plan.md Sec. 8, "W1
 rerun". The records of the first run stay as they are; only the cost of its trainings is read.
 
-Order: solver check, references, one sweep per classical variant, a prediction per target before any training, the
+Order: solver check, references, one sweep per classical variant, a prediction per target and device before any training, the
 recipes of each target in order, seeds 1 and 2 of the recipe that is found, PINN query sweeps, gates, trials, analysis.
 Steps, records, cap and restarts work as in run_w1.py.
 
@@ -40,6 +40,39 @@ def recipes_of(cfg, target, refs_path):
                "train": {**cfg["train"], **changes[name].get("train", {}), **extra}}
         for name in cfg["search"]["order"][repr(target)]
     }
+
+
+def predict(s, target, recipes, classical, references):
+    """The short check of the paper at one target, made before any training: one record per device of the trials.
+
+    An untrained network costs the same per query, and the grid of the solver's choice is the best case for the PINN,
+    because it assumes that the network itself makes no error. Each prediction holds every classical variant, so the
+    check is tested on "yes" and on "no" answers. The recipes are probed once, on the training device; the trials use the
+    cheaper device, so the queries are timed on all of them.
+    """
+    cfg, val_refs = s.cfg, references["phases"]["val_references"]
+    against, home = cfg["predict"]["variant"], cfg["pinn"]["device"]
+    swept = classical[against][1]
+    pick = swept["chosen"][repr(target)]["by_runtime"]
+    if pick is None:
+        raise SystemExit(f"target {target}: no {against} setting passes on the validation set")
+    made = []
+    for device in dict.fromkeys([home, *cfg["trials"]["placements"]]):
+        query = {"device": device, "query_cells": swept["candidates"][pick]["n_cells"],
+                 "query_fill": cfg["classical"]["fill"], "fill_on": "host" if device == "cpu" else "device"}
+        # Away from the training device only queries are timed, so they get the thread count of the trials.
+        other = {} if device == home else {
+            "threads": cfg["pinn_sweep"]["threads"], "probe_record": s.record_path(made[0])}
+        made.append(s.step(f"predict-{target}-{device}", "predict_break_even", s.tables(
+            "prediction", pinn={**cfg["pinn"], "device": device}, predict={
+                **{k: v for k, v in cfg["predict"].items() if k != "variant"}, "targets": [target],
+                "counters": s.counters, "references_path": references["accuracy"]["reference_path"],
+                "sweep_paths": {name: r["accuracy"]["errors_path"] for name, (r, *_) in classical.items()},
+                "fixed_j": s.energy(val_refs), "fixed_s": val_refs["elapsed_s"],
+                "recipes": [{"name": n, "pinn": {**r["pinn"], **query}, "train": r["train"]}
+                            for n, r in recipes.items()],
+                **other})))
+    return made
 
 
 def search(s, target, recipes):
@@ -80,7 +113,7 @@ def run_rerun(s):
     source = s.source("reference")
     references = s.step("reference", "make_reference", s.tables(
         "reference", gate=source["gate"], reference=source["reference"], classical=cfg["reference_solver"]))
-    refs_path, val_refs = references["accuracy"]["reference_path"], references["phases"]["val_references"]
+    refs_path = references["accuracy"]["reference_path"]
 
     # Classical: one sweep per variant; variant -> (sweep record, sweep.json, [classical] table).
     classical = {}
@@ -97,29 +130,8 @@ def run_rerun(s):
                         s.tables("sweep", **{k: source[k] for k in ("gate", "sweep", "classical")}))
         classical[variant["name"]] = record, json.loads(artifact(s.root, record, "sweep.json")), source["classical"]
 
-    # The quick check of the paper, made before any training. An untrained network costs the same per query, and the
-    # grid of the solver's choice is the best case for the PINN: it assumes that the network itself makes no error.
-    # Every variant gets its own prediction, so the check is tested on "yes" and on "no" answers. The recipes are probed
-    # once, in the first prediction of a target; the others read the cost of a training step from it.
-    against, predictions = cfg["predict"]["variant"], {}
     recipes = {t: recipes_of(cfg, t, refs_path) for t in targets}
-    for t in targets:
-        swept = classical[against][1]
-        pick = swept["chosen"][repr(t)]["by_runtime"]
-        if pick is None:
-            raise SystemExit(f"target {t}: no {against} setting passes on the validation set")
-        query = {"query_cells": swept["candidates"][pick]["n_cells"], "query_fill": cfg["classical"]["fill"],
-                 "fill_on": "device" if cfg["pinn"]["device"] != "cpu" else "host"}
-        for name in sorted(classical, key=lambda name: name != against):
-            probed = {} if name == against else {"probe_record": s.record_path(predictions[t, against])}
-            predictions[t, name] = s.step(f"predict-{t}-{name}", "predict_break_even", s.tables(
-                "prediction", pinn=cfg["pinn"], predict={
-                    **{k: v for k, v in cfg["predict"].items() if k != "variant"}, "targets": [t],
-                    "counters": s.counters, "sweep_path": classical[name][0]["accuracy"]["errors_path"],
-                    "references_path": refs_path, "fixed_j": s.energy(val_refs), "fixed_s": val_refs["elapsed_s"],
-                    "recipes": [{"name": n, "pinn": {**r["pinn"], **query}, "train": r["train"]}
-                                for n, r in recipes[t].items()],
-                    **probed}))
+    predictions = {t: predict(s, t, recipes[t], classical, references) for t in targets}
 
     analyses = []
     trained = {t: search(s, t, recipes[t]) for t in targets}
@@ -197,13 +209,12 @@ def run_rerun(s):
             own = list(judged.values()) if pick in done else [judged[deployed["run_id"]]]
             recs = [*runs.values(), *done.get((name, i), []), *(done.get(pick, []) if (name, i) in done else []),
                     *own, classical_gates[name, i]]
-            predicted = pick[0] == cfg["pinn"]["device"]
             analyses.append((f"{t}-{name}-{i}-{pick[0]}-{pick[1]}", units, dict(
                 records=[s.record_path(r) for r in recs], attempts=[s.record_path(r) for r in attempts],
                 val_references=s.record_path(references), earlier_search=cfg["earlier"]["search"], read_units=units,
                 setup_sweeps={"pinn": [s.record_path(r) for r, _ in swept_pinn.values()],
                               "classical": [s.record_path(classical[name][0])]},
-                **({"recipe": chosen, "predictions": [s.record_path(predictions[t, name])]} if predicted else {}))))
+                recipe=chosen, solver=name, predictions=[s.record_path(r) for r in predictions[t]])))
 
     for label, units, keys in analyses:
         source = s.source("analyze")

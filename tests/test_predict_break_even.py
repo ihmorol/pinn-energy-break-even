@@ -94,6 +94,16 @@ class PredictBreakEvenTest(unittest.TestCase):
         self.assertEqual(self.result(second)["attempts"], result["attempts"])
         self.assertNotIn("adam", self.result(second)["unit_costs"]["plain"]["J"])
 
+    def test_one_prediction_can_hold_several_solvers(self):
+        cheap = {**SWEEP, "chosen": {t: {"by_energy": 1, "by_runtime": 1} for t in SWEEP["chosen"]}}
+        (self.root / "cheap.json").write_text(json.dumps(cheap), encoding="utf-8")
+        done, record = self.predict(targets=[0.01], sweep_paths={"slow": "sweep.json", "fast": "cheap.json"})
+        self.assertEqual(done.returncode, 0, done.stderr)
+        rows = [r for r in self.result(record)["rows"] if r["recipe"] == "plain"]
+        self.assertEqual([(r["solver"], r["s"]["outcome"]) for r in rows], [("slow", "crossing"), ("fast", "no_crossing")])
+        # Every solver is compared with the same measured PINN query.
+        self.assertEqual(rows[0]["s"]["e_p"], rows[1]["s"]["e_p"])
+
     def test_exception_gives_a_failed_record(self):
         (self.root / "sweep.json").unlink()
         done, record = self.predict()

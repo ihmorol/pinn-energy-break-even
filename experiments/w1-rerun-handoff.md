@@ -73,6 +73,7 @@ Then connect the monitor as before and open your programs again. Do this before 
 Open a pull request "docs: add the W1 rerun records" with `Refs #79`, push a tag `records/pr-<number>` at the branch tip, and do not merge it. Report only what the records say.
 
 `analysis.json` exists once per target, classical variant and pair of settings. Its config has `read_units`: read J only where it lists J, and s only where it lists s. "Our own devices" is `active_devices`.
+
 Make this table twice, for 1e-2 and for 1e-3:
 
 | | `fine` | `matched` | `solver` | `stored` | `transform` |
@@ -96,7 +97,7 @@ Then add:
 
 - the first run beside it, from PR #81: e_C, e_P and the outcome per target;
 - how many CG iterations the `stored` variant needed;
-- the prediction that was made before training against the measurement, for every step (`prediction_check` in each analysis): the same "yes" or "no"? and is the measured N* at or below the predicted one?
+- the prediction that was made before training against the measurement, for every step (`prediction_check` in each analysis): the same "yes" or "no"? Where both say yes, give `ratio` (predicted over measured) and `ratio_at_pass_rate`;
 - whether each expectation in the research plan was right;
 - whether the driver reserved the GPU, which video output the monitor used, and every warning about other programs;
 - total hours and kJ, every stop, and every fix.

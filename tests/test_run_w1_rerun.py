@@ -11,6 +11,7 @@ import math
 import sys
 import tempfile
 import tomllib
+import types
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -121,6 +122,24 @@ class SettingsTest(unittest.TestCase):
         self.assertEqual((stored["start"], direct["methods"]), ("stored", ["transform"]))
         self.assertEqual(W1["predict"]["variant"], "transform")
 
+    def test_the_short_check_covers_both_devices_of_the_trials(self):
+        made, sweep = [], {"candidates": [{"n_cells": [5, 5, 11]}], "chosen": {"0.01": {"by_runtime": 0}}}
+        study = types.SimpleNamespace(
+            cfg=W1, counters=["package-0", "gpu-0"], energy=lambda window: 1.0, tables=lambda kind, **tables: tables,
+            record_path=lambda record: record, step=lambda name, script, tables: made.append((name, tables)) or name)
+        classical = {v["name"]: ({"accuracy": {"errors_path": v["name"]}}, sweep, {}) for v in W1["variants"]}
+        references = {"phases": {"val_references": {"elapsed_s": 5.0}}, "accuracy": {"reference_path": "refs.npz"}}
+        run_w1_rerun.predict(study, 0.01, run_w1_rerun.recipes_of(W1, 0.01, "refs.npz"), classical, references)
+        self.assertEqual([name for name, _ in made], ["predict-0.01-cuda", "predict-0.01-cpu"])
+        gpu, cpu = (tables["predict"] for _, tables in made)
+        # The trials use the cheaper device, so a check on the GPU alone could be left without a match.
+        self.assertEqual((gpu["threads"], cpu["threads"]), (8, 1))
+        self.assertNotIn("probe_record", gpu)
+        self.assertEqual(cpu["probe_record"], "predict-0.01-cuda")
+        for predict, device, where in ((gpu, "cuda", "device"), (cpu, "cpu", "host")):
+            self.assertEqual({(r["pinn"]["device"], r["pinn"]["fill_on"]) for r in predict["recipes"]}, {(device, where)})
+            self.assertEqual(list(predict["sweep_paths"]), [v["name"] for v in W1["variants"]])
+
     def test_a_slow_solver_gets_blocks_of_fewer_queries(self):
         t = W1["trials"]
         self.assertEqual(run_w1.block_size(4.0, t, 20), 3)
@@ -170,18 +189,14 @@ class WholeRerunTest(unittest.TestCase):
         self.assertLess(max(i for i, k in enumerate(kinds) if k == "prediction"), kinds.index("tuning"))
         [direct] = [x for x in self.records if "sweep-transform" in x["config_path"]]
         for target in (LOOSE, TIGHT):
-            made = {Path(r["config_path"]).stem.removeprefix(f"tiny-rerun-predict-{target}-"): r for r in self.records
-                    if r["run_kind"] == "prediction" and f"-predict-{target}-" in r["config_path"]}
-            # One prediction per step of the ladder. The first one probes the recipes, and the others read its probe.
-            self.assertEqual(list(made), ["transform", "fine", "matched", "solver", "stored"])
-            swept = self.result(direct)
+            [made] = [r for r in self.records
+                      if r["run_kind"] == "prediction" and f"-predict-{target}-" in r["config_path"]]
+            predict, swept = self.config(made)["predict"], self.result(direct)
+            for name, path in predict["sweep_paths"].items():
+                self.assertIn(f"sweep-{name}", next(x["config_path"] for x in self.records if x["run_id"] in path))
+            self.assertEqual({r["solver"] for r in self.result(made)["rows"]}, {v["name"] for v in W1["variants"]})
             cells = swept["candidates"][swept["chosen"][repr(target)]["by_runtime"]]["n_cells"]
-            for name, r in made.items():
-                predict = self.config(r)["predict"]
-                self.assertIn(f"sweep-{name}", next(x["config_path"] for x in self.records
-                                                    if x["run_id"] in predict["sweep_path"]))
-                self.assertEqual("probe_record" in predict, name != "transform")
-                self.assertEqual({tuple(x["pinn"]["query_cells"]) for x in predict["recipes"]}, {tuple(cells)})
+            self.assertEqual({tuple(x["pinn"]["query_cells"]) for x in predict["recipes"]}, {tuple(cells)})
 
     def test_every_variant_is_measured_with_the_pinn_there_and_back(self):
         for target in (LOOSE, TIGHT):
