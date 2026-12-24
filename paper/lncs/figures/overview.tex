@@ -1,0 +1,18 @@
+\definecolor{pinn}{HTML}{0072B2}\definecolor{clas}{HTML}{D55E00}
+\begin{tikzpicture}[font=\footnotesize, >={Stealth[length=2mm]},
+  box/.style={draw=black!55, rounded corners=2pt, align=center, inner sep=4pt, text width=#1},
+  solver/.style={fill=clas!10, draw=clas!80}, network/.style={fill=pinn!10, draw=pinn!80}]
+  \node[box=11.2cm] (chip) at (0,0) {\textbf{1. The chip}\\One chip, many cooling pairs, two error targets (1\% and 0.1\%)};
+  \node[box=5.1cm, solver, below left=0.55cm and -5.39cm of chip] (tune) {\textbf{2. The solver}\\One solver, run in five ways.\\All of them meet the target};
+  \node[box=5.1cm, network, right=0.53cm of tune] (check) {\textbf{3. The short check}\\Time an untrained network.\\Can it cover its cost at all?};
+  \node[box=5.1cm, network, below=0.55cm of check] (train) {\textbf{4. The training}\\The equation only, no solved maps.\\Every attempt is counted};
+  \node[box=11.2cm, anchor=north] (gate) at ([yshift=-0.55cm]chip.south |- train.south) {\textbf{5. The accuracy check}\\The same 20 new cooling pairs for both. The worst error decides};
+  \node[box=11.2cm, below=0.5cm of gate] (cost) {\textbf{6. The cost}\\Measure the queries in energy and in time.\\One break-even point for each of the five ways. Compare it with the short check};
+  \draw[->] (chip.south -| tune) -- (tune);
+  \draw[->] (chip.south -| check) -- (check);
+  \draw[->] (tune) -- (check);
+  \draw[->] (check) -- (train);
+  \draw[->] (tune.south) -- (tune.south |- gate.north);
+  \draw[->] (train.south) -- (train.south |- gate.north);
+  \draw[->] (gate) -- (cost);
+\end{tikzpicture}

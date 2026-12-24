@@ -1,0 +1,37 @@
+\section{Discussion}\label{sec:discussion}
+
+\subsection{Why the Answer Moves So Much}\label{sec:d-why}
+
+A PINN can cover its cost only if its query is cheaper than the query of the solver. For W1 the solver side can be made much cheaper without losing the accuracy that we need. The fine grid of step 1 has 550{,}000 cells. In the first run, 1{,}100 cells were enough for the 1\% target. The PINN can also answer from a coarse grid, and then its query gets much cheaper too. But it needs one calculation of the network for every point of that grid, and a smaller error needs a larger network.
+
+W1 is also an easy problem in one way. When only the cooling changes, the shape of the temperature map changes very little. We saw this in a side check on the validation pairs, outside the recorded runs. One stored map and the formula for the average were enough to meet the 0.1\% target, without solving again. This is why step 4 starts from a stored map. The less a solver has to do for a new query, the less a network can save.
+
+\pending{So the number that we get against step 1 is not wrong. It answers the question ``should I train a PINN, or keep my solver as it is?''. But there is a third choice, which is to improve the solver, and on W1 this third choice is the best one. It needs no training energy at all.}
+% Other ending, if step 5 has a break-even point: "But improving the solver first moves this number by a factor of X."
+
+\subsection{When Can a PINN Cover Its Cost?}\label{sec:d-when}
+
+\input{tables/other-studies}
+
+Our result is for one small chip. Table~\ref{tab:other} puts it beside published studies where the solver is slower. Where one solver run takes 40\,s or more, a break-even point of tens to about three thousand queries is reported or follows from the numbers. Where it takes 0.04\,s or less, the number is above a million or there is none. Zhang et al.\ see the same trend inside one study, for models that learn from solver data~\cite{zhang2026}.
+
+This does not mean that every slow solver is a good reason to train. Most rows in Table~\ref{tab:other} do not match the accuracy, and none of them counts the tuning. \pending{Our five steps show what can happen when the solver beside the network is improved.} For flows and other hard problems, there may be no easy way to make the solver much faster. Then the PINN has a real chance.
+
+\subsection{What to Do Before Training}\label{sec:d-guide}
+
+Based on these results, we suggest four steps to anyone who is thinking about training a PINN to replace a solver.
+
+\begin{enumerate}
+\item Improve the solver first. Use the coarsest grid that is accurate enough, and keep everything that does not change between two queries. Then measure one query.
+\item Measure one query of an untrained network of the size that you plan to use. If it is not cheaper than the solver query, do not train. More queries will not help.
+\item Divide the expected training cost by the cost of one solver query. This is the smallest number of queries that can cover the training. If you need fewer, do not train.
+\item If both checks are fine, train. Stop when the target is met, and count every attempt.
+\end{enumerate}
+
+Steps 2 and 3 follow from the known formula~\cite{mcgreivy2024}. The new part is that we tested them before a real training and compared them with the measurement. For W1 they needed minutes, and the training needed more than an hour.
+
+\subsection{Limits}\label{sec:d-limits}
+
+\input{tables/threats}
+
+Table~\ref{tab:threats} lists the main limits. The most important one is that we tested one chip on one PC. The five steps will move the break-even point by a different amount on another problem. The first run also taught us how to plan the second one, so the second run is not a fresh test. We did not test a PINN on the CPU in the first run, a PINN that only gives the solver its first guess, or a reduced model that is made from several stored maps. The last one could make the solver side even cheaper.

@@ -1,0 +1,145 @@
+{
+  "schema_version": 2,
+  "is_template": false,
+  "run_id": "20261223T194632Z-gate-pinn",
+  "status": "completed",
+  "task_url": null,
+  "purpose": null,
+  "operator": null,
+  "started_at_utc": "2026-12-23T19:46:32Z",
+  "ended_at_utc": "2026-12-23T19:46:34Z",
+  "git_commit": "8a9dc78c78f35402f07a56fa3eaa6d15f7827fca",
+  "working_tree_dirty": false,
+  "uncommitted_changes_path": null,
+  "config_path": "configs/w1-run-gate-pinn-0.01-seed-2.toml",
+  "config_sha256": "c0440cd51a8b4a282ccd334c06f8352019a74f5dfc91d439d264d2e892e85250",
+  "workload_id": "W1",
+  "run_kind": "gate",
+  "device_placement": "cuda",
+  "protocol": {
+    "path": "docs/research-plan.md",
+    "commit": "fa5d0b759f351dab0c895c40181314fe3d37e23a",
+    "stage": "1",
+    "approval_reference": "https://github.com/ihmorol/pinn-energy-break-even/pull/80",
+    "compute_budget": "at most 12 h and 4800 kJ for all of W1, and 1 h for one training attempt",
+    "retry_policy": "seeds 0, 1 and 2, no retries; only a run that was cut off is started again"
+  },
+  "environment": {
+    "hardware_id": null,
+    "cpu": "AMD Ryzen 7 7700 8-Core Processor",
+    "gpu": "NVIDIA GeForce RTX 3070",
+    "memory": "31.1 GiB",
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.13.7",
+    "pytorch": "2.15.0+cu134",
+    "scipy": "1.18.1",
+    "numpy": "2.5.3",
+    "pyamg": "5.4.1",
+    "nvidia_ml_py": "13.615.71",
+    "gpu_driver": "616.56",
+    "gpu_power_limit_w": 100.001,
+    "power_plan": "Power Scheme GUID: a1841308-3541-4fab-bc81-f71556f20b4a  (Power saver)",
+    "measurement_tool": "windows-energy-meter, nvml",
+    "measurement_tool_version": null,
+    "device": "cuda",
+    "thread_count": 1,
+    "threads": {
+      "OMP_NUM_THREADS": 1,
+      "OPENBLAS_NUM_THREADS": 1,
+      "MKL_NUM_THREADS": 1,
+      "torch": 1
+    }
+  },
+  "method": "pinn",
+  "training_seed": null,
+  "query_seed": null,
+  "repetition": null,
+  "parameter_set_path": null,
+  "parameter_set_sha256": "90266ee1a3b940a244ea85a40fe48282cff620175651c7872243eaf3b54355be",
+  "output_grid_path": null,
+  "output_grid_sha256": "13e61428be135b0a2b2ab94c64927764a03fa0930c13acf4ff454611aa8382ce",
+  "problem_sha256": "31d968828e674d4dd3135116d551fe7e41980777b2e2a3d0df78480a96b18271",
+  "classical_reuse": null,
+  "model_path": "outputs/20261223T191643Z-train-pinn-seed-2/model.pt",
+  "model_sha256": "1a3b421f1e9fb88eb84fb48d3b8bfed461f7cb6a1e881fbfc1a0c79a8a7d36b7",
+  "query_batch_size": null,
+  "warmup_policy": null,
+  "gpu_synchronization": null,
+  "accuracy": {
+    "target_relative_l2": 0.01,
+    "acceptance_rule": "worst",
+    "reference_path": "outputs/20261223T174432Z-make-reference/references.npz",
+    "reference_error_allowance": null,
+    "errors_path": "outputs/20261223T194632Z-gate-pinn/gate.json",
+    "passes": true
+  },
+  "measurement": {
+    "boundary": [
+      "package-0",
+      "core",
+      "gpu-0"
+    ],
+    "counters": [],
+    "sampling_interval_s": 1.0,
+    "power_trace_path": "outputs/20261223T194632Z-gate-pinn/power.csv",
+    "power_trace_sha256": "fa97159084ee6844a886999200a8294eb8bd6ad45e47b632bc8673812b62be1a",
+    "background_energy_policy": null,
+    "setup": {
+      "energy_j": null,
+      "elapsed_s": null,
+      "source_kind": null,
+      "notes": null
+    },
+    "training": {
+      "energy_j": null,
+      "elapsed_s": null,
+      "source_kind": null,
+      "notes": null
+    },
+    "query_block": {
+      "query_count": null,
+      "energy_j": null,
+      "elapsed_s": null,
+      "source_kind": null,
+      "notes": null
+    },
+    "query_blocks": [],
+    "run": {
+      "energy_j": {
+        "package-0": 27.430574,
+        "core": 2.061225,
+        "gpu-0": 47.907
+      },
+      "elapsed_s": 0.8481823999900371,
+      "source_kind": "counter",
+      "notes": null
+    },
+    "overlap_notes": null
+  },
+  "phases": {},
+  "training": {
+    "stop_reason": null,
+    "phase_times_s": {},
+    "history_path": null
+  },
+  "solver": {
+    "method": null,
+    "rtol": null,
+    "iteration_counts": []
+  },
+  "deployment_cost_policy": null,
+  "study_energy_entry_ids": [
+    "20261223T194632Z-gate-pinn-1",
+    "20261223T194632Z-gate-pinn-2",
+    "20261223T194632Z-gate-pinn-3"
+  ],
+  "raw_artifacts": [
+    {
+      "path": "outputs/20261223T194632Z-gate-pinn/gate.json",
+      "sha256": "75f986f40632822db526db44232fb77ac196a5179ffcf9c9e44070e4a4cbf8be"
+    }
+  ],
+  "failure_or_stop_reason": null,
+  "warnings": [],
+  "notes": "passed: worst error 1.169e-03, mean 6.507e-04 over 20 held-out parameters"
+}

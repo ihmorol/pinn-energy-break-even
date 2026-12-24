@@ -1,0 +1,24 @@
+% A drawing for the introduction. No measured values.
+\definecolor{pinn}{HTML}{0072B2}\definecolor{clas}{HTML}{D55E00}
+\begin{tikzpicture}[font=\footnotesize, >={Stealth[length=2mm]}, line cap=round]
+  \foreach \x/\head in {0/{(a) A PINN query is cheaper}, 6.4/{(b) A PINN query costs more}} {
+    \begin{scope}[shift={(\x,0)}]
+      \draw[->] (0,0) -- (5.3,0) node[midway, below=2pt] {Number of queries};
+      \draw[->] (0,0) -- (0,3.1);
+      \node[rotate=90] at (-0.28,1.5) {Total cost};
+      \node[anchor=west] at (0,3.4) {\head};
+      \draw[black!45, <->] (0.13,0.12) -- (0.13,1.14);
+      \node[black!70, font=\scriptsize, anchor=west, inner sep=1pt] at (0.24,0.92) {training};
+    \end{scope}
+  }
+  \draw[clas, very thick] (0,0.05) -- (5,2.85) node[pos=0.36, below right=-1pt] {Solver};
+  \draw[pinn, very thick] (0,1.2) -- (5,1.95) node[pos=0.88, below=1pt] {PINN};
+  \fill (2.805,1.62) circle (2pt);
+  \draw[black!45, dashed] (2.805,1.62) -- (2.805,0);
+  \node[align=center, font=\scriptsize] at (2.15,2.45) {break-even\\point};
+  \draw[black!60, ->] (2.45,2.18) -- (2.74,1.74);
+  \begin{scope}[shift={(6.4,0)}]
+    \draw[pinn, very thick] (0,1.2) -- (5,2.95) node[pos=0.55, above left=-1pt] {PINN};
+    \draw[clas, very thick] (0,0.05) -- (5,0.95) node[pos=0.6, above=1pt] {Solver};
+  \end{scope}
+\end{tikzpicture}

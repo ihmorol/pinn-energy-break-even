@@ -29,10 +29,11 @@ Yu et al.\ 2026~\cite{yu2026deepoheatv1} & 3D-chip heat & DeepONet, then GMRES &
 \multicolumn{11}{@{}l}{\textit{Break-even and warm start}} \\
 McGreivy, Hakim 2024~\cite{mcgreivy2024} & Review of 82 articles & Several & Several & -- & -- & Advised & Advised & -- & No & Formula \\
 Winkler, Stoll 2027~\cite{winkler2026} & 3D film flow, 2D wake flow & DeepONet; data & Finite elements & 0.43 to 1.69\,h & No & No & Yes & No & No & 70 and 646 queries \\
+Zhang et al.\ 2026~\cite{zhang2026} & Flows and pattern equations & Eight networks; data & Same solver, coarser & Up to 117\,h$^{\dagger}$ & Yes & Yes & Yes & No & No & 3{,}068 to 1.6 million queries, or none$^{\dagger}$ \\
 Eshaghi et al.\ 2026~\cite{eshaghi2026} & Poisson, Darcy, three others & Warm start; data and physics & CG without multigrid & 0.14 to 7.35\,h (Poisson) & Not stated & Yes & Yes & No & No & 14 to 434 solves$^{*}$ \\
 \midrule
-\textbf{This work (planned)} & 3D-chip heat & Parametric PINN, warm start & LU, CG with multigrid or ILU & 0.47\,h (W0, 15 runs) & Yes & Yes & Yes & Yes & Yes & In joules and in seconds \\
+\textbf{This work} & 3D-chip heat & Parametric PINN & Finite differences, run in five ways & 1.4\,h (W1, first run, 9 trainings) & Yes & Yes & Yes & Yes & Yes & In energy and in time \\
 \bottomrule
-\multicolumn{11}{@{}l}{$^{*}$ Poisson and Darcy at the same resolution, in runtime. --: does not apply.}
+\multicolumn{11}{@{}l}{$^{*}$ Poisson and Darcy at the same resolution, in time. $^{\dagger}$ Examples from the paper: one network on two problems; the time includes making the training data. --: does not apply.}
 \end{tabularx}
 \end{sidewaystable}

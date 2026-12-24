@@ -1,18 +1,17 @@
 \begin{table}[!tb]
-\caption{The five gaps and how we address them.}\label{tab:gaps}
+\caption{The gaps and what we do about them.}\label{tab:gaps}
 \centering
 \footnotesize
 \setlength{\tabcolsep}{4pt}
 \renewcommand{\arraystretch}{1.2}
-\begin{tabularx}{\textwidth}{@{}P{2.0cm}LLL@{}}
+\begin{tabularx}{\textwidth}{@{}P{2.2cm}LLL@{}}
 \toprule
 Gap & Past work & Why it matters & What we do \\
 \midrule
-Energy of both methods & Reports runtime only~\cite{markidis2021,grossmann2024} & A faster query may draw more power & Measure joules for both methods \\
-Full training cost & Leaves out tuning and failed runs~\cite{winkler2026,eshaghi2026} & The PINN looks cheaper than it is & Count every training attempt \\
-Break-even map & Covers data-trained models and one warm start~\cite{winkler2026,eshaghi2026} & One count may not hold for another target & Vary the target and the device \\
-Early prediction & Gives a formula or a count, not a checked prediction~\cite{mcgreivy2024,winkler2026} & A short run could save a full training & Predict first, then check \\
-Warm-start energy & Reports runtime only~\cite{eshaghi2026,yu2026deepoheatv1} & Fewer iterations may not repay the training & Run the same solver with and without the PINN guess \\
+Effect of the solver on the break-even point & Weak solvers studied for speed~\cite{mcgreivy2024}; one matched solver per network~\cite{zhang2026} & We cannot tell if the network or the solver makes the number & Same networks, five ways to run the solver \\
+Energy of both methods & Time only~\cite{markidis2021,grossmann2024,zhang2026} & A faster method can still use more energy & Measure joules for both \\
+Full training cost & Tuning and failed runs left out~\cite{winkler2026,eshaghi2026,zhang2026} & The network looks cheaper than it is & Count every attempt \\
+Answer before training & A formula or a count, but no tested prediction for a PINN~\cite{mcgreivy2024,winkler2026} & A short check could save an entire training & Predict first, then measure \\
 \bottomrule
 \end{tabularx}
 \end{table}

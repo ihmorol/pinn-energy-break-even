@@ -1,0 +1,27 @@
+% Every value comes from w1-values.tex (figures/src/make_w1.py). First run: PR 81.
+\begin{table}[!tb]
+\caption{W1, first run: what each method paid.}\label{tab:w1-first}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}lR{1.35cm}R{1.35cm}R{1.35cm}R{1.35cm}@{}}
+\toprule
+ & \multicolumn{2}{c}{1\% target} & \multicolumn{2}{c}{0.1\% target} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+ & PINN & Solver & PINN & Solver \\
+\midrule
+Setup time (s) & \val{first-s-1-sp} & \val{first-s-1-sc} & \val{first-s-0.1-sp} & \val{first-s-0.1-sc} \\
+Setup energy (kJ) & \val{first-J-1-sp} & \val{first-J-1-sc} & \val{first-J-0.1-sp} & \val{first-J-0.1-sc} \\
+\addlinespace
+Query time (ms) & \val{first-s-1-ep} & \val{first-s-1-ec} & \val{first-s-0.1-ep} & \val{first-s-0.1-ec} \\
+Query energy, own devices (J) & \val{first-J-1-ep} & \val{first-J-1-ec} & \val{first-J-0.1-ep} & \val{first-J-0.1-ec} \\
+Query energy, both devices (J) & \val{first-B-1-ep} & \val{first-B-1-ec} & \val{first-B-0.1-ep} & \val{first-B-0.1-ec} \\
+\midrule
+Break-even point, time & \multicolumn{2}{c}{None} & \multicolumn{2}{c}{None} \\
+Break-even point, own devices & \multicolumn{2}{c}{None$^{*}$} & \multicolumn{2}{c}{None$^{*}$} \\
+Break-even point, both devices & \multicolumn{2}{c}{No valid result} & \multicolumn{2}{c}{No valid result} \\
+\bottomrule
+\multicolumn{5}{@{}l}{$^{*}$ Calculated after the result was known. Setup energy counts the devices that were used.}
+\end{tabular}
+\end{table}

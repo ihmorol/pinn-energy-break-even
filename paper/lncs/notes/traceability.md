@@ -1,5 +1,7 @@
 # Gap-to-result traceability
 
+> **Out of date since 2026-12-24.** The draft has a new structure. See [outline.md](outline.md), Sec. 5 and 6, for where each figure and number comes from now. The rows below on W0, the chip figures and the two DeepOHeat papers are still right.
+
 Each gap is introduced in Section 1, shown in Section 2, answered by a method part in Section 3, built in Section 4, tested by a hypothesis in Section 5, and revisited in Section 6. Numbers refer to the compiled paper/lncs/main.pdf after the 2026-12-22 revision. Section 3 follows Fig. 1 and has two subsections: 3.1 covers groups 1 to 3 (problem, classical baseline, PINN) and 3.2 covers group 4 (gate, measurement, break-even). H1 to H8 are rows 1 to 8 of Table 5. Gap IDs follow docs/literature/gap-analysis.md. The paper no longer prints the G and C codes; they are used only in this note, in the order of the two lists in Section 1.
 
 | Gap | Introduced (Sec. 1) | Shown (Sec. 2) | Method part (Sec. 3) | Implementation part (Sec. 4) | Hypothesis (Sec. 5) | Conclusion point (Sec. 6) |

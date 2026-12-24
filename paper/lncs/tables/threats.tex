@@ -6,14 +6,15 @@
 \renewcommand{\arraystretch}{1.15}
 \begin{tabularx}{\textwidth}{@{}LLL@{}}
 \toprule
-Limit & Possible effect & What we do \\
+Limit & What it can change & What we do \\
 \midrule
-Classical solver runs in Python & Its cost may be too high, which helps the PINN & Take the cheapest of three solvers \\
-PINN training may be weak & Break-even too late or missing & Fix the search in advance and count it \\
-Only three seeds & Wide intervals & Report every attempt \\
-AMD package values come from a model, no DRAM & CPU energy may be off & Say so with each result, check with a wall meter if we get one \\
-GPU sensor reads only part of the time~\cite{yang2024} & Short blocks measured wrongly & Use blocks of at least 5\,s with random gaps \\
-One machine and one chip & Results may not hold for others & Add problems and a second machine in Stage~2 \\
+One chip, one PC, GPU limited to 100\,W & All numbers & Give the method and the records, so that others can repeat it \\
+The second run was planned after the first result & The second run may look better than a fresh one & Report both runs, with and without the cost of the first \\
+Only three seeds, and one of three passed at 0.1\% & The setup cost of the PINN at 0.1\% & Count the failed seeds, give an interval \\
+The CPU energy comes from a model, and memory is not read & Energy of the solver and of the PINN & Give the time beside the energy \\
+Step 5 works only for even layers & The answer for other chips & Give steps 3 and 4 beside it \\
+The solver is called from Python & A compiled solver could be faster & It would help the solver, not the PINN \\
+Four other training methods were planned and not tried & A better PINN may exist & Count it as a limit of our PINN side \\
 \bottomrule
 \end{tabularx}
 \end{table}
