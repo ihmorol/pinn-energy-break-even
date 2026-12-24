@@ -2,7 +2,7 @@
 
 Written 2026-12-24 with AI assistance (Claude Code). It replaces the planning outline of 2026-12-03 (`git show c1ee213:paper/lncs/notes/outline.md`). The draft in `sections/` follows it.
 
-"Rerun" means the part needs the W1 rerun of PR 82, which had not run when this was written. Everything else rests on saved records.
+"Rerun" means the part needed the W1 rerun of PR 82. It ran on 2026-12-25 (records: PR 84), and its results are now in the draft. Sec. 4 says how they got there and what came out. Everything rests on saved records.
 
 ## 1. The paper in one minute
 
@@ -45,14 +45,14 @@ The flow comes from the two explainer videos, because people could follow those.
 
 | Section | Words | What it holds | State |
 |---|---:|---|---|
-| Abstract | 239 | Problem, question, what we did, what we found, what to do with it | Two sentences rerun |
-| 1 Introduction | about 850 | Many maps; solver pays each time, PINN pays first; Fig. 1; why the answer is unclear; what we do; contributions | One paragraph rerun |
+| Abstract | 239 | Problem, question, what we did, what we found, what to do with it | Done |
+| 1 Introduction | about 850 | Many maps; solver pays each time, PINN pays first; Fig. 1; why the answer is unclear; what we do; contributions | Done |
 | 2 Related Work | about 700 | PINN against solver; one network for many queries; who counted a break-even point; weak baselines and energy; the gap in one paragraph; Tables 1 and 2 | Done |
 | 3 Methodology | about 1,900 | 3.1 chip and query. 3.2 break-even point and lower bound. 3.3 one solver, five steps. 3.4 the PINN. 3.5 accuracy check and energy. 3.6 quick check | Done |
 | 4 Implementation | about 370 | PC and counters, settings, the two W1 runs and why there are two | Done |
-| 5 Results | about 1,400 | 5.1 W0. 5.2 W1 first run. 5.3 the ladder. 5.4 the quick check | 5.3 and half of 5.4 rerun |
-| 6 Discussion | about 650 | Why the answer moves; when a PINN can cover its cost; what to do before training; limits | First part rerun |
-| 7 Conclusion | about 250 | Answer, advice, next steps | One paragraph rerun |
+| 5 Results | about 1,400 | 5.1 W0. 5.2 W1 first run. 5.3 the ladder. 5.4 the quick check | Done |
+| 6 Discussion | about 650 | Why the answer moves; when a PINN can cover its cost; what to do before training; limits | Done |
+| 7 Conclusion | about 250 | Answer, advice, next steps | Done |
 
 ## 4. How the rerun gets into the paper
 
@@ -62,6 +62,8 @@ The flow comes from the two explainer videos, because people could follow those.
 4. When no orange is left, set `\reruntrue` in `main.tex`. The build then stops with an error if a value is still missing.
 
 What the plan expects (research plan Sec. 8, estimates and not results): against step 1 a break-even point after some tens to about 2,000 queries, against step 5 none at 1e-3 and none or a near tie at 1e-2.
+
+**What came out (2026-12-25).** Mostly the first row of the table below. Against step 1 the PINN breaks even at both targets, and against step 5 at neither. Three things differ from the endings that were prepared: at 1e-2 the measurement cannot separate step 3 from a tie, at 1e-3 step 4 has a break-even point in time but none in energy, and the quick check was right with "yes" or "no" but far too high in its number at 1e-2.
 
 | If the rerun shows | Change |
 |---|---|

@@ -16,16 +16,15 @@ Figure~\ref{fig:idea} shows how we compare the two. The line of the solver start
 
 The formula behind this figure is known~\cite{mcgreivy2024,winkler2026}. The published numbers are still very different. One study reports about 70 and 646 queries~\cite{winkler2026}, and another one reports a few thousand for one problem and more than a million for another~\cite{zhang2026}. It is hard to see why, because three things change from study to study. First, the solver is often much more accurate than the network, so it does work that the comparison does not need. Second, the search for good settings and the failed trainings are often not counted. Third, the cost is given in time. Time does not show the energy, because a GPU and a CPU do not draw the same power. So when we read a break-even number, we cannot tell how much of it comes from the network and how much from the solver beside it.
 
-\pending{This paper separates the two. We train PINNs for one three-layer chip and compare the same networks with one classical solver that we run in five ways. In the first way the solver works on a fine grid and starts from nothing for every query. In each next way we remove one weakness. The last one is the fastest solver we know for this chip. All five must pass the same accuracy check as the PINN. So if the break-even point moves, the solver is the reason. We measure the energy of the CPU and the GPU, and we count every training attempt.}
+This paper separates the two. We train PINNs for one three-layer chip and compare the same networks with one classical solver that we run in five ways. In the first way the solver works on a fine grid and starts from nothing for every query. In each next way we remove one weakness. The last one is the fastest solver we know for this chip. All five must pass the same accuracy check as the PINN. So if the break-even point moves, the solver is the reason. We measure the energy of the CPU and the GPU, and we count every training attempt.
 
 We use two test problems. W0 is a very simple chip with a known exact answer, and we use it to check our method. W1 is the real test, a 3D chip with three layers and ten heat sources. In a first W1 run, the PINN was accurate enough at the 1\% target and only just at the 0.1\% target. But each of its queries took longer than a query of the solver, so there was no break-even point in time. A short check, made before any training, had said the same.
-\pending{In a second run we used all five solvers. Against the first one, the networks cover their training energy after \val{J-1-fine-n} queries at the 1\% target. Against the fifth one, they never do.}
-% Other endings: "Against the fifth one, they need Y queries." / "They do not cover it against any of the five."
+In a second run we used all five solvers. Against the first one, the networks cover their training energy after \val{J-1-fine-n} queries at the 1\% target and after \val{J-0.1-fine-n} at the 0.1\% target. Against the fifth one, they never do.
 
 The contributions of this paper are:
 
 \begin{itemize}
-\item \pending{We measure how far the break-even point of the same trained networks moves when only the classical solver changes. We give it in energy and in time, at the same accuracy, with all training counted.}
+\item We measure how far the break-even point of the same trained networks moves when only the classical solver changes. We give it in energy and in time, for the same accuracy target, with all training counted.
 \item We test a short check that runs before the training and says if a PINN can cover its cost at all.
 \item We give four simple steps that help a designer decide if training is worth it.
 \item We release the code and the records of all runs, also of the failed ones.

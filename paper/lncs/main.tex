@@ -45,7 +45,7 @@
 % The W1 rerun. \val{key} prints a number from w1-values.tex, which figures/src/make_w1.py writes from the run records.
 % \pending{...} marks text whose meaning depends on the rerun; the other possible endings are comments under it.
 % Both are orange until the rerun is in. With \reruntrue the build stops at a missing number or at pending text.
-\newif\ifrerun\rerunfalse
+\newif\ifrerun\reruntrue
 \definecolor{open}{HTML}{C25A00}
 \newcommand{\missing}[1]{\ifrerun\PackageError{paper}{No value for #1}{Run figures/src/make_w1.py}\else
   \typeout{Missing W1 value: #1}\textcolor{open}{[rerun]}\fi}

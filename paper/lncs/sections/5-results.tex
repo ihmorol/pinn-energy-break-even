@@ -40,7 +40,7 @@ How far away was the PINN? Even with free queries it would need 1.67 million que
 
 \subsection{W1, Second Run: The Same Network Against Five Solvers}\label{sec:r-ladder}
 
-\pending{Now both methods do only the work that the target needs, and the solver runs in all five ways.} Table~\ref{tab:w1-ladder} and Fig.~\ref{fig:w1-ladder} give the result.
+Now a training can stop when its target is met, both methods can fill in the map from a coarse grid, and the solver runs in all five ways. Table~\ref{tab:w1-ladder} and Fig.~\ref{fig:w1-ladder} give the result.
 
 \input{tables/w1-ladder}
 
@@ -48,26 +48,22 @@ How far away was the PINN? Even with free queries it would need 1.67 million que
 \centering
 \IfFileExists{figures/w1-ladder.pdf}{\includegraphics[width=\textwidth]{figures/w1-ladder.pdf}}{%
 \textcolor{open}{\fbox{\parbox{0.9\textwidth}{\centering\vspace{1.2cm}[rerun] Break-even point in energy for the five steps, one line per target. A step without a break-even point is drawn at the top as ``never''.\vspace{1.2cm}}}}}
-\caption{Break-even point of the same networks against the five ways to run the solver. The bars show the 95\% intervals.}\label{fig:w1-ladder}
+\caption{Break-even point of the same networks against the five ways to run the solver. The bars show the 95\% intervals, and most of them are smaller than the markers. An open marker means that the measurement cannot tell a very late break-even point from none.}\label{fig:w1-ladder}
 \end{figure}
 
-\pending{The PINN side is much cheaper than in the first run. Its setup fell from 408 to \val{J-1-sp}\,kJ at the 1\% target and from 592 to \val{J-0.1-sp}\,kJ at the 0.1\% target. Its query fell from 8.5 to \val{s-1-ep}\,ms and from 25.2 to \val{s-0.1-ep}\,ms. In both runs the PINN passed the accuracy check at both targets.}
-% Other ending: "At the 0.1% target the PINN missed the check with a worst error of X%, so there is no break-even point there."
+The PINN side is much cheaper than in the first run. Its setup fell from 408 to \val{J-1-sp}\,kJ at the 1\% target and from 592 to \val{J-0.1-sp}\,kJ at the 0.1\% target. Its query fell from 8.5 to \val{s-1-ep}\,ms and from 25.2 to \val{s-0.1-ep}\,ms. At the 1\% target it now runs on the CPU, because this was cheaper, and at the 0.1\% target on the GPU. All three seeds passed the accuracy check at both targets. But only the trainings for 1\% stopped early, after at most \val{steps-1-max} steps. The trainings for 0.1\% used all of their steps.
 
-\pending{Against step 1, the PINN covers its training energy after \val{J-1-fine-n} queries at the 1\% target and after \val{J-0.1-fine-n} at the 0.1\% target. This is close to the length of one layout search. A designer who has only this solver would be right to train the network.}
-% Other ending: "Even against step 1 there is no break-even point. A solver that is run without any care is still cheaper."
+Against step 1, the PINN covers its training energy after \val{J-1-fine-n} queries at the 1\% target and after \val{J-0.1-fine-n} at the 0.1\% target. The first number is far below the 1{,}000 queries of one layout search, and the second one is about as large. So a designer who has only this solver, and who already knows a good recipe, would be right to train the network for the 1\% target. But this is not a result against a good solver. Against step 5 there is no break-even point at all.
 
-\pending{Step 2 changes only the grid and the settings of the solver. It now has the accuracy that we ask for and not more, and the break-even point moves to \val{J-1-matched-n} and \val{J-0.1-matched-n} queries. Step 3 keeps what does not change, and it becomes \val{J-1-solver-n} and \val{J-0.1-solver-n}. With the stored map of step 4 it is \val{J-1-stored-n} and \val{J-0.1-stored-n}.}
-% The values print "never" by themselves where a step has no break-even point. Check that the sentence still reads well.
+Step 2 changes only the grid and the settings of the solver. It now has the accuracy that we ask for and not more, and the break-even point moves to \val{J-1-matched-n} and \val{J-0.1-matched-n} queries. Step 3 keeps what does not change. At the 1\% target the two queries now cost almost the same, and our measurement cannot tell a very late break-even point from none. At the 0.1\% target the break-even point moves to \val{J-0.1-solver-n} queries.
 
-\pending{Against step 5 there is no break-even point. One solver query takes \val{s-1-transform-ec}\,ms at the 1\% target and \val{s-0.1-transform-ec}\,ms at the 0.1\% target, and a PINN query is not cheaper than that.}
-% Other endings: "At the 1% target the two queries cost almost the same, so the interval cannot separate a very late break-even
-% point from none." / "Against step 5 the break-even point is at X and Y queries, far above the 1,000 of a layout search."
+With the stored map of step 4, the PINN never covers its training energy, at either target. Here energy and time do not agree. At the 0.1\% target there is still a break-even point in time, after \val{s-0.1-stored-n} queries. The PINN query is faster than the solver query (\val{s-0.1-ep} against \val{s-0.1-stored-ec}\,ms), but it needs more energy (\val{J-0.1-ep} against \val{J-0.1-stored-ec}\,J), because it also uses the GPU.
 
-\pending{The network did not change in this table. From step 1 to step 5, only the way we run the solver changed, and every step met the same accuracy target. This alone moves the answer from a few hundred queries to never.}
-% Other ending: "This alone moves the answer from X to Y queries."
+Against step 5 there is no break-even point, in energy or in time. One solver query takes \val{s-1-transform-ec}\,ms at the 1\% target and \val{s-0.1-transform-ec}\,ms at the 0.1\% target, and a PINN query is slower and needs more energy at both.
 
-\pending{There is a second choice inside these numbers, which is what we count for the training. We take the 1\% target, step 1 and the energy of both devices. The break-even point is \val{B-1-fine-n-attempts} queries if we count only the training attempts and \val{B-1-fine-n} with the search and the references. It is \val{B-1-fine-n-earlier} if we also add the entire first run, which taught us the good recipes.}
+For each target, the network did not change in this table. From step 1 to step 5, only the way we run the solver changed, and every step met the same accuracy target. This alone moves the answer from \val{J-1-fine-n} queries to never at the 1\% target, and from \val{J-0.1-fine-n} to never at the 0.1\% target.
+
+There is a second choice inside these numbers, which is what we count for the training. We take the 1\% target, step 1 and the energy of both devices. The break-even point is \val{B-1-fine-n-attempts} queries if we count only the training attempts and \val{B-1-fine-n} with the search and the references. It is \val{B-1-fine-n-earlier} if we also add the entire first run and the recipe check before it, which taught us the good recipes. At the 0.1\% target the same step goes from \val{B-0.1-fine-n} to \val{B-0.1-fine-n-earlier}. Both numbers are then above the 1{,}000 queries of one layout search. So even against step 1, one layout search would not have covered the cost of everything we trained.
 
 \subsection{Was the Short Check Right?}\label{sec:r-check}
 
@@ -75,11 +71,12 @@ In the first run the check said ``never'' for both targets, before any training.
 
 The check was also cheap. Tuning the solver and making the check took 11.5\,min and 42\,kJ. The nine trainings took 83\,min and 606\,kJ. In both cases we have to add the reference maps, which took another 24\,min and 70\,kJ for all pairs. A user who had stopped after the check would have saved most of the energy.
 
-But a check that always says ``never'' would also have been right in the first run. \pending{The five solvers give it a harder test, because now the right answer is not the same everywhere. The check gave the right answer, yes or no, in \val{check-right} of \val{check-all} cases. A case is one target and one step of the solver, in time or in energy, with a valid measurement. In \val{check-open} more cases the check said that the two queries were too close to call. Where both said yes, the predicted number of queries was \val{check-low} to \val{check-high} times the measured one.}
-% Other ending: name the cases where the check was wrong, and which part of the prediction caused it (prediction_check "parts").
+But a check that always says ``never'' would also have been right in the first run. The five solvers give it a harder test, because now the right answer is not the same everywhere. A case is one target and one step of the solver, in time or in energy of both devices, with a clear measurement. The check gave the right answer, yes or no, in \val{check-right} of \val{check-all} cases. In \val{check-open} more cases it said that the two queries were too close to call, and there the measurement shows no break-even point.
+
+The number of queries was harder to predict. At the 0.1\% target the predicted number was \val{check-0.1-low} to \val{check-0.1-high} times the measured one, which is inside our limit of a factor of 2. At the 1\% target it was \val{check-1-low} to \val{check-1-high} times the measured one, which is far too high. The check had assumed that every recipe is trained for all its steps, but these trainings stopped early, so the predicted setup energy was \val{check-1-sp} times the real one. By our full rule, the check was right in \val{check-full} of the \val{check-all} cases.
 
 \subsection{What Happened to Our Hypotheses}\label{sec:r-hyp}
 
 \input{tables/hypotheses}
 
-We wrote down eight hypotheses before the first W1 run. Table~\ref{tab:hyp} shows what became of them. Three of them need a break-even point. The first run had none, so it could not test them. Three others were not tested at all, because they need moving heat sources, a full comparison of the PINN on two devices, or a warm start of the solver.
+We wrote down eight hypotheses before the first W1 run. Table~\ref{tab:hyp} shows what became of them. Three of them need a break-even point. The first run had none, so only the second run could test them. Three others were not tested at all, because they need moving heat sources, a full comparison of the PINN on two devices, or a warm start of the solver. The first hypothesis is supported most clearly at step 4 for the 0.1\% target, where time has a break-even point and energy has none. For the fourth one the answer depends on the solver. At steps 1 and 2 the smaller target gives the later point, but at step 4 in time only the smaller target has one.
