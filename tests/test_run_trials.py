@@ -11,7 +11,7 @@ import numpy as np
 import torch
 
 from pinn_energy_break_even import classical, pinn, problems
-from test_gate import config_text, new_root, occupy_run_folders, read, run_script
+from test_gate import config_text, new_root, occupy_run_folders, read, run_script, toml_value
 from test_measure import ROOT, fake_powercap, make_root, records, write_config
 
 TRIALS_CONFIG = ROOT / "configs" / "w0-trials.toml"
@@ -56,8 +56,8 @@ def write_inputs(root, orders=2.0, verify_status="completed", passes=True, model
     return root
 
 
-def run_trials(root, method, model=None, fake_counter=True, **trial_changes):
-    """Write a small trials config for this method and run run_trials.py once."""
+def run_trials(root, method, model=None, fake_counter=True, measure=None, **trial_changes):
+    """Write a small trials config for this method, with extra [measure] keys, and run run_trials.py once."""
     trials = {
         "method": method, "queries_per_block": 3, "blocks": 2, "gap_s": [0.0, 0.01], "rise_discard_s": 0.01,
         "verify_record": "input/verify.json",
@@ -66,6 +66,9 @@ def run_trials(root, method, model=None, fake_counter=True, **trial_changes):
     }
     extra = config_text(TRIALS_CONFIG, trials=trials, **({"model": model} if model else {}))
     config = write_config(root, root / "powercap", kind="trial", extra=extra)
+    if measure:
+        keys = "".join(f"{key} = {toml_value(value)}\n" for key, value in measure.items())
+        config.write_text(config.read_text(encoding="utf-8").replace("[measure]\n", f"[measure]\n{keys}"), encoding="utf-8")
     prefix = ["-c", FAKE_COUNTER] if fake_counter else []
     return run_script("run_trials.py", "--config", config, "--root", root, prefix=prefix)
 
@@ -136,7 +139,9 @@ class TrialsTest(unittest.TestCase):
 
     def test_warm_start_from_the_pinn_takes_no_more_iterations_than_from_zero(self):
         cold, warm = (self.runs[m]["solver"]["iteration_counts"] for m in ("classical", "warm"))
-        self.assertEqual(len(warm), 6)
+        # One count per held-out row of the first block; trials.json has the count of every query.
+        self.assertEqual(len(warm), 3)
+        self.assertEqual([len(b["iterations"]) for b in output(self.root, self.runs["warm"])["blocks"]], [3, 3])
         self.assertTrue(all(w <= c for w, c in zip(warm, cold, strict=True)), f"warm {warm}, from zero {cold}")
         self.assertEqual(self.runs["warm"]["solver"]["rtol"], CFG["classical"]["rtol"])
         self.assertEqual(self.runs["warm"]["model_sha256"], self.sha)
@@ -156,6 +161,22 @@ class TrialsTest(unittest.TestCase):
         self.assertEqual((record["status"], record["model_sha256"], record["device_placement"]), ("completed", self.sha, "cpu"))
         self.assertEqual(record["solver"]["iteration_counts"], [])
         self.assertEqual(len(record["measurement"]["query_blocks"]), 2)
+
+
+class QuietTest(unittest.TestCase):
+    def test_a_trial_waits_for_idle_counters_and_names_the_blocks_that_another_program_disturbed(self):
+        # The fake counters draw 1 W all the time; core stands for a device that this method does not use.
+        for limit, warned in ((2.0, False), (0.5, True)):
+            with self.subTest(limit=limit):
+                root = write_inputs(new_root(self))
+                done = run_trials(root, "classical", active_counters=["package-0"], measure={
+                    "quiet_w": {"core": limit}, "quiet_window_s": 0.01, "quiet_wait_s": 0.05})
+                self.assertEqual(done.returncode, 0, done.stderr)
+                [record] = records(root)
+                self.assertEqual([w.split(" (W)")[0].split(" after")[0] for w in record["warnings"]],
+                                 ["not quiet", "another program used core in these blocks"] if warned else [])
+                # Every block is kept, disturbed or not.
+                self.assertEqual(len(record["measurement"]["query_blocks"]), 2)
 
 
 class RefusalTest(unittest.TestCase):

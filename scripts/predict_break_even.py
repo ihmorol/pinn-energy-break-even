@@ -5,11 +5,16 @@ Nothing about accuracy is guessed. The four parts of N* = (S_P - S_C) / (e_C - e
 - e_P does not depend on the weights, so a block of queries of the untrained network measures it;
 - S_P is a sum of counted steps, because every attempt has a fixed budget. A probe trains each recipe for probe_steps
   Adam steps and L-BFGS iterations and gives the cost of one step, one iteration and one validation check.
+  A recipe that stops at its target costs less than its full budget, and an attempt that fails has to be repeated, so
+  S_P can be off in both directions.
 If e_P >= e_C, no number of queries pays the training back, whatever it costs. Otherwise N* holds if the PINN reaches the
 target; the gate decides that later.
 
 The probe runs on the training device. A run on another device reads its costs from that run ([predict] probe_record) and
 measures only e_P.
+
+[predict] sweep_path names one classical sweep. With sweep_paths, a table of solver name -> path, there is one row per
+solver, and all of them use the same measured e_P.
 """
 
 import argparse
@@ -67,7 +72,8 @@ def main():
         record["environment"].update(thread_count=threads, device=device)
         problem = problems.load_problem(cfg)
         record.update(workload_id=problem["workload"])
-        sweep = json.loads((root / pr["sweep_path"]).read_text(encoding="utf-8"))
+        sweep_paths = pr.get("sweep_paths") or {None: pr["sweep_path"]}
+        sweeps = {name: json.loads((root / path).read_text(encoding="utf-8")) for name, path in sweep_paths.items()}
         with np.load(root / pr["references_path"]) as refs:
             val = {"h": refs["val_h"], "rise_k": refs["val_rise_k"], "coords_m": refs["coords_m"]}
         p_mm = problems.p_from_h(val["h"], problem) * pinn.MM_PER_M
@@ -91,14 +97,13 @@ def main():
         def queries(recipe):
             """Cost window of one query of this recipe's network, the answer in host memory included."""
             sp, model = build(recipe)
+            answer = pinn.answer(model, sp, val["coords_m"], recipe["pinn"])
+            rows = itertools.cycle(val["h"])
+            one = repeated(f"{recipe['name']} queries", lambda: answer(next(rows)))
+            # A validation check always computes every point of G, as pinn.train does.
             theta = pinn.deploy(model, pinn.query_input(val["coords_m"], sp))
-
-            def query(p):
-                return pinn.rise_k(theta(p).cpu().numpy(), problem)
-
-            rows = itertools.cycle(p_mm)
-            one = repeated(f"{recipe['name']} queries", lambda: query(next(rows)))
-            check = repeated(f"{recipe['name']} validation", lambda: evaluate.errors(query, p_mm, val["rise_k"]))
+            check = repeated(f"{recipe['name']} validation", lambda: evaluate.errors(
+                lambda p: pinn.rise_k(theta(p).cpu().numpy(), problem), p_mm, val["rise_k"]))
             return {u: {"query": one[u], "check": check[u]} for u in UNITS}
 
         def probe(recipe, units):
@@ -106,6 +111,8 @@ def main():
             n, (sp, model) = pr["probe_steps"], build(recipe)
             n_lbfgs = min(n, recipe["train"]["lbfgs_max_iter"])
             t = {**recipe["train"], "adam_steps": n, "lbfgs_max_iter": n_lbfgs, "lbfgs_max_eval": 2 * n, "val_every": n}
+            # The probe always runs all its steps.
+            t.pop("stop_error", None)
             with measure.Meter(counters, f"{recipe['name']} probe") as meter:
                 def on_check(entry):
                     entry["energy_j"] = meter.read()
@@ -140,12 +147,12 @@ def main():
                     continue
                 attempts[name] = {u: crossover.attempt_cost(c, recipe["train"]) for u, c in units[name].items()}
         rows = []
-        for name, target in ((n, t) for n in attempts for t in pr["targets"]):
-            row = {"recipe": name, "target": target}
+        for name, target, (solver, sweep) in itertools.product(attempts, pr["targets"], sweeps.items()):
+            row = {"recipe": name, "target": target, **({"solver": solver} if solver else {})}
             for u, by in UNITS.items():
                 index = sweep["chosen"][repr(target)][by]
                 if index is None:
-                    raise ValueError(f"no classical candidate passes {target} ({by})")
+                    raise ValueError(f"no classical candidate passes {target} ({by}) in {sweep_paths[solver]}")
                 candidate = sweep["candidates"][index]
                 others = sum(a[u] for n, a in attempts.items() if n != name)
                 row[u] = crossover.predict(
@@ -156,7 +163,7 @@ def main():
                 )
             rows.append(row)
         result = {"started_at_utc": record["started_at_utc"], "device": device, "counters": pr["counters"],
-                  "sweep_path": pr["sweep_path"], "probe_steps": pr["probe_steps"], "skipped": skipped,
+                  "sweep_paths": list(sweep_paths.values()), "probe_steps": pr["probe_steps"], "skipped": skipped,
                   "unit_costs": units, "attempts": attempts, "rows": rows}
         data = (json.dumps(result, indent=2, allow_nan=False) + "\n").encode("utf-8")
         path = run_dir / "prediction.json"
@@ -165,7 +172,7 @@ def main():
             {"path": path.relative_to(root).as_posix(), "sha256": hashlib.sha256(data).hexdigest()}
         )
         record["notes"] = "; ".join(
-            f"{r['recipe']} at {r['target']}: {r['J']['outcome']} in J, {r['s']['outcome']} in s" for r in rows)
+            f"{r['recipe']} at {r['target']}{' against ' + r['solver'] if 'solver' in r else ''}: {r['J']['outcome']} in J, {r['s']['outcome']} in s" for r in rows)
 
 
 if __name__ == "__main__":

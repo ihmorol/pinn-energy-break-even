@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from pinn_energy_break_even import pinn, problems
+from pinn_energy_break_even import classical, evaluate, pinn, problems
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -20,7 +20,7 @@ def read(path):
 
 W0 = read(ROOT / "configs" / "w0-problem.toml") | read(ROOT / "tests" / "fixtures" / "w0-pinn.toml")
 W1 = read(ROOT / "tests" / "fixtures" / "w1-like.toml") | read(ROOT / "tests" / "fixtures" / "w1-like-pinn.toml")
-STOP_REASONS = {"budget_done", "lbfgs_converged", "optimizer_stalled", "diverged", "stopped"}
+STOP_REASONS = {"target_met", "budget_done", "lbfgs_converged", "optimizer_stalled", "diverged", "stopped"}
 
 
 def setup(cfg, **pinn_changes):
@@ -320,6 +320,37 @@ class ModelTest(unittest.TestCase):
                         self.assertTrue(theta.is_inference())
                         np.testing.assert_allclose(theta.numpy(), plain, rtol=0, atol=atol)
 
+    def test_answer_on_a_coarse_grid_is_the_network_at_the_cells_and_the_shared_fill(self):
+        G = problems.output_grid(W1, problems.load_problem(W1))
+        h = np.array([400.0, 900.0])
+        changes = [{"interface": "single"}, {"interface": "per_layer"}, {"interface": "single", "mean_part": True}]
+        # On a PC with a GPU the same checks also cover the query path of the W1 rerun.
+        if torch.cuda.is_available():
+            changes += [{**change, "device": "cuda"} for change in changes]
+        for change in changes:
+            problem, sp, cfg_pinn = setup(W1, **change)
+            model = pinn.Model(cfg_pinn, sp, seed=0)
+            p = problems.p_from_h(h, problem) * pinn.MM_PER_M
+            whole = pinn.rise_k(pinn.deploy(model, pinn.query_input(G, sp))(p), problem).cpu().numpy()
+            np.testing.assert_array_equal(pinn.answer(model, sp, G, cfg_pinn)(h), whole)
+            cells = [2, 3, 11]
+            grid = classical.make_grid(problem, cells)
+            points = classical.cell_points(grid)
+            at_cells = pinn.rise_k(pinn.deploy(model, pinn.query_input(points, sp))(p), problem)
+            for fill in ("smooth", "smooth_z"):
+                to_G = classical.interpolation(grid, G, np.float32, fill, problem)
+                expected = to_G(at_cells.cpu().numpy(), h)
+                for where in ("host", "device"):
+                    with self.subTest(change=change, fill=fill, where=where):
+                        table = {**cfg_pinn, "query_cells": cells, "query_fill": fill, "fill_on": where}
+                        got = pinn.answer(model, sp, G, table)(h)
+                        self.assertEqual((type(got), got.dtype, got.shape), (np.ndarray, np.float32, (len(G),)))
+                        # Float32 products of values near 10 K; the mean cancels in single precision.
+                        np.testing.assert_allclose(got, expected, rtol=0, atol=2e-5)
+                np.testing.assert_allclose(to_G.on(at_cells.float(), h).cpu().numpy(), expected, rtol=0, atol=2e-5)
+        with self.assertRaisesRegex(ValueError, "smooth query_fill"):
+            pinn.answer(model, sp, G, {**cfg_pinn, "query_cells": cells, "query_fill": "linear"})
+
     def test_mean_part_leaves_only_the_deviation_from_the_lateral_mean_to_the_network(self):
         # W0 has no deviation: with a network that is zero, every residual vanishes and the query is the exact solution.
         problem, sp, cfg_pinn = setup(W0, mean_part=True)
@@ -452,6 +483,36 @@ class ModelTest(unittest.TestCase):
         self.assertEqual(result["val_error"], 0.0)
         for key, value in model.state_dict().items():
             self.assertTrue(torch.equal(value, start[key]), key)
+
+    def test_training_stops_at_its_target_and_keeps_the_best_model_of_all_checks(self):
+        problem, sp, cfg_pinn = setup(W0)
+        val = validation(W0, problem)
+        cfg = W0["train"] | {"adam_steps": 60, "val_every": 5, "lbfgs_max_iter": 0, "lbfgs_max_eval": 1, "lr": 3e-2}
+
+        def run(**keys):
+            model = pinn.Model(cfg_pinn, sp, seed=0)
+            result = pinn.train(model, sp, cfg | keys, 0, val)
+            theta = pinn.deploy(model, pinn.query_input(val["coords_m"], sp))
+            p_mm = problems.p_from_h(val["h"], problem) * pinn.MM_PER_M
+            final = max(evaluate.errors(lambda p: pinn.rise_k(theta(p).numpy(), problem), p_mm, val["rise_k"]))
+            return result, [e["val_error"] for e in result["history"] if "val_error" in e], final
+
+        plain, errors, final = run()
+        self.assertEqual(final, errors[-1])
+        # With such a learning rate the last state is not the best one, so this case can tell the two apart.
+        self.assertGreater(errors[-1], min(errors))
+        best, same, final = run(keep_best=True)
+        self.assertEqual(same, errors)
+        self.assertEqual((best["val_error"], final), (min(errors), min(errors)))
+        # A target that only the first k checks miss: the run ends at the second check in a row that meets it.
+        target = sorted(errors)[len(errors) // 2]
+        met = [e <= target for e in errors]
+        end = next(i for i in range(1, len(met)) if met[i - 1] and met[i])
+        early, seen, _ = run(keep_best=True, stop_error=target, stop_checks=2)
+        self.assertEqual(early["stop_reason"], "target_met")
+        self.assertEqual(sum("val_error" in e and e["phase"] == "adam" for e in early["history"]), end + 1)
+        self.assertEqual(early["val_error"], min(errors[: end + 1]))
+        self.assertEqual(run(stop_error=0.0, stop_checks=2)[1], errors)
 
     def test_a_seeded_100_step_run_lowers_the_loss(self):
         problem, sp, cfg_pinn = setup(W0)

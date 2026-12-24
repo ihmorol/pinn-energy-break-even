@@ -7,7 +7,7 @@ import time
 import numpy as np
 import torch
 
-from pinn_energy_break_even import evaluate, problems
+from pinn_energy_break_even import classical, evaluate, problems
 
 MM_PER_M = 1e3
 
@@ -287,6 +287,10 @@ def energy(model, pts, sp):
 def train(model, sp, cfg_train, seed, val, on_check=None):
     """Adam, then L-BFGS on a fixed Sobol set; leaves the model at its best L-BFGS state by validation error.
 
+    Optional keys of cfg_train: with keep_best the best state of the Adam checks counts too. With stop_error the training
+    ends as soon as stop_checks validation checks in a row are at or below it (stop reason "target_met"), so the PINN
+    does no more work than its target needs, as the error-matched classical solver.
+
     val holds h (n, 2) in W/(m² K), rise_k (n, M) reference rises in K on G, and coords_m (M, 3), the points of G.
     Every history entry holds elapsed_s, the time in s since training started, and terms, the parts of
     the energy or the mean squared residual of each term before its weight. A validation check adds val_errors, one per row of h, and val_error, the largest.
@@ -333,6 +337,13 @@ def train(model, sp, cfg_train, seed, val, on_check=None):
         if on_check is not None and "val_error" in entry:
             on_check(entry)
 
+    best_error, best_state, in_a_row = np.inf, None, 0
+
+    def keep(entry):
+        nonlocal best_error, best_state
+        if entry["val_error"] < best_error:
+            best_error, best_state = entry["val_error"], copy.deepcopy(model.state_dict())
+
     start, stop = time.perf_counter(), None
     adam = torch.optim.Adam(model.parameters(), lr=cfg["lr"])
     decay = torch.optim.lr_scheduler.LambdaLR(adam, lambda k: cfg["lr_decay_rate"] ** (k / cfg["lr_decay_steps"]))
@@ -349,7 +360,14 @@ def train(model, sp, cfg_train, seed, val, on_check=None):
                  "terms": dict(zip(terms, values[1:]))}
         if step % cfg["val_every"] == 0:
             validate(entry)
+            if cfg.get("keep_best"):
+                keep(entry)
+            in_a_row = in_a_row + 1 if entry["val_error"] <= cfg.get("stop_error", -1.0) else 0
         log(entry)
+        if "stop_error" in cfg and in_a_row >= cfg["stop_checks"]:
+            # The step of this check is not taken, so the model is still the one that was checked.
+            stop = "target_met"
+            break
         torch.nn.utils.clip_grad_norm_(model.parameters(), cfg["clip_norm"])
         adam.step()
         decay.step()
@@ -360,7 +378,6 @@ def train(model, sp, cfg_train, seed, val, on_check=None):
                               tolerance_grad=cfg["tolerance_grad"], tolerance_change=cfg["tolerance_change"])
     state = lbfgs.state[next(model.parameters())]
     fixed = sample(sp, cfg["lbfgs_points"], lambda n: sobol.draw(n, dtype=bounds.dtype).to(bounds.device))
-    best_error, best_state = np.inf, None
 
     def evaluate_fixed():
         lbfgs.zero_grad()
@@ -372,15 +389,13 @@ def train(model, sp, cfg_train, seed, val, on_check=None):
         return evaluate_fixed()[0]
 
     def check():
-        nonlocal best_error, best_state
         # One extra evaluation per check gives the loss and gradient at the current state for the record.
         loss, terms = evaluate_fixed()
         entry = {"phase": "lbfgs", "step": state.get("n_iter", 0), "loss": loss.item(), "grad_max": _grad_max(model),
                  "terms": {key: term.item() for key, term in terms.items()}}
         validate(entry)
         log(entry)
-        if entry["val_error"] < best_error:
-            best_error, best_state = entry["val_error"], copy.deepcopy(model.state_dict())
+        keep(entry)
         return entry
 
     check()
@@ -452,3 +467,59 @@ def deploy(model, q):
             return mean + q["scale"] * (out if q["back"] is None else out[q["back"]])
 
     return theta
+
+
+def _on_cpu(model, q):
+    """The network of deploy for one small set of points, in NumPy: f(p in mm) -> θ (M,) without its closed-form mean.
+
+    Torch spends more time starting each operation than computing it when a query has a few hundred points.
+    """
+    [(net, first)] = q["blocks"]
+    layers = [m for m in model.nets[net] if isinstance(m, torch.nn.Linear)]
+    dtype = first.numpy().dtype
+    weights = [m.weight.detach().numpy().T.astype(dtype) for m in layers]
+    biases = [m.bias.detach().numpy().astype(dtype) for m in layers]
+    # As in deploy: the share of the coordinates in the first layer does not change between queries.
+    started = first.numpy() @ weights[0][:-2] + biases[0]
+    lo, hi = q["p_lo"].numpy(), q["p_hi"].numpy()
+
+    def theta(p):
+        a = np.tanh(started + (2 * ((p - lo) / (hi - lo)) - 1).astype(dtype) @ weights[0][-2:])
+        for w, b in zip(weights[1:-1], biases[1:-1]):
+            a = np.tanh(a @ w + b)
+        return q["scale"] * (a @ weights[-1] + biases[-1])[:, 0]
+
+    return theta
+
+
+def answer(model, sp, G, cfg_pinn):
+    """A query as the gate, the sweep and the trials run it: f(h) -> rise (M,) in K on G, in host memory.
+
+    Without [pinn] query_cells the network is evaluated at every point of G. With query_cells (3,) it is evaluated at the
+    cell centres of that grid, and classical.interpolation fills G with [pinn] query_fill, exactly as the classical
+    solver fills G from its own cells. With fill_on = "device" that last step runs where the network runs, otherwise on
+    the CPU. On a CPU a one-network model runs in NumPy, which gives the same values with less overhead.
+    """
+    problem, cells = sp["problem"], cfg_pinn.get("query_cells")
+    if cells is None:
+        theta = deploy(model, query_input(G, sp))
+        return lambda h: rise_k(theta(problems.p_from_h(h, problem) * MM_PER_M), problem).cpu().numpy()
+    fill, where = cfg_pinn["query_fill"], cfg_pinn.get("fill_on", "host")
+    if fill == "linear" or where not in ("host", "device"):
+        # The linear fill has no closed-form mean of its own, so the part that mean_part took out would be missing.
+        raise ValueError(f"[pinn] query_cells needs a smooth query_fill and fill_on = 'host' or 'device', "
+                         f"got {fill!r} and {where!r}")
+    grid = classical.make_grid(problem, cells)
+    to_G = classical.interpolation(grid, G, np.float32, fill, problem)
+    # The fill puts the closed-form mean on G itself, so the network gives only its own part here.
+    q = query_input(classical.cell_points(grid), {**sp, "mean_part": False, "query_chunk": None})
+    on_cpu = sp["bounds"].device.type == "cpu"
+    theta = _on_cpu(model, q) if on_cpu and len(model.nets) == 1 else deploy(model, q)
+
+    def rise(h):
+        cell_k = rise_k(theta(problems.p_from_h(h, problem) * MM_PER_M), problem)
+        if isinstance(cell_k, np.ndarray):
+            return to_G(cell_k, h)
+        return to_G.on(cell_k.float(), h).cpu().numpy() if where == "device" else to_G(cell_k.cpu().numpy(), h)
+
+    return rise

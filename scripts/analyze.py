@@ -6,14 +6,24 @@ Gate records are not charged. A target that a method missed at the gate has no t
 method in gate_missed, gives what the PINN setup cost, and quotes no N*. Failed and stopped records are listed in
 analysis.json, and so are the worst, second-largest and mean held-out errors of every gate record.
 
-Three optional [analysis] keys, for one target per config:
+Optional [analysis] keys, for one target per config:
 - attempts: the training attempts of the target. The seed-0 run of the picked recipe is a tuning record and an attempt;
   this list makes it count once, as an attempt.
 - other_tuning: tuning records of another problem that this study is charged for (the W0 recipe check). Only their cost
   is read, so their hashes may differ.
 - val_references: the reference record whose validation solves are charged to S_P. N* without them is given too.
+- setup_sweeps: per method, the sweep records that chose its query setting. They are not in the headline, because a sweep
+  times every setting for several seconds, so its cost is mostly the length of our measurement and not work that a user
+  has to do. with_sweeps charges them to the setup cost of their method, S_P or S_C.
+- earlier_search: trainings of earlier runs that led to this recipe list. They are not in the headline, which holds what
+  someone pays who follows the list; with_earlier_search adds their whole cost. Only their cost is read.
 - predictions with recipe and agreement_factor: the prediction records, one per PINN device. Each cell then says how
-  the prediction for that recipe compares with the measurement.
+  the prediction for that recipe compares with the measurement. solver names the rows to read when a prediction holds
+  several classical solvers.
+
+Beside the headline, each cell has two more readings of the same trials. active_devices leaves out the GPU board for a
+method that does not use it (methodology Sec. 6); training still counts every counter. attempts_only leaves out the
+search and the references, so it shows how much of N* they make up.
 """
 
 import argparse
@@ -56,18 +66,28 @@ def spent(recs, unit, counters):
     return [cost(r, r["measurement"]["run"], unit, counters) for r in recs]
 
 
-def break_even(t_tune, attempts, p_pass, pinn, classical, unit, a):
-    """Point N*, interval and outcome in one unit for one cell; N* is not quoted when a trial drifts."""
+def active(record, counters):
+    """The counters of the devices that a trial used: a method on the CPU leaves the GPU board idle."""
+    return [c for c in counters if record["device_placement"] != "cpu" or not c.startswith("gpu-")]
+
+
+def break_even(t_tune, attempts, p_pass, pinn, classical, unit, a, s_c_extra=0.0, active_only=False):
+    """Point N*, interval and outcome in one unit for one cell; N* is not quoted when a trial drifts.
+
+    s_c_extra is setup cost of the classical solver from outside its trials.
+    """
     counters = a["counters"]
+    of = {r["run_id"]: active(r, counters) if active_only else counters for r in pinn + classical}
     run = spent(attempts, unit, counters)
     samples = {
         "s_p": [crossover.expected_setup(t_tune, c, p_pass) for c in run],
-        "e_p": [q for r in pinn for q in per_query(r, unit, counters)],
-        "s_c": [cost(r, r["measurement"]["setup"], unit, counters) for r in classical],
-        "e_c": [q for r in classical for q in per_query(r, unit, counters)],
+        "e_p": [q for r in pinn for q in per_query(r, unit, of[r["run_id"]])],
+        "s_c": [s_c_extra + cost(r, r["measurement"]["setup"], unit, of[r["run_id"]]) for r in classical],
+        "e_c": [q for r in classical for q in per_query(r, unit, of[r["run_id"]])],
     }
     drifts = {
-        r["run_id"]: crossover.drift(per_query(r, unit, counters), [b["index"] for b in r["measurement"]["query_blocks"]])
+        r["run_id"]: crossover.drift(per_query(r, unit, of[r["run_id"]]),
+                                     [b["index"] for b in r["measurement"]["query_blocks"]])
         for r in pinn + classical
     }
     out = {"t_tune": t_tune, "p_pass": p_pass, **{k: statistics.fmean(v) for k, v in samples.items()}, "drift": drifts}
@@ -106,7 +126,8 @@ def output(record, root):
 
 def add_prediction_checks(cells, predictions, a):
     """Compare each cell with the prediction for its recipe, target and PINN device; None when a trial drifted."""
-    rows = {(p["device"], r["target"]): r for p in predictions for r in p["rows"] if r["recipe"] == a["recipe"]}
+    rows = {(p["device"], r["target"]): r for p in predictions for r in p["rows"]
+            if r["recipe"] == a["recipe"] and r.get("solver") == a.get("solver")}
     for cell in cells:
         if "gate_missed" in cell:
             continue
@@ -124,8 +145,12 @@ def gate_errors(record, root):
     }
 
 
-def analyze(recs, a, attempt_ids=None, other_tuning=(), references=None):
-    """Cells per target and (PINN placement, classical placement), each with N* in J and in s kept apart."""
+def analyze(recs, a, attempt_ids=None, other_tuning=(), references=None, sweeps=None, earlier=()):
+    """Cells per target and (PINN placement, classical placement), each with N* in J and in s kept apart.
+
+    sweeps, if given, holds the setup sweep records per method, {"pinn": [...], "classical": [...]}, and earlier the
+    training records of an earlier search.
+    """
     for r in recs:
         if (
             r["schema_version"] != 2
@@ -138,6 +163,7 @@ def analyze(recs, a, attempt_ids=None, other_tuning=(), references=None):
     tuning = [r for r in recs if r["run_kind"] == "tuning" and r["run_id"] not in attempt_ids] + list(other_tuning)
     search = {u: sum(spent(tuning, u, a["counters"])) for u in UNITS}
     window = references["phases"]["val_references"] if references else None
+    swept = {m: {u: sum(spent((sweeps or {}).get(m, []), u, a["counters"])) for u in UNITS} for m in ("pinn", "classical")}
     t_tune = {u: search[u] + (cost(references, window, u, a["counters"]) if references else 0.0) for u in UNITS}
     trials = [r for r in recs if r["run_kind"] == "trial" and r["status"] == "completed"]
     passed = {
@@ -174,6 +200,15 @@ def analyze(recs, a, attempt_ids=None, other_tuning=(), references=None):
             cell |= {u: break_even(t_tune[u], *args, u, a) for u in UNITS}
             if references:
                 cell["without_val_references"] = {u: break_even(search[u], *args, u, a) for u in UNITS}
+            if sweeps:
+                cell["with_sweeps"] = {
+                    u: break_even(t_tune[u] + swept["pinn"][u], *args, u, a, swept["classical"][u]) for u in UNITS}
+            if earlier:
+                cell["with_earlier_search"] = {
+                    u: break_even(t_tune[u] + sum(spent(earlier, u, a["counters"])), *args, u, a) for u in UNITS}
+            cell["attempts_only"] = {u: break_even(0.0, *args, u, a) for u in UNITS}
+            # Time has no counters, so this reading exists in J only.
+            cell["active_devices"] = {"J": break_even(t_tune["J"], *args, "J", a, active_only=True)}
             cells.append(cell)
     return cells
 
@@ -200,11 +235,13 @@ def main():
         if absent := set(attempt_ids) - {r["run_id"] for r in recs}:
             raise ValueError(f"[analysis] attempts {sorted(absent)} are not in records")
         predicted = [read(p) for p in a.get("predictions", [])]
-        shared = recs + ([references] if references else []) + predicted
+        sweeps = {m: [read(p) for p in paths] for m, paths in a.get("setup_sweeps", {}).items()}
+        shared = recs + ([references] if references else []) + predicted + [r for rs in sweeps.values() for r in rs]
         for key in HASHES:
             record[key] = agreed(key, [r[key] for r in shared])
         record["protocol"]["commit"] = agreed("protocol.commit", [r["protocol"]["commit"] for r in shared])
-        cells = analyze(recs, a, attempt_ids, other_tuning, references)
+        earlier = [read(p) for p in a.get("earlier_search", [])]
+        cells = analyze(recs, a, attempt_ids, other_tuning, references, sweeps, earlier)
         if predicted:
             add_prediction_checks(cells, [output(p, args.root) for p in predicted], a)
         result = {

@@ -12,9 +12,14 @@ The per-query cost and the phase times then cover every pass, while the errors a
 With [sweep] max_cells (a table of cell counts by method), a setting whose grid has more cells than its method's cap is
 not run: it goes into "skipped" in sweep.json with the reason, and never into "candidates", so it cannot be chosen.
 A method without a cap runs on every grid. Without max_cells, sweep.json has no "skipped" list.
+
+With [sweep] safety, a setting passes only when its error is within safety times the target, so that a setting which just
+meets the target on the validation set is not sent to the held-out gate. [sweep] energy_counters ranks by the sum of
+several counters instead of the one named energy_counter.
 """
 
 import argparse
+import functools
 import hashlib
 import itertools
 import json
@@ -29,7 +34,7 @@ def settings(s):
     """(n_cells, method, amg_reuse, rtol) for every setting of the [sweep] table s; None where one does not apply."""
     for n, method in itertools.product(s["n_cells"], s["methods"]):
         reuses = s["amg_reuse"] if method == "cg_amg" else [None]
-        yield from itertools.product([n], [method], reuses, [None] if method == "lu" else s["rtol"])
+        yield from itertools.product([n], [method], reuses, [None] if method in ("lu", "transform") else s["rtol"])
 
 
 def choose(candidates, target, cost):
@@ -65,6 +70,7 @@ def main():
         if not min_window_s >= 0:
             raise ValueError(f"[sweep] min_window_s = {min_window_s}, expected 0 or more")
         method_q = g.get("quantile_method", "linear")
+        safety, energy_counters = s.get("safety", 1.0), s.get("energy_counters") or [s["energy_counter"]]
         max_cells = s.get("max_cells")
         if max_cells is not None:
             bad = {m: v for m, v in max_cells.items() if m not in s["methods"] or not (isinstance(v, int) and not isinstance(v, bool) and v > 0)}
@@ -90,12 +96,12 @@ def main():
                 skipped.append({"n_cells": n, "method": method, "amg_reuse": reuse, "rtol": rtol, "reason": reason})
                 continue
             phases = dict.fromkeys(("assembly", "setup", "weights", "system", "solve", "interpolation"), 0.0)
+            setting = {**c, "method": method, "amg_reuse": reuse, "rtol": rtol}
             with measure.Meter(counters, f"setting {len(candidates)} setup") as setup_window:
                 grid = classical.make_grid(problem, n)
-                parts = timed(phases, "assembly", classical.assemble_parts, problem, grid)
-                setup = timed(phases, "setup", classical.prepare, parts, method, {**c, "amg_reuse": reuse})
-                cg_start = classical.start(problem, grid, c)
-                to_G = timed(phases, "weights", classical.interpolation, grid, G, c.get("output_dtype", "float64"))
+                solve = classical.solver(problem, grid, setting, functools.partial(timed, phases))
+                to_G = timed(phases, "weights", classical.interpolation, grid, G, c.get("output_dtype", "float64"),
+                             c.get("fill", "linear"), problem)
             rises, iterations, failure, queries, rounds = [], [], None, 0, 0
             with measure.Meter(counters, f"setting {len(candidates)} queries") as query_window:
                 start = time.perf_counter()
@@ -103,13 +109,9 @@ def main():
                 # so a short window still spans enough counter updates; the first round gives the errors.
                 while True:
                     for h in val_h:
-                        A = timed(phases, "system", classical.system, parts, h)
                         queries += 1
                         try:
-                            x, iters = timed(
-                                phases, "solve", classical.solve, A, parts["b"], method, setup, rtol, c["maxiter"],
-                                cg_start(h)
-                            )
+                            x, iters = solve(h)
                         except RuntimeError as error:
                             # CG at its iteration cap makes this setting fail; any other error fails the run.
                             if "at its cap" not in str(error):
@@ -118,7 +120,7 @@ def main():
                             if rounds == 0:
                                 iterations.append(c["maxiter"])
                             break
-                        rise_k = timed(phases, "interpolation", to_G, x)
+                        rise_k = timed(phases, "interpolation", to_G, x, h)
                         if rounds == 0:
                             rises.append(rise_k)
                             iterations.append(iters)
@@ -132,7 +134,8 @@ def main():
                 rise = iter(rises)
                 errors = evaluate.errors(lambda _: next(rise), val_h, val_rise_k)
                 passes = {
-                    repr(t): evaluate.passes(errors, t, g["rule"], g.get("quantile"), method_q) for t in g["targets"]
+                    repr(t): evaluate.passes(errors, safety * t, g["rule"], g.get("quantile"), method_q)
+                    for t in g["targets"]
                 }
                 errors = errors.tolist()
             # Queries attempted over every round; a failed setting stops at its first capped solve.
@@ -154,8 +157,9 @@ def main():
                 "iterations": iterations,
                 "rounds": rounds,
             })
-        # One named counter ranks by energy, because counters can nest and are never summed here.
-        costs = {"by_energy": lambda w: w["energy_j"][s["energy_counter"]], "by_runtime": lambda w: w["elapsed_s"]}
+        # Counters can nest, so only the ones that the config names are summed.
+        costs = {"by_energy": lambda w: sum(w["energy_j"][n] for n in energy_counters),
+                 "by_runtime": lambda w: w["elapsed_s"]}
         chosen = {repr(t): {k: choose(candidates, repr(t), cost) for k, cost in costs.items()} for t in g["targets"]}
         out = {"candidates": candidates, "chosen": chosen}
         if max_cells is not None:
@@ -166,7 +170,7 @@ def main():
         relative = path.relative_to(args.root).as_posix()
         record["raw_artifacts"].append({"path": relative, "sha256": hashlib.sha256(data).hexdigest()})
         record["accuracy"]["errors_path"] = relative
-        record["notes"] = f"chosen candidate index per target (energy counter {s['energy_counter']}): " + "; ".join(
+        record["notes"] = f"chosen candidate index per target (energy from {' + '.join(energy_counters)}): " + "; ".join(
             f"{t}: by energy {pick['by_energy']}, by runtime {pick['by_runtime']}" for t, pick in chosen.items()
         ) + (f"; {len(skipped)} settings skipped by [sweep] max_cells" if max_cells is not None else "")
 

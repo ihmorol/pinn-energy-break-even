@@ -26,7 +26,7 @@ SCRIPTS = Path(__file__).resolve().parent
 # The repository whose commits the records name: measure.py reads Git where the package is.
 CODE = SCRIPTS.parent
 RUNNABLE = (
-    "check_counters", "verify_classical", "make_reference", "sweep_classical", "train_pinn", "gate",
+    "check_counters", "verify_classical", "make_reference", "sweep_classical", "sweep_pinn", "train_pinn", "gate",
     "predict_break_even", "run_trials", "analyze",
 )
 

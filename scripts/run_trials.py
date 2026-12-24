@@ -68,6 +68,8 @@ def main():
         raise ValueError(f"[trials] method = {method!r}, expected 'classical', 'pinn' or 'warm'")
     measure.fix_threads(threads)
     import numpy as np
+    # Loaded before the windows, as in the sweep, so S_C does not pay for the import.
+    import pyamg
 
     from pinn_energy_break_even import classical, problems
 
@@ -93,10 +95,9 @@ def main():
         with measure.Meter(counters, "setup") as setup_meter:
             if method != "pinn":
                 grid = classical.make_grid(problem, c["n_cells"])
-                parts = classical.assemble_parts(problem, grid)
-                setup = classical.prepare(parts, c["method"], c)
-                start = classical.start(problem, grid, c)
-                to_G = classical.interpolation(grid, G, c.get("output_dtype", "float64"))
+                solve = classical.solver(problem, grid, c)
+                to_G = classical.interpolation(
+                    grid, G, c.get("output_dtype", "float64"), c.get("fill", "linear"), problem)
             if method != "classical":
                 data = (args.root / cfg["model"]["path"]).read_bytes()
                 if hashlib.sha256(data).hexdigest() != cfg["model"]["sha256"]:
@@ -106,26 +107,22 @@ def main():
                 model = pinn.Model(cfg["pinn"], sp, 0)
                 model.load_state_dict(torch.load(io.BytesIO(data), map_location=sp["bounds"].device, weights_only=True))
                 if method == "pinn":
-                    points_m = G
+                    answer = pinn.answer(model, sp, G, cfg["pinn"])
                 else:
-                    # The cell centres in the order of the solver's unknowns, so θ there can start CG.
-                    points_m = np.stack(np.meshgrid(*grid["centres"], indexing="ij"), axis=-1).reshape(-1, 3)
-                theta = pinn.deploy(model, pinn.query_input(points_m, sp))
+                    # θ at the cell centres, in the order of the solver's unknowns, can start CG.
+                    theta = pinn.deploy(model, pinn.query_input(classical.cell_points(grid), sp))
 
         def query(h):
             """One query for h (2,) in W/(m² K); returns the CG iteration count, or None for the PINN."""
-            if method == "classical":
-                x0 = start(h)
-            else:
-                rise = pinn.rise_k(theta(problems.p_from_h(h, problem) * pinn.MM_PER_M), problem)
-                # The answer ends in host memory for every method, so a GPU query pays for its copy.
-                x0 = rise.cpu().numpy()
-                if method == "pinn":
-                    return None
-            A = classical.system(parts, h)
-            # LU uses neither rtol nor maxiter, so an LU setting may leave both out.
-            x, iters = classical.solve(A, parts["b"], c["method"], setup, c.get("rtol"), c.get("maxiter"), x0)
-            to_G(x)
+            # The answer ends in host memory for every method, so a GPU query pays for its copy.
+            if method == "pinn":
+                answer(h)
+                return None
+            x0 = None
+            if method == "warm":
+                x0 = pinn.rise_k(theta(problems.p_from_h(h, problem) * pinn.MM_PER_M), problem).cpu().numpy()
+            x, iters = solve(h, x0)
+            to_G(x, h)
             return iters
 
         def block(name, order, gap_s):
@@ -141,7 +138,7 @@ def main():
                     iterations.append(query(heldout[i]))
                     ends_s.append(time.perf_counter() - start)
             # The time of each query; the per-query cost still comes from the block total.
-            query_s = np.diff(ends_s, prepend=0.0).tolist()
+            query_s = np.diff(ends_s, prepend=0.0).round(7).tolist()
             return {"order": order.tolist(), "gap_s": gap_s, "iterations": iterations, "query_s": query_s,
                     **meter.result()}
 
@@ -157,9 +154,20 @@ def main():
         for b in blocks:
             b["per_query"] = {"energy_j": {n: e / k for n, e in b["energy_j"].items()}, "elapsed_s": b["elapsed_s"] / k}
 
+        # A counter that this method does not use must stay idle; if it does not, another program was on it. The block is
+        # kept, because leaving out blocks after seeing them would choose the result.
+        for name, limit in cfg["measure"].get("quiet_w", {}).items():
+            busy = {i: round(b["energy_j"][name] / b["elapsed_s"], 1) for i, b in enumerate(blocks)
+                    if name not in t["active_counters"] and b["energy_j"][name] / b["elapsed_s"] > limit}
+            if busy:
+                record["warnings"].append(f"another program used {name} in these blocks (W): {busy}; "
+                                          f"programs on the GPU: {measure.gpu_users(counters)}")
+
         result = {"idle_power_w": idle_power_w, "active_counters": t["active_counters"], "warmup": warmup}
         path = run_dir / "trials.json"
-        path.write_text(json.dumps({**result, "blocks": blocks}, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+        # One line without spaces: a block of short queries holds tens of thousands of numbers.
+        path.write_text(json.dumps({**result, "blocks": blocks}, separators=(",", ":"), allow_nan=False) + "\n",
+                        encoding="utf-8")
         relative = path.relative_to(args.root).as_posix()
         record["raw_artifacts"].append({"path": relative, "sha256": hashlib.sha256(path.read_bytes()).hexdigest()})
         record.update(
@@ -193,9 +201,9 @@ def main():
             f" {t['active_counters']}, the whole boundary is every counter"
         )
         if method != "pinn":
-            record["solver"].update(
-                method=c["method"], rtol=c.get("rtol"), iteration_counts=[i for b in blocks for i in b["iterations"]]
-            )
+            # trials.json holds the count of every query; the record keeps one count per held-out row of the first block.
+            by_row = dict(zip(blocks[0]["order"], blocks[0]["iterations"]))
+            record["solver"].update(method=c["method"], rtol=c.get("rtol"), iteration_counts=[by_row[i] for i in sorted(by_row)])
         if method != "classical":
             record.update(model_path=cfg["model"]["path"], model_sha256=cfg["model"]["sha256"])
 

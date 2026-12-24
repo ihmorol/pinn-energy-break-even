@@ -287,6 +287,114 @@ Code and configs:
 - Built for the main run (#79): `scripts/run_w1.py` with `configs/w1-run.toml`, the interpolation weights, the sixth outcome class (`cheaper_at_first`), the second-largest error in `analysis.json`, and the S_P parts named above.
 - A fallback's code only if it is reached.
 
+### W1 rerun (#79)
+
+Written on 2026-12-24, after the W1 main run (PR #81) and before any run of this part. No run starts before the owner approves it: the owner merges the PR that adds it, or writes the approval on #79 if someone else merges. `scripts/run_w1_rerun.py` runs every step from `configs/w1-rerun.toml`. This file must not change while the run is on. The supervisor has not approved W1. The owner decided on 2026-12-24 to go ahead with the team's own choices.
+
+**Why.** In the main run no target had a break-even point in runtime, and energy had no outcome because of drift. A check of that run (2026-12-24) found that the records are complete and that the accuracy results hold against a separate series solution of W1. It also found that our own choices decided part of the result, on both sides:
+
+- **The PINN was trained far too long at 1e-2.** All eight trainings with the energy loss had a validation error of 5e-3 or less after 500 to 1,000 steps. For the recipe `small` that took about 16 s and 1.8 kJ, but each attempt ran on to about 265 s and 32 kJ. The solver was matched to its target, and the training was not.
+- **The PINN paid for recipes that its target did not need.** At 1e-2 the four other recipes were 80% of S_P. At 1e-3 failed seeds were 31%.
+- **The best model was thrown away.** At 1e-3 the last state was worse than the best one in 5 of 8 trainings. Seed 2 of `large` had 7.5e-4 at one check, ended at 1.26e-3 and missed the gate.
+- **The two methods did not answer in the same way.** The solver answered from 1,100 cells (1e-2) and 13,750 cells (1e-3) and filled in the 571,256 points of G. The PINN was evaluated at every point of G.
+- **The solver was not the best one for this chip.** A direct solver for even layers was named as a limit and not tested. It is about eight times faster at 1e-3 (setup check below).
+- **Other programs used the GPU** during 7 of 40 classical blocks, which made the energy check fail.
+- **The energy of our own devices was not reported.** Methodology Sec. 6 asks for it beside the whole boundary. When the saved records of the main run are read that way (our calculation on 2026-12-24, after the result was known), all four classical trials meet the drift limit (0.004 at most), and energy has an outcome: no break-even at either target. e_C is then 0.070 J at 1e-2 and 0.351 J at 1e-3, against 0.107 J and 0.563 J with the idle GPU board.
+- **The classical sweep was not charged to S_C,** although [training-pipeline.md](training-pipeline.md) Sec. 5 asks for it.
+
+**This is a change after seeing a result, and the paper must say so.** The aim is not to find a break-even point. It is that neither method does more work than its target needs, by the same rules, and then to report what comes out. The results of the main run stay in the records and in the paper as the first measurement.
+
+What stays the same: the workload, G, the parameter sets, the targets, the worst-case gate, the machine, the boundary, the drift limit, the bootstrap, and the network and energy loss of the main run.
+
+Rules for both methods:
+
+- **Grid.** Each method may answer on any grid of one shared list and fills in G from it. The list for the PINN has two larger grids, because its error falls more slowly with the grid.
+- **Fill.** Both use the same function, `classical.interpolation`: cubic splines in x and y, and the closed-form mean at every height of G, so only the rest is interpolated. In z the PINN may also use a cubic inside each layer. The solver may not, because on the validation set that made it less accurate on every grid we tried.
+- **Margin.** A setting counts as good enough only if its worst validation error is at most 0.9 of the target. In the 8 gates of the main run the worst held-out error was 1.03 to 1.11 times the worst validation error.
+- **Choice.** Per target, the cheapest passing setting on the validation set, once by energy over the whole boundary and once by runtime. J is read from the first and s from the second. Then the held-out gate decides.
+- **Threads.** One CPU thread for both in every query.
+- **Sweep cost (changed on 2026-12-24, before any run of this part).** The headline leaves out the search for the cheapest query setting of both methods. `with_sweeps` charges both, the PINN sweep to S_P and the classical sweep to S_C, and is reported beside it, as training-pipeline Sec. 5 asks. The first version of this plan had it the other way round. A dry run with fake counters showed the problem: every setting is timed for at least 5 s, so a sweep costs mostly the length of our measurement. With 68 settings the solver would then have had a higher setup cost than a short PINN training, and the PINN would have looked cheaper from the first query. The search for PINN recipes stays in S_P, because its cost is real training.
+
+Training of the PINN:
+
+- **Stop at the target.** A training ends when two validation checks in a row are at or below 0.7 of the target. The rest is left for the error of the query grid.
+- **Keep the best model** of all checks, not the last one.
+- **Recipes in order, for each target on its own.** Seed 0 of each recipe is trained in this order until one has a best validation error of at most 0.85 of the target: `small`, `start` at 1e-2, and `long`, `large` at 1e-3. Seeds 1 and 2 of that recipe follow. If no recipe gets there, the best one goes to the gate. A target pays only for its own search.
+- The residual recipe is not trained again. Its result (37.5%) is in the main run.
+- **References** are made again by the direct solver on the same three grids, with the same refinement check. In a setup check the 12 validation cases took 5 s instead of 538 s, with the same error estimate (2.3e-5) and an error of 1.7e-5 against the series solution.
+
+**What S_P holds, in two readings.** The recipe lists were written after we had seen the main run. So `analysis.json` gives the headline, which is what someone pays who follows the lists (search, attempts over the pass rate, validation references), and `with_earlier_search`, which adds every W1 training of the main run and the W0 recipe check. The paper must give both. The first answers "what does it cost with a known recipe?", the second "what did it cost us?".
+
+**The solver ladder (added on 2026-12-24, before any run of this part; owner decision to strengthen W1 instead of building W2).** The same trained networks are compared with five ways to run the classical solver. Each step has one weakness less than the one before, and the networks stay the same, so the change of N* from step to step comes from the solver alone. Each step chooses its own cheapest grid, method and tolerance. A step does not have to be faster than the one before: in a dry run, steps 3 and 4 cost the same at 1e-2. All five meet the accuracy target, and each one is swept, gated and measured apart.
+
+The reason: a weak baseline is known to make a learned solver look better ([McGreivy and Hakim 2024](../references/mcgreivy-hakim-2024-weak-baselines.md) redid ten studies with stronger solvers, for speed), and [Zhang et al. 2026](../references/zhang-2026-breakeven-complexity.md) match the error before they count a break-even point, for models trained on solver data and in time. In the papers we read and in two searches on 2026-12-24, we did not find a study that changes the solver step by step for one network trained from physics only and measures how far the break-even point moves, in energy. That is what the ladder adds. It also tests the quick check where the answer should be "yes", which the main run could not do.
+
+- **`fine`** (step 1) solves on cells of 0.01 mm (100 x 100 x 55), the spacing of G and of the published test grid of this chip, and builds its matrix and AMG hierarchy again for every query. This is what happens when a solver is called afresh for each design on the grid of the wanted answer. Its error is about 100 times below 1e-2, so accuracy is not matched.
+- **`matched`** (step 2) uses the cheapest grid, method and tolerance that meet the target, and still builds everything again for every query.
+- **`solver`** (step 3) builds once what does not change with the cooling. It starts CG from the closed-form mean, as in the main run. A query now changes only the diagonal of the matrix, and `cg_lu` can reuse one LU factor made at the centre of the h box. It works for any shape of chip.
+- **`stored`** (step 4) also keeps one solution from setup and starts CG from its pattern. Each query still checks the residual of its own system. It also works for any shape.
+- **`transform`** (step 5) is a direct solver for a box with insulated sides and even layers. Cosines in x and y split the matrix into one small system in z per mode, and h changes only two entries of each. It gives the solution of the same equations as LU up to rounding, without iterations. It does not work for other shapes. This is the strongest solver we know for W1, so the main statement of the paper is made against it. Steps 3 and 4 show what holds for a general solver. Steps 1 and 2 are not our baseline, and no result against them may be given without the result against step 5 beside it.
+
+One pass over the 20 held-out pairs takes more than a minute with `fine`. Its blocks therefore hold only as many queries as 10 s need. Every block draws its own random order of the pairs.
+
+**An important finding from the setup checks.** With one stored solution, 25 × 25 × 22 cells reach a worst validation error of 9.4e-4 without a single CG iteration. After the mean is taken out, the temperature pattern of W1 changes very little with the two cooling values. So a W1 query is almost answered by one stored solution and a formula. This limits what any trained model can save on W1, and the paper must say so. Moving heat sources (W1b) would break this shortcut, but it would not make the solver slow, because the matrix stays the same.
+
+Setup check on another PC (AMD Ryzen 5 5600G, one CPU thread, validation set only, against the series solution; not metered, not a study result). The errors repeat exactly. The times are rough and must not go into the paper as results.
+
+| Target | Method | Points per answer | Worst validation error | Whole answer |
+|---|---|---:|---:|---:|
+| 1e-2 | main run, solver | 1,100 | 3.81e-3 | 1.4 ms |
+| 1e-2 | rerun, `solver`, 5 × 5 × 11 | 275 | 8.87e-3 | 0.6 ms |
+| 1e-2 | rerun, `transform`, 5 × 5 × 11 | 275 | 8.84e-3 | 0.5 ms |
+| 1e-2 | rerun, PINN on the CPU, 5 × 5 × 11 | 275 | 8.97e-3 | 0.6 ms |
+| 1e-3 | main run, solver | 13,750 | 9.42e-4 | 7.6 ms |
+| 1e-3 | rerun, `solver`, 25 × 25 × 22 | 13,750 | 7.14e-4 | 7.3 ms |
+| 1e-3 | rerun, `stored`, 25 × 25 × 22 | 13,750 | 7.47e-4 | 3.2 ms |
+| 1e-3 | rerun, `transform`, 20 × 20 × 22 | 8,800 | 8.57e-4 | 0.9 ms |
+| 1e-3 | rerun, PINN, 30 × 30 × 22 | 19,800 | 8.85e-4 | GPU not timed |
+| both | rerun, `fine`, 100 × 100 × 55 | 550,000 | 8.8e-5 | 2,700 ms |
+| 1e-2 | rerun, `matched`, 5 × 5 × 11, LU | 275 | 8.84e-3 | 1.6 ms |
+| 1e-3 | rerun, `matched`, 20 × 20 × 22, CG with AMG | 8,800 | 8.63e-4 | 33 ms |
+
+From step 1 to step 5 one answer gets about 5,000 times faster at 1e-2 and about 3,000 times at 1e-3 (our arithmetic from this table).
+
+**The quick check.** After the solver sweeps and before any training, `predict_break_even.py` times queries of untrained networks on the grid that `transform` uses, and a short probe of each recipe. It gives one answer per target for each step of the ladder, once with the PINN on the GPU and once on the CPU, because the trials use the cheaper device. The recipes are probed once per target, on the GPU. This is the best case for the PINN, because it assumes that the network itself makes no error. It says whether a PINN answer can be cheaper at all. In the main run this check said "no break-even" before training, and the measured runtime agreed at both targets. We judge it on two points: does it give the same "yes" or "no" as the measurement, and, where both say yes, how far is the predicted break-even point from the measured one? The fixed rule stays: right means the same answer and within a factor of 2. We expect it to be too high, because trainings may now stop early and the check counts every recipe with its full budget. Two things work the other way. The check assumes that every attempt passes the gate, and that the PINN can use the grid of the solver. So `ratio_at_pass_rate` gives the comparison again at the measured pass rate.
+
+What we expect, written down before the run so that it can be checked (estimates, not results):
+
+- Against `fine`: a break-even point at both targets, after some tens to a few hundred queries at 1e-2 and some hundreds to about 2,000 at 1e-3. The planned layout search has 1,000 queries.
+- Against `matched`: a break-even point at both targets, after some tens of thousands to a few hundred thousand queries.
+- Against `transform`: no break-even point at 1e-3. At 1e-2 the two queries cost about the same, so none, or one that cannot be told apart from none.
+- Against `solver` at 1e-3: the PINN on the GPU may be cheaper in time. Then a break-even point exists, probably after hundreds of thousands of queries.
+- S_P at 1e-2 falls from 408 kJ to a few tens of kJ or less.
+
+How to read the outcome:
+
+| Outcome | What the paper says |
+|---|---|
+| Break-even against all five steps | N* with its interval for each, how it grows from step to step, and how far it is above the 1,000 queries of the layout search |
+| Break-even against the first steps only | The step where it disappears, and that the answer depends on the solver. Whether a PINN pays back on W1 is answered with step 5: it does not |
+| No break-even at any step | None on W1, even against a solver that is run without care for its cost |
+| The PINN misses the gate | A miss at that target. No other grid or recipe is tried after the gate |
+
+Measurement:
+
+- **The GPU belongs to this run** from its first step to its last one, and nobody else uses it ([methodology, Sec. 6](methodology.md#6-measurement-protocol)). The script asks the driver to reserve it and gives it back at the end. If the driver refuses, the log says so and the run goes on.
+- Every step first waits, for 10 minutes at most, until the idle GPU board draws 20 W or less. The wait is outside the metered window, so it is in no cost, and it uses idle readings only, so it cannot choose between results. A step that starts anyway has a warning in its record.
+- If the GPU board goes above 20 W in a block of a method that does not use it, the record names the block, its power and the programs on the GPU. The block is kept.
+- All settings of one target run in one group, there and back, so a slow drift adds the same to each.
+- Energy has two rows for every result: our own devices (`active_devices` in `analysis.json`), and the whole boundary. Neither replaces the other. If only the whole boundary drifts because another program used the GPU, the row of our own devices still has an outcome.
+- `analysis.json` also gives the result with the sweeps of both methods, and the result with the training attempts only (no search or references).
+- The drift limit of 0.01 stays. If a trial drifts again, that is reported and the trial is not repeated.
+- **Cap:** 5 h and 1,800 kJ. The expected time is about 3 to 3.5 hours (our estimate from the steps of the main run and the setup check; up to 45 minutes of it are the three trainings at 1e-3, and about 40 minutes are steps 1 and 2 of the ladder).
+
+Limits to state:
+
+- The held-out set is the same as in the main run. Its errors were seen there, and the check of 2026-12-24 also looked at held-out errors of coarse PINN answers with the linear fill. The settings here are chosen on the validation set, but the margins and the recipe lists come from the main run.
+- `transform` also makes the references, on a much finer grid with a refinement check. The series solution, which shares no code with it, agrees with them.
+- A reduced model from several stored solutions is not tested. It could make a classical query cheaper still.
+- The PINN levels off near 1e-3. Longer training or a larger network did not change that much in the main run.
+
 ## 9. Deliverables
 
 - Validated classical solvers and the parametric PINN code, with tests.

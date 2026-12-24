@@ -67,12 +67,12 @@ The exact problems the model learns (inputs, scaling, interface conditions, resi
 
 ## 4. Classical baseline
 
-The baseline must be strong, because a weak baseline creates a false break-even. McGreivy and Hakim found that most papers claiming a neural speedup used a weak baseline (see [their note](../references/mcgreivy-hakim-2024-weak-baselines.md)).
+The baseline must be strong, because a weak baseline creates a false break-even. The W1 rerun measures how large this effect is: it compares the same networks with five ways to run the solver, from an unmatched one that keeps nothing to the strongest one we know. Only the last one is our baseline ([research plan, Sec. 8](research-plan.md#w1-rerun-79)). McGreivy and Hakim found that most papers claiming a neural speedup used a weak baseline (see [their note](../references/mcgreivy-hakim-2024-weak-baselines.md)).
 
 - **Discretization:** second-order finite differences. For W1 and W1b, a 3D seven-point stencil with harmonic face-averaged conductivity, layer interfaces on cell faces, and Robin rows on the cooled faces (the matrix stays symmetric positive definite). A z spacing of 0.01 mm puts five cells across the 0.05 mm heat layer. W0 uses the 1D form.
 - **Solvers to compare (candidates):** a sparse direct solver (a direct LU solve beat multigrid-preconditioned CG on small 2D Poisson grids in [McGreivy and Hakim 2024](../references/mcgreivy-hakim-2024-weak-baselines.md); in 3D its fill-in grows quickly, so this must be measured); CG with AMG (for example PyAMG; multigrid is an established full-chip thermal solver, Li et al. 2006, and DeepOHeat-v1 uses GMRES with AMG as its reference); CG with incomplete Cholesky. For W2, an implicit time stepper with the same linear solvers. For W3, Newton's method inside an implicit time stepper. The fastest option that reaches the target becomes the baseline, and the choice is recorded.
 - **Error matching:** for each target, sweep grid size and solver tolerance on validation parameters, then use the cheapest setting that passes. This follows the error-matched comparison in [Zhang et al. 2026](../references/zhang-2026-breakeven-complexity.md), rather than comparing against one fixed fine grid.
-- **Valid reuse:** keep the sparsity pattern and any setup that stays valid for a new parameter. In W1 a new pair of heat transfer coefficients changes only the Robin rows, but that still changes the matrix, so a factorization or AMG hierarchy is not reused unless that is shown to be valid. In W1b only the source vector changes, so the matrix, its factorization, and the AMG hierarchy are valid reuse and count as setup `S_C`. Do not reuse cached answers for repeated identical queries.
+- **Valid reuse:** keep the sparsity pattern and any setup that stays valid for a new parameter. In W1 a new pair of heat transfer coefficients changes only the Robin rows, but that still changes the matrix, so a factorization or AMG hierarchy is not reused unless that is shown to be valid. In W1b only the source vector changes, so the matrix, its factorization, and the AMG hierarchy are valid reuse and count as setup `S_C`. Do not reuse cached answers for repeated identical queries. A solution stored at setup may start the iterative solver, because every query still checks the residual of its own system. For W1 this is measured as a variant of its own, since it answers most of a query ([research plan, Sec. 8](research-plan.md#w1-rerun-79)).
 - **Cost split:** measure assembly, setup, solve, and output sampling separately.
 
 ## 5. PINN training and the cost ledger
@@ -81,6 +81,7 @@ The [training pipeline plan](training-pipeline.md) gives the training stages, fa
 
 - **Strong PINN, too.** A weak PINN is the same error as a weak baseline in the other direction. Use the stronger training methods in the training plan (exact boundary conditions, Adam then a quasi-Newton optimizer, precision checks), and charge their cost.
 - **Tuning budget:** declare the tuning search (which settings, how many trials) before it starts. Every trial is charged to `S_P`.
+- **No more work than the target needs:** the solver is matched to each target, so the training is too. It stops when the validation target is met, the best model is kept, and recipes are tried in a declared order for each target ([W1 rerun](research-plan.md#w1-rerun-79)).
 - **Seeds:** at least three training seeds for each problem and target; more if the spread is wide.
 - **Retry policy:** declare when a run is stopped and restarted. Keep failed runs in the ledger.
 - **Separate ledgers:** the deployment cost (`S_P` under the retry policy) is kept apart from the study's total electricity, which also includes development, debugging, and repeated measurements.
@@ -93,12 +94,21 @@ The [training pipeline plan](training-pipeline.md) gives the training stages, fa
 - **One boundary for both methods:** declare which components are covered. Report two values for every result: the energy of the active devices, and the energy of the whole declared boundary including the idle draw of devices the method does not use. Never present one device's reading as whole-machine electricity. In a CPU placement the GPU must stay idle: torch's Adam step would otherwise start CUDA and move the idle GPU to a higher power state, so the scripts hide the GPU from CUDA for CPU runs (`measure.fix_device`, #58).
 - **Wall meter (if available):** use it to check the counter totals on the pilot.
 - **Block protocol:** a warm-up block that is not counted; K queries per block; R repeated blocks; K large enough that block energy is well above counter noise (sized on the pilot). For W1, each block lasts at least 5 s on both placements, because the whole-boundary energy includes the GPU board counter, which updates every 0.1 s ([research plan, Sec. 8](research-plan.md#w1-protocol-approved-2026-12-12-3)). Synchronize the GPU before stopping a timer. Fix the query order, batch size, thread count, and device placement. Fix GPU clocks where the hardware allows it.
+- **The GPU belongs to the run (rule of the owner, 2026-12-24):** from the first step to the last one, no other program and no other user may use the GPU. This holds for training and for every other measured step, the classical trials included, because the boundary counts the GPU board for both methods. After the last step the GPU is free again. In the W1 main run the trainings of one recipe agreed within 2%, but other programs raised the board from about 15 W to 25 to 43 W in 7 of 40 classical blocks, and the energy result was lost.
+  - *What the script does:* with `[measure] reserve_gpu` it asks the driver to admit one compute process at a time and gives the GPU back at the end, also after an error. With `quiet_w` every step waits until the idle board is below a limit before its metered window opens. If a counter that a method does not use rises above the limit in a block, the record names the block and the programs that the driver lists on the GPU. The block is kept.
+  - *What the script cannot do:* fully block other programs. The driver mode covers compute programs such as CUDA. We found no statement that it stops programs that draw on the screen, and NVIDIA's own sample code says that setting it is not supported under the Windows display driver model, the one GeForce cards use. So the person at the PC must close the other programs, and should connect the monitor to the motherboard if the CPU has its own graphics.
+- **Energy of our own devices (asked for by the owner, 2026-12-24):** the cost of other programs should not count as ours. The counters allow this per device and not per program: the driver gives one energy total for the whole GPU board, and RAPL gives no value per process ([Khan et al. 2018](../references/khan-2018-rapl-in-action.md), Sec. 6.6, who also report errors of about 10% for models that share the energy out). So every energy result has two rows:
+  - *our devices:* only the devices that the method uses. For a method on the CPU this is the CPU package, so nothing that another program does on the GPU is in it. This is measured, not modeled. It also leaves out the idle GPU board, which makes a CPU query cheaper.
+  - *whole boundary:* the CPU package and the GPU board for both methods, as before.
+
+  When both methods share a device, its counter cannot be split, and we do not estimate a split. That is why the GPU is kept free for a run on the GPU, and other programs are closed.
 - **Idle power:** record it once per session. Do not add it silently to either method.
 - **Device placement:** measure both methods on CPU, and the PINN on GPU. Measure the classical solver on GPU only if a well-tuned GPU solver is available, so the GPU option is not a weak baseline.
 
 ## 7. Fairness rules for queries
 
 - Both methods get the same held-out parameters, the same output grid, and the same accuracy target.
+- Either method may compute its answer on a coarser grid and fill in the output grid, if the filled answer meets the target. Both use the same fill, the same list of grids and the same margin, and each uses its cheapest passing grid (since the [W1 rerun](research-plan.md#w1-rerun-79); in the W1 main run only the classical solver did this).
 - Batching is allowed for both methods if the workload allows it, and the batch size is recorded.
 - Neither method is charged twice for the same answer, and neither gets credit for cached answers.
 - The PINN is not credited for points or quantities it does not produce on the output grid.
@@ -133,6 +143,8 @@ A known risk: one earlier review reported that its own advance estimate understa
 - **Ledgers:** the deployment-cost ledger and the study electricity ledger stay separate ([experiment records](../experiments/README.md)).
 
 ## 11. Threats to validity
+
+The W1 rerun was designed after the result of the W1 main run was known. Its rules are fixed before it runs, both methods are improved by the same rules, and both results are reported.
 
 | Threat | What we do about it |
 |---|---|

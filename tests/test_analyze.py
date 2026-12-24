@@ -12,6 +12,9 @@ from pathlib import Path
 
 from test_measure import ROOT, make_root, records, write_config
 
+sys.path.insert(0, str(ROOT / "scripts"))
+from run_w1 import toml_value  # noqa: E402
+
 TEMPLATE = json.loads((ROOT / "experiments" / "run-template.json").read_text(encoding="utf-8"))
 COUNTERS = ["package-0", "gpu-0"]
 A, B = 0.01, 0.001
@@ -84,12 +87,13 @@ def run_analyze(root, recs, **analysis):
         (root / "input").mkdir(exist_ok=True)
         (root / "input" / f"{r['run_id']}.json").write_text(json.dumps(r), encoding="utf-8")
     # A record that an [analysis] key names is read through that key only.
-    named = {*analysis.get("other_tuning", ()), analysis.get("val_references")}
+    named = {*analysis.get("other_tuning", ()), *analysis.get("earlier_search", ()), analysis.get("val_references"),
+             *(p for paths in analysis.get("setup_sweeps", {}).values() for p in paths)}
     paths = [p for r in recs if (p := f"input/{r['run_id']}.json") not in named]
     extra = (
         f"\n[analysis]\nthreads = 1\nrecords = {json.dumps(paths)}\ncounters = {json.dumps(COUNTERS)}\n"
         "n_resamples = 199\nconfidence = 0.95\nseed = 0\ndrift_max = 0.01\n"
-        + "".join(f"{key} = {json.dumps(value)}\n" for key, value in analysis.items())
+        + "".join(f"{key} = {toml_value(value)}\n" for key, value in analysis.items())
     )
     config = write_config(root, root / "powercap", kind="analysis", zones=[], extra=extra)
     env = {**os.environ, "PYTHONPATH": str(ROOT / "src")}
@@ -196,6 +200,32 @@ class AnalyzeTest(unittest.TestCase):
             self.assertAlmostEqual(cell["without_val_references"][unit]["s_p"], 330.0 * scale, delta=1e-9)
         done = run_analyze(self.new_root(), crossing, attempts=["input/tune-picked.json"])
         self.assertIn("are not in records", done.stderr)
+
+    def test_sweeps_are_kept_out_of_the_headline_and_the_gpu_can_be_left_out_of_a_cpu_method(self):
+        recs = [r for r in study() if target_of(r) == A and r["run_id"] not in ("train-a3", "train-a4", "gate-a4", "pinn-a4")]
+        sweeps = {"pinn": record("sweep-p", "sweep", run=(40.0, 4.0)), "classical": record("sweep-c", "sweep", run=(60.0, 6.0))}
+        # An earlier search belongs to another version of the protocol; only its cost is read.
+        old = record("old-tune", "tuning", run=(1000.0, 100.0))
+        old["protocol"]["commit"] = "old"
+        paths = {m: [f"input/{r['run_id']}.json"] for m, r in sweeps.items()}
+        root = self.new_root()
+        done = run_analyze(root, [record("tune", "tuning", run=(100.0, 10.0)), *recs, *sweeps.values(), old],
+                           setup_sweeps=paths, earlier_search=["input/old-tune.json"])
+        self.assertEqual(done.returncode, 0, done.stderr)
+        [cell] = json.loads(next(root.glob("outputs/*/analysis.json")).read_text(encoding="utf-8"))["cells"]
+        # J: tuning 100, two passing attempts of 200 each; S_C = 10, e_P = 0.2, e_C = 2.
+        self.assertAlmostEqual(cell["J"]["s_p"], 300.0, delta=1e-9)
+        self.assertAlmostEqual(cell["J"]["s_c"], 10.0, delta=1e-9)
+        self.assertAlmostEqual(cell["J"]["n_star"], 290.0 / 1.8, delta=1e-9)
+        self.assertAlmostEqual(cell["s"]["n_star"], (30.0 - 1.0) / 0.05, delta=1e-9)
+        # With the sweeps, S_P = 300 + 40 and S_C = 10 + 60.
+        self.assertAlmostEqual(cell["with_sweeps"]["J"]["n_star"], 270.0 / 1.8, delta=1e-9)
+        self.assertAlmostEqual(cell["with_sweeps"]["s"]["n_star"], (34.0 - 7.0) / 0.05, delta=1e-9)
+        self.assertAlmostEqual(cell["attempts_only"]["J"]["n_star"], 190.0 / 1.8, delta=1e-9)
+        self.assertAlmostEqual(cell["with_earlier_search"]["J"]["n_star"], 1290.0 / 1.8, delta=1e-9)
+        # Half of every window is the GPU board, which the solver on the CPU does not use: e_C = 1 and S_C = 5.
+        self.assertEqual(set(cell["active_devices"]), {"J"})
+        self.assertAlmostEqual(cell["active_devices"]["J"]["n_star"], (300.0 - 5.0) / 0.8, delta=1e-9)
 
     def test_missing_trials_without_a_missed_gate_are_refused(self):
         root = self.new_root()
