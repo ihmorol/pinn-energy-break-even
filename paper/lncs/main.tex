@@ -50,7 +50,7 @@
 \newcommand{\missing}[1]{\ifrerun\PackageError{paper}{No value for #1}{Run figures/src/make_w1.py}\else
   \typeout{Missing W1 value: #1}\textcolor{open}{[rerun]}\fi}
 \newcommand{\val}[1]{\ifcsname w1@#1\endcsname\csname w1@#1\endcsname\else\missing{#1}\fi}
-\newcommand{\pending}[1]{\ifrerun\PackageError{paper}{Pending text is left}{Choose the ending and remove \pending}\else
+\newcommand{\pending}[1]{\ifrerun\PackageError{paper}{Pending text is left}{Choose the right ending and remove the command around it}\else
   {\color{open}#1}\fi}
 \input{w1-values}
 \newcolumntype{L}{>{\raggedright\arraybackslash}X}

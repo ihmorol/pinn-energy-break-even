@@ -67,7 +67,7 @@ How far away was the PINN? Even with free queries it would need 1.67 million que
 \pending{The network did not change in this table. From step 1 to step 5, only the way we run the solver changed, and every step met the same accuracy target. This alone moves the answer from a few hundred queries to never.}
 % Other ending: "This alone moves the answer from X to Y queries."
 
-There is a second choice inside these numbers, which is what we count for the training. We take the 1\% target, step 1 and the energy of both devices. The break-even point is \val{B-1-fine-n-attempts} queries if we count only the training attempts and \val{B-1-fine-n} with the search and the references. It is \val{B-1-fine-n-earlier} if we also add the entire first run, which taught us the good recipes.
+\pending{There is a second choice inside these numbers, which is what we count for the training. We take the 1\% target, step 1 and the energy of both devices. The break-even point is \val{B-1-fine-n-attempts} queries if we count only the training attempts and \val{B-1-fine-n} with the search and the references. It is \val{B-1-fine-n-earlier} if we also add the entire first run, which taught us the good recipes.}
 
 \subsection{Was the Short Check Right?}\label{sec:r-check}
 
@@ -75,8 +75,7 @@ In the first run the check said ``never'' for both targets, before any training.
 
 The check was also cheap. Tuning the solver and making the check took 11.5\,min and 42\,kJ. The nine trainings took 83\,min and 606\,kJ. In both cases we have to add the reference maps, which took another 24\,min and 70\,kJ for all pairs. A user who had stopped after the check would have saved most of the energy.
 
-But a check that always says ``never'' would also have been right in the first run. The five solvers give it a harder test, because now the right answer should not be the same everywhere.
-\pending{The check gave the right answer, yes or no, in \val{check-right} of \val{check-all} cases. A case is one target and one step of the solver, in time or in energy, with a valid measurement. In \val{check-open} more cases the check said that the two queries were too close to call. Where both said yes, the predicted number of queries was \val{check-low} to \val{check-high} times the measured one.}
+But a check that always says ``never'' would also have been right in the first run. \pending{The five solvers give it a harder test, because now the right answer is not the same everywhere. The check gave the right answer, yes or no, in \val{check-right} of \val{check-all} cases. A case is one target and one step of the solver, in time or in energy, with a valid measurement. In \val{check-open} more cases the check said that the two queries were too close to call. Where both said yes, the predicted number of queries was \val{check-low} to \val{check-high} times the measured one.}
 % Other ending: name the cases where the check was wrong, and which part of the prediction caused it (prediction_check "parts").
 
 \subsection{What Happened to Our Hypotheses}\label{sec:r-hyp}
