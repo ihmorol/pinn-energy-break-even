@@ -1,7 +1,6 @@
 \section{Conclusion}\label{sec:conclusion}
 
-We asked when a PINN covers the energy of its training. \pending{For our three-layer chip, the answer depends on the solver beside it. The same networks cover their training energy after \val{J-1-fine-n} queries at the 1\% target if the solver is run in the simplest way. If the solver is run as well as we can, they never do.}
-% Other endings: "... they need Y queries." / "They do not cover it against any of the five solvers."
+We asked when a PINN covers the energy of its training. For our three-layer chip, the answer depends on the solver beside it. If the solver is run in the simplest way, the networks cover their training energy after \val{J-1-fine-n} queries at the 1\% target and after \val{J-0.1-fine-n} at the 0.1\% target. If the solver is run as well as we can, they never do.
 In our first run, against a solver that was already tuned, a PINN query was 3.8 and 2.2 times slower than a solver query at the two targets, so the training time could not be covered.
 
 This means that a break-even number should always come with the solver that was used, its accuracy, and the trainings that were counted. Without them a reader cannot use it for another problem.

@@ -11,6 +11,7 @@ package plus GPU board for both methods). Targets: 1 and 0.1 percent. what: ec, 
 """
 
 import argparse
+import csv
 import json
 import re
 import tomllib
@@ -107,7 +108,7 @@ def rerun(root, folder, values, out):
     paths = sorted((root / folder).glob("*-analyze/analysis.json"))
     if not paths:
         return False
-    records, points, judged = root / "experiments/records", {}, []
+    records, points, judged, unclear = root / "experiments/records", {}, [], []
     for path in paths:
         analysis = read(path)
         config = tomllib.loads((root / read(records / f"{path.parent.name}.json")["config_path"]).read_text(encoding="utf-8"))
@@ -133,6 +134,8 @@ def rerun(root, folder, values, out):
                 values |= {f"{key}-{t}-ep": number(c["e_p"] * scale), f"{key}-{t}-sp": number(c["s_p"] / (1 if unit == "s" else 1e3))}
             if key != "B":
                 points[key, t, solver] = c if c.get("outcome", "").startswith("crossing") else None
+                if c.get("outcome") == "indistinguishable":
+                    unclear.append((key, t, STEPS.index(solver) + 1))
             if key == "B":
                 for part, name in (("attempts_only", "attempts"), ("with_earlier_search", "earlier")):
                     values[f"B-{t}-{solver}-n-{name}"] = n_text(cell[part]["J"])
@@ -142,9 +145,29 @@ def rerun(root, folder, values, out):
                 yes = cell[unit]["outcome"] not in ("no_crossing", "cheaper_at_first")
                 # The check may also say that the two query costs are too close to call, which is no answer.
                 said = {"crossing": True, "no_crossing": False}.get(check["predicted_outcome"])
-                judged.append((None if said is None else yes == said, check["ratio"]))
-    ratios = [ratio for _, ratio in judged if ratio]
-    answers = [right for right, _ in judged if right is not None]
+                judged.append((None if said is None else yes == said, check["ratio"], check["correct"], t))
+                values[f"check-{t}-sp"] = number(cell["prediction_check"]["J"]["parts"]["s_p"], 2)
+    ratios = [ratio for _, ratio, *_ in judged if ratio]
+    answers = [right for right, *_ in judged if right is not None]
+    # The full rule of the plan: the same answer and, where both say yes, within a factor of 2.
+    values["check-full"] = str(sum(correct is True for *_, correct, _ in judged))
+    for t in PERCENT.values():
+        if per_target := [ratio for _, ratio, _, of in judged if ratio and of == t]:
+            values |= {f"check-{t}-low": number(min(per_target), 2), f"check-{t}-high": number(max(per_target), 2)}
+    with open(root / folder / "runs.csv", encoding="utf-8", newline="") as file:
+        rows = list(csv.DictReader(file))
+    joules = sum(float(row[c] or 0) for row in rows for c in ("package-0_j", "gpu-0_j"))
+    values |= {"rerun-steps": str(len(rows)), "rerun-kj": number(joules / 1e3),
+               "rerun-hours": number(sum(float(row["elapsed_s"] or 0) for row in rows) / 3600, 2)}
+    for row in rows:
+        if row["kind"] in ("tuning", "training"):
+            record = read(records / f"{row['run_id']}.json")
+            if record["training"]["stop_reason"] != "target_met":
+                continue
+            t = PERCENT[float(record["accuracy"]["target_relative_l2"])]
+            last = max(c["step"] for c in read(root / folder / row["run_id"] / "checks.json"))
+            values[f"steps-{t}-max"] = max(last, values.get(f"steps-{t}-max", 0))
+    values |= {k: f"{v:,}".replace(",", "{,}") for k, v in values.items() if isinstance(v, int)}
     values |= {"check-right": str(sum(answers)), "check-all": str(len(answers)), "check-open": str(len(judged) - len(answers))}
     if ratios:
         values |= {"check-low": number(min(ratios), 2), "check-high": number(max(ratios), 2)}
@@ -156,6 +179,9 @@ def rerun(root, folder, values, out):
             y = [c["n_star"] for c in cells]
             ax.errorbar(range(1, 6), y, yerr=[[c["n_star"] - c["lo"] for c in cells], [c["hi"] - c["n_star"] for c in cells]],
                         color=color, marker=marker, ms=4, lw=1.1, capsize=2.5, label=f"{t}% target")
+            # An open marker: the measurement cannot tell a very late break-even point from none.
+            for x in (x for k, of, x in unclear if (k, of) == (key, t)):
+                ax.plot(x, top, marker=marker, ms=5, color=color, mfc="white", zorder=5)
         ax.axhline(1000, color=GREY, lw=0.8, ls=":")
         ax.text(5.2, 1000, "one layout\nsearch", fontsize=6.2, color=GREY, va="center")
         ax.axhline(top, color="black", lw=0.6)
