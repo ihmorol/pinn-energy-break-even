@@ -5,7 +5,8 @@ Nothing about accuracy is guessed. The four parts of N* = (S_P - S_C) / (e_C - e
 - e_P does not depend on the weights, so a block of queries of the untrained network measures it;
 - S_P is a sum of counted steps, because every attempt has a fixed budget. A probe trains each recipe for probe_steps
   Adam steps and L-BFGS iterations and gives the cost of one step, one iteration and one validation check.
-  A recipe that stops at its target costs less than its full budget, so S_P is then an upper limit.
+  A recipe that stops at its target costs less than its full budget, and an attempt that fails has to be repeated, so
+  S_P can be off in both directions.
 If e_P >= e_C, no number of queries pays the training back, whatever it costs. Otherwise N* holds if the PINN reaches the
 target; the gate decides that later.
 

@@ -146,7 +146,7 @@ p_pass = [1.0, 0.6666666666666666, 0.3333333333333333]
 margin = 0.05
 planned_queries = 1000
 
-# The ladder: five ways to run the classical solver, each with one weakness less than the one before. Same scheme, start
+# The ladder: five ways to run the classical solver, each with one weakness less than the one before. Same scheme
 # and fill; the first two are not our baseline. They show how much of a break-even point comes from the solver that the
 # PINN is compared with. The main statement is made against the last one.
 [[variants]]
