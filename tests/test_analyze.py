@@ -12,6 +12,9 @@ from pathlib import Path
 
 from test_measure import ROOT, make_root, records, write_config
 
+sys.path.insert(0, str(ROOT / "scripts"))
+from run_w1 import toml_value  # noqa: E402
+
 TEMPLATE = json.loads((ROOT / "experiments" / "run-template.json").read_text(encoding="utf-8"))
 COUNTERS = ["package-0", "gpu-0"]
 A, B = 0.01, 0.001
@@ -36,6 +39,12 @@ def record(run_id, kind, status="completed", target=None, method="pinn", placeme
     ]
     if status != "completed":
         r["failure_or_stop_reason"] = "RuntimeError: test"
+    return r
+
+
+def record_old(run_id):
+    r = record(run_id, "tuning", run=(100.0, 10.0))
+    r["protocol"]["commit"] = "old"
     return r
 
 
@@ -84,12 +93,13 @@ def run_analyze(root, recs, **analysis):
         (root / "input").mkdir(exist_ok=True)
         (root / "input" / f"{r['run_id']}.json").write_text(json.dumps(r), encoding="utf-8")
     # A record that an [analysis] key names is read through that key only.
-    named = {*analysis.get("other_tuning", ()), analysis.get("val_references")}
+    named = {*analysis.get("other_tuning", ()), analysis.get("val_references"),
+             *(p for paths in analysis.get("setup_sweeps", {}).values() for p in paths)}
     paths = [p for r in recs if (p := f"input/{r['run_id']}.json") not in named]
     extra = (
         f"\n[analysis]\nthreads = 1\nrecords = {json.dumps(paths)}\ncounters = {json.dumps(COUNTERS)}\n"
         "n_resamples = 199\nconfidence = 0.95\nseed = 0\ndrift_max = 0.01\n"
-        + "".join(f"{key} = {json.dumps(value)}\n" for key, value in analysis.items())
+        + "".join(f"{key} = {toml_value(value)}\n" for key, value in analysis.items())
     )
     config = write_config(root, root / "powercap", kind="analysis", zones=[], extra=extra)
     env = {**os.environ, "PYTHONPATH": str(ROOT / "src")}
@@ -196,6 +206,33 @@ class AnalyzeTest(unittest.TestCase):
             self.assertAlmostEqual(cell["without_val_references"][unit]["s_p"], 330.0 * scale, delta=1e-9)
         done = run_analyze(self.new_root(), crossing, attempts=["input/tune-picked.json"])
         self.assertIn("are not in records", done.stderr)
+
+    def test_sweeps_are_charged_to_their_method_and_the_gpu_can_be_left_out_of_a_cpu_method(self):
+        recs = [r for r in study() if target_of(r) == A and r["run_id"] not in ("train-a3", "train-a4", "gate-a4", "pinn-a4")]
+        # Trainings of an earlier protocol version, and the sweeps and trials of a later one.
+        for r in recs:
+            r["protocol"]["commit"] = "old" if r["run_kind"] in ("training", "gate") else "new"
+        sweeps = {"pinn": record("sweep-p", "sweep", run=(40.0, 4.0)), "classical": record("sweep-c", "sweep", run=(60.0, 6.0))}
+        for r in sweeps.values():
+            r["protocol"]["commit"] = "new"
+        paths = {m: [f"input/{r['run_id']}.json"] for m, r in sweeps.items()}
+        root = self.new_root()
+        done = run_analyze(root, [record_old("tune"), *recs, *sweeps.values()], setup_sweeps=paths,
+                           protocol_commits=["new", "old"])
+        self.assertEqual(done.returncode, 0, done.stderr)
+        [cell] = json.loads(next(root.glob("outputs/*/analysis.json")).read_text(encoding="utf-8"))["cells"]
+        # J: tuning 100, sweep 40, two passing attempts of 200 each; S_C = 10 + 60, e_P = 0.2, e_C = 2.
+        self.assertAlmostEqual(cell["J"]["s_p"], 340.0, delta=1e-9)
+        self.assertAlmostEqual(cell["J"]["s_c"], 70.0, delta=1e-9)
+        self.assertAlmostEqual(cell["J"]["n_star"], 270.0 / 1.8, delta=1e-9)
+        self.assertAlmostEqual(cell["s"]["n_star"], (34.0 - 7.0) / 0.05, delta=1e-9)
+        self.assertAlmostEqual(cell["without_sweeps"]["J"]["n_star"], 290.0 / 1.8, delta=1e-9)
+        self.assertAlmostEqual(cell["attempts_only"]["J"]["n_star"], 190.0 / 1.8, delta=1e-9)
+        # Half of every window is the GPU board, which the solver on the CPU does not use: e_C = 1 and S_C = 60 + 5.
+        self.assertEqual(set(cell["active_devices"]), {"J"})
+        self.assertAlmostEqual(cell["active_devices"]["J"]["n_star"], (340.0 - 65.0) / 0.8, delta=1e-9)
+        done = run_analyze(self.new_root(), [record_old("tune"), *recs], protocol_commits=["new"])
+        self.assertIn("the records name the protocol versions", done.stderr)
 
     def test_missing_trials_without_a_missed_gate_are_refused(self):
         root = self.new_root()
