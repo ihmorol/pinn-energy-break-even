@@ -5,6 +5,7 @@ Nothing about accuracy is guessed. The four parts of N* = (S_P - S_C) / (e_C - e
 - e_P does not depend on the weights, so a block of queries of the untrained network measures it;
 - S_P is a sum of counted steps, because every attempt has a fixed budget. A probe trains each recipe for probe_steps
   Adam steps and L-BFGS iterations and gives the cost of one step, one iteration and one validation check.
+  A recipe that stops at its target costs less than its full budget, so S_P is then an upper limit.
 If e_P >= e_C, no number of queries pays the training back, whatever it costs. Otherwise N* holds if the PINN reaches the
 target; the gate decides that later.
 
@@ -91,14 +92,13 @@ def main():
         def queries(recipe):
             """Cost window of one query of this recipe's network, the answer in host memory included."""
             sp, model = build(recipe)
+            answer = pinn.answer(model, sp, val["coords_m"], recipe["pinn"])
+            rows = itertools.cycle(val["h"])
+            one = repeated(f"{recipe['name']} queries", lambda: answer(next(rows)))
+            # A validation check always computes every point of G, as pinn.train does.
             theta = pinn.deploy(model, pinn.query_input(val["coords_m"], sp))
-
-            def query(p):
-                return pinn.rise_k(theta(p).cpu().numpy(), problem)
-
-            rows = itertools.cycle(p_mm)
-            one = repeated(f"{recipe['name']} queries", lambda: query(next(rows)))
-            check = repeated(f"{recipe['name']} validation", lambda: evaluate.errors(query, p_mm, val["rise_k"]))
+            check = repeated(f"{recipe['name']} validation", lambda: evaluate.errors(
+                lambda p: pinn.rise_k(theta(p).cpu().numpy(), problem), p_mm, val["rise_k"]))
             return {u: {"query": one[u], "check": check[u]} for u in UNITS}
 
         def probe(recipe, units):
@@ -106,6 +106,8 @@ def main():
             n, (sp, model) = pr["probe_steps"], build(recipe)
             n_lbfgs = min(n, recipe["train"]["lbfgs_max_iter"])
             t = {**recipe["train"], "adam_steps": n, "lbfgs_max_iter": n_lbfgs, "lbfgs_max_eval": 2 * n, "val_every": n}
+            # The probe always runs all its steps.
+            t.pop("stop_error", None)
             with measure.Meter(counters, f"{recipe['name']} probe") as meter:
                 def on_check(entry):
                     entry["energy_j"] = meter.read()

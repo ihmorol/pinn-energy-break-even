@@ -155,6 +155,86 @@ def start(problem, grid, cfg, parts=None):
     return lambda h: mean(h) + rest
 
 
+def _cosines(n):
+    """Orthonormal cosine modes of n equal cells with insulated ends, shape (modes, cells)."""
+    modes = np.cos(np.pi * np.outer(np.arange(n), np.arange(n) + 0.5) / n) * np.sqrt(2 / n)
+    modes[0] /= np.sqrt(2)
+    return modes
+
+
+def transform(problem, grid):
+    """Direct solver for this kind of chip: a function from h (2,) in W/(m² K) to the rise x (N,) in K.
+
+    The sides are insulated and each layer is even, so cosines in x and y split the scheme's matrix into one small
+    tridiagonal system in z per mode. h changes two entries of each, a rank-2 change, so the setup solves three
+    right-hand sides per mode and a query only combines them. It gives the solution of system(parts, h) up to rounding,
+    without a matrix, a tolerance or an iteration. It does not work for other shapes or for layers that vary in x or y.
+    """
+    nx, ny, nz = (len(c) for c in grid["centres"])
+    (lx, ly, _), dz, k = problem["size_m"], np.diff(grid["edges"][2]), grid["k_z"]
+    dx, dy, r_half = lx / nx, ly / ny, dz / (2 * k)
+    area = dx * dy
+    cos_x, cos_y = _cosines(nx), _cosines(ny)
+    lam_x, lam_y = (2 - 2 * np.cos(np.pi * np.arange(n) / n) for n in (nx, ny))
+
+    def faces(h):
+        """Conductance in W/K from the bottom and the top cell to ambient, as in system."""
+        return area / (r_half[0] + 1 / h[1]), area / (r_half[-1] + 1 / h[0])
+
+    centre = faces(problem["h_box"].mean(axis=1))
+    g = area / (r_half[:-1] + r_half[1:])
+    diagonal = (lam_x[:, None] * dy / dx + lam_y * dx / dy)[..., None] * (k * dz) + np.r_[g, 0] + np.r_[0, g]
+    diagonal[..., 0] += centre[0]
+    diagonal[..., -1] += centre[1]
+    # Right-hand sides per mode: the power, and a unit of heat into the bottom and into the top cell.
+    x = np.zeros((nx, ny, nz, 3))
+    power = problems.source_cell_power(grid["edges"], problem)
+    x[..., 0] = (cos_x @ (cos_y @ power).reshape(nx, -1)).reshape(nx, ny, nz)
+    x[..., 0, 1] = x[..., -1, 2] = 1
+    for i in range(1, nz):
+        ratio = g[i - 1] / diagonal[..., i - 1]
+        diagonal[..., i] -= g[i - 1] * ratio
+        x[..., i, :] += ratio[..., None] * x[..., i - 1, :]
+    x[..., -1, :] /= diagonal[..., -1, None]
+    for i in range(nz - 2, -1, -1):
+        x[..., i, :] = (x[..., i, :] + g[i] * x[..., i + 1, :]) / diagonal[..., i, None]
+    at_centre, from_bottom, from_top = (x[..., j].copy() for j in range(3))
+    ends = [[v[..., 0], v[..., -1]] for v in (at_centre, from_bottom, from_top)]
+
+    def solve_h(h):
+        d_bottom, d_top = (new - old for new, old in zip(faces(h), centre))
+        # Rise of the two outer cells per mode, from their 2 x 2 system; the change of h acts through them only.
+        a, b, c, d = 1 + ends[1][0] * d_bottom, ends[2][0] * d_top, ends[1][1] * d_bottom, 1 + ends[2][1] * d_top
+        det = a * d - b * c
+        bottom, top = (d * ends[0][0] - b * ends[0][1]) / det, (a * ends[0][1] - c * ends[0][0]) / det
+        modes = at_centre - (d_bottom * bottom)[..., None] * from_bottom - (d_top * top)[..., None] * from_top
+        return (cos_x.T @ (cos_y.T @ modes).reshape(nx, -1)).ravel()
+
+    return solve_h
+
+
+def solver(problem, grid, cfg, timed=lambda name, f, *args: f(*args)):
+    """A query of the [classical] setting cfg on this grid: f(h, x0=None) -> (rise x (N,) in K, CG iterations).
+
+    What does not depend on h is built in this call, so it is setup cost. x0 replaces the setting's own start of CG.
+    timed(name, f, *args) runs each phase, so that a sweep can add up their times.
+    """
+    if cfg["method"] == "transform":
+        direct = timed("setup", transform, problem, grid)
+        return lambda h, x0=None: (timed("solve", direct, h), 0)
+    parts = timed("assembly", assemble_parts, problem, grid)
+    setup = timed("setup", prepare, parts, cfg["method"], cfg)
+    first = start(problem, grid, cfg, parts)
+
+    def query(h, x0=None):
+        A = timed("system", system, parts, h)
+        # LU uses neither rtol nor maxiter, so an LU setting may leave both out; the record then shows null.
+        return timed("solve", solve, A, parts["b"], cfg["method"], setup, cfg.get("rtol"), cfg.get("maxiter"),
+                     first(h) if x0 is None else x0)
+
+    return query
+
+
 FILLS = ("linear", "smooth", "smooth_z")
 
 

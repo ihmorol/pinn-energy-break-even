@@ -19,6 +19,7 @@ several counters instead of the one named energy_counter.
 """
 
 import argparse
+import functools
 import hashlib
 import itertools
 import json
@@ -33,7 +34,7 @@ def settings(s):
     """(n_cells, method, amg_reuse, rtol) for every setting of the [sweep] table s; None where one does not apply."""
     for n, method in itertools.product(s["n_cells"], s["methods"]):
         reuses = s["amg_reuse"] if method == "cg_amg" else [None]
-        yield from itertools.product([n], [method], reuses, [None] if method == "lu" else s["rtol"])
+        yield from itertools.product([n], [method], reuses, [None] if method in ("lu", "transform") else s["rtol"])
 
 
 def choose(candidates, target, cost):
@@ -95,11 +96,10 @@ def main():
                 skipped.append({"n_cells": n, "method": method, "amg_reuse": reuse, "rtol": rtol, "reason": reason})
                 continue
             phases = dict.fromkeys(("assembly", "setup", "weights", "system", "solve", "interpolation"), 0.0)
+            setting = {**c, "method": method, "amg_reuse": reuse, "rtol": rtol}
             with measure.Meter(counters, f"setting {len(candidates)} setup") as setup_window:
                 grid = classical.make_grid(problem, n)
-                parts = timed(phases, "assembly", classical.assemble_parts, problem, grid)
-                setup = timed(phases, "setup", classical.prepare, parts, method, {**c, "amg_reuse": reuse})
-                cg_start = classical.start(problem, grid, c, parts)
+                solve = classical.solver(problem, grid, setting, functools.partial(timed, phases))
                 to_G = timed(phases, "weights", classical.interpolation, grid, G, c.get("output_dtype", "float64"),
                              c.get("fill", "linear"), problem)
             rises, iterations, failure, queries, rounds = [], [], None, 0, 0
@@ -109,13 +109,9 @@ def main():
                 # so a short window still spans enough counter updates; the first round gives the errors.
                 while True:
                     for h in val_h:
-                        A = timed(phases, "system", classical.system, parts, h)
                         queries += 1
                         try:
-                            x, iters = timed(
-                                phases, "solve", classical.solve, A, parts["b"], method, setup, rtol, c["maxiter"],
-                                cg_start(h)
-                            )
+                            x, iters = solve(h)
                         except RuntimeError as error:
                             # CG at its iteration cap makes this setting fail; any other error fails the run.
                             if "at its cap" not in str(error):

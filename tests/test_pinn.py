@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from pinn_energy_break_even import classical, pinn, problems
+from pinn_energy_break_even import classical, evaluate, pinn, problems
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -20,7 +20,7 @@ def read(path):
 
 W0 = read(ROOT / "configs" / "w0-problem.toml") | read(ROOT / "tests" / "fixtures" / "w0-pinn.toml")
 W1 = read(ROOT / "tests" / "fixtures" / "w1-like.toml") | read(ROOT / "tests" / "fixtures" / "w1-like-pinn.toml")
-STOP_REASONS = {"budget_done", "lbfgs_converged", "optimizer_stalled", "diverged", "stopped"}
+STOP_REASONS = {"target_met", "budget_done", "lbfgs_converged", "optimizer_stalled", "diverged", "stopped"}
 
 
 def setup(cfg, **pinn_changes):
@@ -483,6 +483,36 @@ class ModelTest(unittest.TestCase):
         self.assertEqual(result["val_error"], 0.0)
         for key, value in model.state_dict().items():
             self.assertTrue(torch.equal(value, start[key]), key)
+
+    def test_training_stops_at_its_target_and_keeps_the_best_model_of_all_checks(self):
+        problem, sp, cfg_pinn = setup(W0)
+        val = validation(W0, problem)
+        cfg = W0["train"] | {"adam_steps": 60, "val_every": 5, "lbfgs_max_iter": 0, "lbfgs_max_eval": 1, "lr": 3e-2}
+
+        def run(**keys):
+            model = pinn.Model(cfg_pinn, sp, seed=0)
+            result = pinn.train(model, sp, cfg | keys, 0, val)
+            theta = pinn.deploy(model, pinn.query_input(val["coords_m"], sp))
+            p_mm = problems.p_from_h(val["h"], problem) * pinn.MM_PER_M
+            final = max(evaluate.errors(lambda p: pinn.rise_k(theta(p).numpy(), problem), p_mm, val["rise_k"]))
+            return result, [e["val_error"] for e in result["history"] if "val_error" in e], final
+
+        plain, errors, final = run()
+        self.assertEqual(final, errors[-1])
+        # With such a learning rate the last state is not the best one, so this case can tell the two apart.
+        self.assertGreater(errors[-1], min(errors))
+        best, same, final = run(keep_best=True)
+        self.assertEqual(same, errors)
+        self.assertEqual((best["val_error"], final), (min(errors), min(errors)))
+        # A target that only the first k checks miss: the run ends at the second check in a row that meets it.
+        target = sorted(errors)[len(errors) // 2]
+        met = [e <= target for e in errors]
+        end = next(i for i in range(1, len(met)) if met[i - 1] and met[i])
+        early, seen, _ = run(keep_best=True, stop_error=target, stop_checks=2)
+        self.assertEqual(early["stop_reason"], "target_met")
+        self.assertEqual(sum("val_error" in e and e["phase"] == "adam" for e in early["history"]), end + 1)
+        self.assertEqual(early["val_error"], min(errors[: end + 1]))
+        self.assertEqual(run(stop_error=0.0, stop_checks=2)[1], errors)
 
     def test_a_seeded_100_step_run_lowers_the_loss(self):
         problem, sp, cfg_pinn = setup(W0)

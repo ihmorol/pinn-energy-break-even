@@ -232,6 +232,37 @@ def layered_field(problem, points, slope_xy, flux):
     return 2.0 + points[:, :2] @ slope_xy + base[layer] + flux / k[layer] * (points[:, 2] - z_layers[layer])
 
 
+class TransformTest(unittest.TestCase):
+    def test_it_solves_the_same_system_as_lu_for_any_h(self):
+        rng = np.random.default_rng(3)
+        for problem, n in ((W1, (4, 5, 11)), (W1, (6, 3, 22)), (W0, (1, 1, 22))):
+            grid = classical.make_grid(problem, n)
+            parts, direct = classical.assemble_parts(problem, grid), classical.transform(problem, grid)
+            for h in (H, *rng.uniform(*problem["h_box"][0], size=(3, 2))):
+                x_lu, _ = classical.solve(classical.system(parts, h), parts["b"], "lu", None, None, None)
+                # Two direct solves of one well-conditioned system: rounding only.
+                self.assertLess(evaluate.rel_l2(direct(h), x_lu), 1e-11)
+
+    def test_solver_gives_every_method_through_one_call(self):
+        grid = classical.make_grid(W1, (4, 4, 11))
+        expected = classical.transform(W1, grid)(H)
+        for method in ("transform", "lu", "cg_amg", "cg_ilu", "cg_lu"):
+            names = []
+
+            def timed(name, f, *args):
+                names.append(name)
+                return f(*args)
+
+            query = classical.solver(W1, grid, {**CLASSICAL, "method": method, "amg_reuse": "fixed", "start": "mean",
+                                                "rtol": RTOL, "maxiter": MAXITER}, timed)
+            x, iters = query(H)
+            self.assertLess(evaluate.rel_l2(x, expected), 1e-6, method)
+            self.assertEqual(iters == 0, method in ("transform", "lu"))
+            self.assertEqual("assembly" in names, method != "transform")
+        # A start that already solves the system leaves CG nothing to do.
+        self.assertEqual(query(H, expected)[1], 0)
+
+
 class InterpolationTest(unittest.TestCase):
     def check_layered(self, problem, n, n_xyz, slope_xy, flux=2000.0):
         grid = classical.make_grid(problem, n)

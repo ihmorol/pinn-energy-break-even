@@ -65,15 +65,13 @@ def main():
             [ratio] = ratios
             all_grids = [classical.make_grid(problem, n) for n in r["n_cells"]]
 
-            def rises(H, rtol=c["rtol"], grids=all_grids):
+            def rises(H, rtol=c.get("rtol"), grids=all_grids):
                 out = np.empty((len(H), len(grids), len(G)))
                 for j, grid in enumerate(grids):
-                    parts = classical.assemble_parts(problem, grid)
-                    setup = classical.prepare(parts, c["method"], c)
+                    solve = classical.solver(problem, grid, {**c, "rtol": rtol})
                     to_G = classical.interpolation(grid, G)
                     for i, h in enumerate(H):
-                        A = classical.system(parts, h)
-                        x, iters = classical.solve(A, parts["b"], c["method"], setup, rtol, c["maxiter"])
+                        x, iters = solve(h)
                         iterations.append(iters)
                         out[i, j] = to_G(x)
                 return out
@@ -91,10 +89,14 @@ def main():
             for name in solved:
                 pairs = [refinement_estimate(v, ratio, r["order_max"], r["safety_factor"]) for v in solved[name]]
                 result[f"{name}_estimate"], result[f"{name}_order"] = (list(x) for x in zip(*pairs))
-            tight = rises(sets["val"][:1], c["rtol"] / 10, all_grids[-1:])[0, 0]
-            result.update(n_cells=r["n_cells"], rtol_change=evaluate.rel_l2(solved["val"][0, -1], tight))
+            # A direct solver has no tolerance that could change the result.
+            change = 0.0
+            if "rtol" in c:
+                tight = rises(sets["val"][:1], c["rtol"] / 10, all_grids[-1:])[0, 0]
+                change = evaluate.rel_l2(solved["val"][0, -1], tight)
+            result.update(n_cells=r["n_cells"], rtol_change=change)
             allowance = max(result["val_estimate"] + result["heldout_estimate"]) + result["rtol_change"]
-            record["solver"].update(method=c["method"], rtol=c["rtol"], iteration_counts=iterations)
+            record["solver"].update(method=c["method"], rtol=c.get("rtol"), iteration_counts=iterations)
             record["notes"] = (
                 f"reference error estimate {allowance:.3e}: the largest refinement estimate plus the change"
                 f" {result['rtol_change']:.3e} on G from a finest-grid solve at rtol / 10"

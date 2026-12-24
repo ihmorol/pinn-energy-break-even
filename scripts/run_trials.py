@@ -95,9 +95,7 @@ def main():
         with measure.Meter(counters, "setup") as setup_meter:
             if method != "pinn":
                 grid = classical.make_grid(problem, c["n_cells"])
-                parts = classical.assemble_parts(problem, grid)
-                setup = classical.prepare(parts, c["method"], c)
-                start = classical.start(problem, grid, c, parts)
+                solve = classical.solver(problem, grid, c)
                 to_G = classical.interpolation(
                     grid, G, c.get("output_dtype", "float64"), c.get("fill", "linear"), problem)
             if method != "classical":
@@ -120,13 +118,10 @@ def main():
             if method == "pinn":
                 answer(h)
                 return None
-            if method == "classical":
-                x0 = start(h)
-            else:
+            x0 = None
+            if method == "warm":
                 x0 = pinn.rise_k(theta(problems.p_from_h(h, problem) * pinn.MM_PER_M), problem).cpu().numpy()
-            A = classical.system(parts, h)
-            # LU uses neither rtol nor maxiter, so an LU setting may leave both out.
-            x, iters = classical.solve(A, parts["b"], c["method"], setup, c.get("rtol"), c.get("maxiter"), x0)
+            x, iters = solve(h, x0)
             to_G(x, h)
             return iters
 
