@@ -1,30 +1,44 @@
-# Settings of the W1 query rerun: python scripts/run_w1_queries.py --config configs/w1-queries.toml --root .
-# Both methods answer as cheaply as they can, on the trainings of the first W1 run. The rules and the reasons are in
-# docs/research-plan.md Sec. 8, "W1 query rerun". Do not change this file or the research plan while the run is on.
+# Settings of the W1 rerun: python scripts/run_w1_rerun.py --config configs/w1-rerun.toml --root .
+# Both methods do no more work than each target needs, and both answer as cheaply as they can. The rules and the reasons
+# are in docs/research-plan.md Sec. 8, "W1 rerun". Do not change this file or the research plan while the run is on.
 # [problem], [params] and [grid_out] are copied unchanged from configs/w1-problem.toml (tests/test_configs.py).
 
-[first_run]
-# Its models, references, recipe and seed per target are used again; its records do not change.
-settings = "configs/w1-run.toml"
+[earlier]
+# The trainings of the first run (PR #81) and the W0 recipe check of 2026-12-12. The recipe lists below were written
+# after seeing them. Their cost is not in the headline, and with_earlier_search in analysis.json adds all of it.
+search = [
+    "experiments/records/20261212T142025Z-train-pinn-seed-0.json",
+    "experiments/records/20261212T142236Z-train-pinn-seed-0.json",
+    "experiments/records/20261223T182108Z-train-pinn-seed-0.json",
+    "experiments/records/20261223T182611Z-train-pinn-seed-0.json",
+    "experiments/records/20261223T183052Z-train-pinn-seed-0.json",
+    "experiments/records/20261223T184542Z-train-pinn-seed-0.json",
+    "experiments/records/20261223T185802Z-train-pinn-seed-0.json",
+    "experiments/records/20261223T191205Z-train-pinn-seed-1.json",
+    "experiments/records/20261223T191643Z-train-pinn-seed-2.json",
+    "experiments/records/20261223T192123Z-train-pinn-seed-1.json",
+    "experiments/records/20261223T193343Z-train-pinn-seed-2.json",
+]
 
 [sources]
 verify = "configs/w0-verify.toml"
+reference = "configs/w1-reference.toml"
 sweep = "configs/w1-sweep.toml"
 analyze = "configs/w1-analyze.toml"
 
 [cap]
-# A stop limit. The expected time is about 45 minutes to 1.5 hours (an estimate from the first run's steps).
-hours = 3.0
-kilojoules = 900.0
+# A stop limit. The expected time is about 2 to 2.5 hours (an estimate from the first run's steps).
+hours = 5.0
+kilojoules = 1800.0
 
 [backup]
 push = true
 
 [protocol]
 stage = "1"
-approval_reference = "docs/research-plan.md Sec. 8, W1 query rerun"
-compute_budget = "at most 3 h and 900 kJ, and no training"
-retry_policy = "no retries; only a run that was cut off is started again"
+approval_reference = "docs/research-plan.md Sec. 8, W1 rerun"
+compute_budget = "at most 5 h and 1800 kJ, and 1 h for one training attempt"
+retry_policy = "seeds 0, 1 and 2, no retries; only a run that was cut off is started again"
 
 [measure]
 # The boundary of the first run: CPU package plus GPU board for every step.
@@ -43,11 +57,94 @@ quiet_w = { gpu-0 = 20.0 }
 quiet_window_s = 5.0
 quiet_wait_s = 600.0
 
-[pinn]
-# Only says that this run needs the GPU; every query setting comes from the first run's configs and the sweep.
-device = "cuda"
+[reference_solver]
+# The grids and the refinement check of configs/w1-reference.toml, solved by the direct method. In a setup probe it gave
+# the same error estimate as the first run (2.3e-5) in seconds instead of 9 minutes for the validation set.
+method = "transform"
+threads = 1
 
-# Two classical solvers, swept and measured apart. Both get the same grids, methods and fill.
+[pinn]
+# The network of the first run's recipe "start" (configs/w1-run.toml has the reasons for each value).
+k_ref_w_per_mk = 1.0
+width = 96
+depth = 3
+activation = "Tanh"
+interface = "single"
+layer_inputs = true
+sides = "transform"
+cosines = 12
+mean_part = true
+output_scale = 0.1
+dtype = "float32"
+device = "cuda"
+query_dtype = "float32"
+query_chunk = 16384
+
+[train]
+threads = 8
+loss = "energy"
+adam_steps = 10000
+lr = 3.0e-3
+lr_decay_rate = 0.01
+lr_decay_steps = 10000
+clip_norm = 10.0
+points = { interior = 8192, source = 512, top = 4096, bottom = 4096 }
+lbfgs_points = { interior = 8192, source = 512, top = 4096, bottom = 4096 }
+lbfgs_max_iter = 0
+lbfgs_max_eval = 1
+lbfgs_history = 50
+tolerance_grad = 1.0e-9
+tolerance_change = 1.0e-12
+# The first run checked every 500 steps, and at 1e-2 every recipe had met the target at its first check after the start.
+val_every = 100
+# Two checks in a row, so that one lucky dip of a noisy error does not end the training.
+stop_checks = 2
+# At 1e-3 the last state of the first run was worse than the best one in 5 of 8 trainings.
+keep_best = true
+budget_s = 3600.0
+
+[search]
+# Recipes are tried in this order with seed 0, for each target on its own. The first one whose best validation error is
+# at most good times the target is used, and seeds 1 and 2 of it are trained. If none is, the best one goes to the gate.
+seed = 0
+full = [1, 2]
+# A training ends when the error is at most stop times the target. Both leave room for the error of the coarse query
+# grid, which adds to the error of the network; the query sweep then needs 0.9 in all.
+stop = 0.7
+good = 0.85
+
+[search.order]
+"0.01" = ["small", "start"]
+"0.001" = ["long", "large"]
+
+[[recipes]]
+name = "small"
+pinn = { width = 48, cosines = 8 }
+
+[[recipes]]
+name = "start"
+
+[[recipes]]
+name = "long"
+train = { adam_steps = 30000, lr_decay_steps = 30000, val_every = 250 }
+
+[[recipes]]
+name = "large"
+pinn = { width = 160, cosines = 16 }
+train = { adam_steps = 20000, lr_decay_steps = 20000, val_every = 250 }
+
+[predict]
+# The quick check: made after the solver sweeps and before any training, against the fastest classical variant.
+variant = "transform"
+threads = 8
+seed = 0
+min_window_s = 5.0
+probe_steps = 500
+p_pass = [1.0, 0.6666666666666666, 0.3333333333333333]
+margin = 0.05
+planned_queries = 1000
+
+# Three classical solvers, swept and measured apart. All get the same grids and the same fill.
 [[variants]]
 # As in the first run: CG starts from the closed-form mean.
 name = "solver"
@@ -57,6 +154,12 @@ start = "mean"
 # One solution at the centre of the h box is stored at setup, and CG starts from it plus the change of the mean.
 name = "stored"
 start = "stored"
+
+[[variants]]
+# The direct solver for a box with insulated sides and even layers. It needs no matrix, tolerance or stored solution, but
+# it works only for this kind of chip. The two variants above work for any shape.
+name = "transform"
+methods = ["transform"]
 
 [sweep]
 # The same grids as [pinn_sweep], without its two largest: 25 x 25 x 22 already met 1e-3 in the first run.
@@ -94,7 +197,7 @@ threads = 1
 
 [gate]
 targets = [1.0e-2, 1.0e-3]
-# Used by the choices of the first run only; the margin of this run is [sweep] and [pinn_sweep] safety.
+# Not used here; the margin of this run is [sweep] and [pinn_sweep] safety.
 safety = 0.9
 rule = "worst"
 quantile = 0.95

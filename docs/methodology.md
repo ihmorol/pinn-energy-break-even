@@ -72,7 +72,7 @@ The baseline must be strong, because a weak baseline creates a false break-even.
 - **Discretization:** second-order finite differences. For W1 and W1b, a 3D seven-point stencil with harmonic face-averaged conductivity, layer interfaces on cell faces, and Robin rows on the cooled faces (the matrix stays symmetric positive definite). A z spacing of 0.01 mm puts five cells across the 0.05 mm heat layer. W0 uses the 1D form.
 - **Solvers to compare (candidates):** a sparse direct solver (a direct LU solve beat multigrid-preconditioned CG on small 2D Poisson grids in [McGreivy and Hakim 2024](../references/mcgreivy-hakim-2024-weak-baselines.md); in 3D its fill-in grows quickly, so this must be measured); CG with AMG (for example PyAMG; multigrid is an established full-chip thermal solver, Li et al. 2006, and DeepOHeat-v1 uses GMRES with AMG as its reference); CG with incomplete Cholesky. For W2, an implicit time stepper with the same linear solvers. For W3, Newton's method inside an implicit time stepper. The fastest option that reaches the target becomes the baseline, and the choice is recorded.
 - **Error matching:** for each target, sweep grid size and solver tolerance on validation parameters, then use the cheapest setting that passes. This follows the error-matched comparison in [Zhang et al. 2026](../references/zhang-2026-breakeven-complexity.md), rather than comparing against one fixed fine grid.
-- **Valid reuse:** keep the sparsity pattern and any setup that stays valid for a new parameter. In W1 a new pair of heat transfer coefficients changes only the Robin rows, but that still changes the matrix, so a factorization or AMG hierarchy is not reused unless that is shown to be valid. In W1b only the source vector changes, so the matrix, its factorization, and the AMG hierarchy are valid reuse and count as setup `S_C`. Do not reuse cached answers for repeated identical queries. A solution stored at setup may start the iterative solver, because every query still checks the residual of its own system. For W1 this is measured as a variant of its own, since it answers most of a query ([research plan, Sec. 8](research-plan.md#w1-query-rerun-79)).
+- **Valid reuse:** keep the sparsity pattern and any setup that stays valid for a new parameter. In W1 a new pair of heat transfer coefficients changes only the Robin rows, but that still changes the matrix, so a factorization or AMG hierarchy is not reused unless that is shown to be valid. In W1b only the source vector changes, so the matrix, its factorization, and the AMG hierarchy are valid reuse and count as setup `S_C`. Do not reuse cached answers for repeated identical queries. A solution stored at setup may start the iterative solver, because every query still checks the residual of its own system. For W1 this is measured as a variant of its own, since it answers most of a query ([research plan, Sec. 8](research-plan.md#w1-rerun-79)).
 - **Cost split:** measure assembly, setup, solve, and output sampling separately.
 
 ## 5. PINN training and the cost ledger
@@ -81,6 +81,7 @@ The [training pipeline plan](training-pipeline.md) gives the training stages, fa
 
 - **Strong PINN, too.** A weak PINN is the same error as a weak baseline in the other direction. Use the stronger training methods in the training plan (exact boundary conditions, Adam then a quasi-Newton optimizer, precision checks), and charge their cost.
 - **Tuning budget:** declare the tuning search (which settings, how many trials) before it starts. Every trial is charged to `S_P`.
+- **No more work than the target needs:** the solver is matched to each target, so the training is too. It stops when the validation target is met, the best model is kept, and recipes are tried in a declared order for each target ([W1 rerun](research-plan.md#w1-rerun-79)).
 - **Seeds:** at least three training seeds for each problem and target; more if the spread is wide.
 - **Retry policy:** declare when a run is stopped and restarted. Keep failed runs in the ledger.
 - **Separate ledgers:** the deployment cost (`S_P` under the retry policy) is kept apart from the study's total electricity, which also includes development, debugging, and repeated measurements.
@@ -107,7 +108,7 @@ The [training pipeline plan](training-pipeline.md) gives the training stages, fa
 ## 7. Fairness rules for queries
 
 - Both methods get the same held-out parameters, the same output grid, and the same accuracy target.
-- Either method may compute its answer on a coarser grid and fill in the output grid, if the filled answer meets the target. Both use the same fill, the same list of grids and the same margin, and each uses its cheapest passing grid (since the [W1 query rerun](research-plan.md#w1-query-rerun-79); in the W1 main run only the classical solver did this).
+- Either method may compute its answer on a coarser grid and fill in the output grid, if the filled answer meets the target. Both use the same fill, the same list of grids and the same margin, and each uses its cheapest passing grid (since the [W1 rerun](research-plan.md#w1-rerun-79); in the W1 main run only the classical solver did this).
 - Batching is allowed for both methods if the workload allows it, and the batch size is recorded.
 - Neither method is charged twice for the same answer, and neither gets credit for cached answers.
 - The PINN is not credited for points or quantities it does not produce on the output grid.
@@ -143,7 +144,7 @@ A known risk: one earlier review reported that its own advance estimate understa
 
 ## 11. Threats to validity
 
-The W1 query rerun was designed after the result of the W1 main run was known. Its rules are fixed before it runs, both methods are improved by the same rules, and both results are reported.
+The W1 rerun was designed after the result of the W1 main run was known. Its rules are fixed before it runs, both methods are improved by the same rules, and both results are reported.
 
 | Threat | What we do about it |
 |---|---|

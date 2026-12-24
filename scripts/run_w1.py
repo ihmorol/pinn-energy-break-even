@@ -409,7 +409,7 @@ def run_study(s):
 
 
 def main(run=run_study, doc=__doc__):
-    """Run the steps of run(study) from the settings file; run_w1_queries.py passes its own."""
+    """Run the steps of run(study) from the settings file; run_w1_rerun.py passes its own."""
     parser = argparse.ArgumentParser(description=doc, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--config", type=Path, required=True, help="settings file, configs/w1-run.toml")
     parser.add_argument("--root", type=Path, required=True, help="repository root; records and outputs are under it")

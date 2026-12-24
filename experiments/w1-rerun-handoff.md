@@ -1,21 +1,21 @@
-# How to run the W1 query rerun on the pilot machine
+# How to run the W1 rerun on the pilot machine
 
-For the agent or member on the pilot machine (Windows 11, RTX 3070). The run measures the W1 queries again with both methods as cheap as we can make them. It trains nothing and should take about 1 hour (an estimate). Read [AGENTS.md](../AGENTS.md) and the [rules of this run](../docs/research-plan.md#w1-query-rerun-79) first.
+For the agent or member on the pilot machine (Windows 11, RTX 3070). The run trains the W1 PINN again, stops each training when its target is met, and measures both methods with queries as cheap as we can make them. It should take about 2 to 2.5 hours (an estimate). Read [AGENTS.md](../AGENTS.md) and the [rules of this run](../docs/research-plan.md#w1-rerun-79) first.
 
 "No break-even point" is a valid result, and so is "the PINN missed the target". Do not change anything to get another one.
 
 ## 1. Before the run
 
 1. The owner's approval must be there: the owner merged the PR of this run, or wrote the approval on #79. If neither is true, stop and ask.
-2. PR #81 (the records of the W1 main run) must be merged, because this run reads its records.
-3. Use the same folder as for the main run. Its `outputs/` folder must still be there. This run reads `references.npz`, the models and the `history.json` of each training from it. `references.npz` and the `history.json` of the long and large trainings are not in Git. If the folder is gone, restore it from the second copy on the other disk.
+2. PR #81 (the records of the W1 main run) must be merged, because this run reads the cost of its trainings.
+3. Use the same folder as for the main run, with the CUDA build of torch 2.15.0. The run makes its own references, so it needs nothing from the old `outputs/`. Keep that folder anyway.
 4. Make the run branch:
 
    ```bash
    git switch main
    git pull --ff-only
-   git switch -c run/w1-query-rerun
-   git push -u origin run/w1-query-rerun
+   git switch -c run/w1-rerun
+   git push -u origin run/w1-rerun
    ```
 
 5. Run the tests with `python -B -X utf8 -m unittest discover -s tests`. All must pass.
@@ -38,12 +38,14 @@ From here until Sec. 4 nobody else uses this PC or its GPU. In the main run othe
 ## 3. Run it
 
 ```bash
-python -u scripts/run_w1_queries.py --config configs/w1-queries.toml --root .
+python -u scripts/run_w1_rerun.py --config configs/w1-rerun.toml --root .
 ```
 
 The log first says whether the driver reserved the GPU. "WARNING: the driver does not reserve the GPU" is expected on Windows with a GeForce card. The run goes on, and the steps above are what protects it. If the driver asks for more rights, do not run the script as an administrator only for this.
 
-Do nothing else on the PC until it says "W1 run finished". After a power cut or any other stop, call the same command again. It carries on with the first step that is not done. For errors, use the table and the "never do this" list in Sec. 3 of the [main run instructions](w1-run-handoff.md). The files that must not change here are `docs/research-plan.md` and `configs/w1-queries.toml`.
+A training that stops early with the reason `target_met` is what we want. A recipe that is not good enough, and a seed that misses the gate, are results and not errors.
+
+Do nothing else on the PC until it says "W1 run finished". After a power cut or any other stop, call the same command again. It carries on with the first step that is not done. For errors, use the table and the "never do this" list in Sec. 3 of the [main run instructions](w1-run-handoff.md). The files that must not change here are `docs/research-plan.md` and `configs/w1-rerun.toml`.
 
 Two warnings show that another program used the GPU: "not quiet after 600 s" (before a step) and "another program used gpu-0 in these blocks" (during a trial). Both name the programs that the driver lists. Close that program if you can do it without touching the run, let the run go on, and report it. Do not repeat a trial. The records are public with the repository, so check that a program name in them says nothing private.
 
@@ -68,28 +70,32 @@ Then connect the monitor as before and open your programs again. Do this before 
 
 ## 6. Report
 
-Open a pull request "docs: add the W1 query rerun records" with `Refs #79`, push a tag `records/pr-<number>` at the branch tip, and do not merge it. Report only what the records say.
+Open a pull request "docs: add the W1 rerun records" with `Refs #79`, push a tag `records/pr-<number>` at the branch tip, and do not merge it. Report only what the records say.
 
 `analysis.json` exists once per target, classical variant and pair of settings. Its config has `read_units`: read J only where it lists J, and s only where it lists s. "Our own devices" is `active_devices`. Fill in this table:
 
-| | 1e-2, `solver` | 1e-2, `stored` | 1e-3, `solver` | 1e-3, `stored` |
-|---|---|---|---|---|
-| Classical setting and its cells | | | | |
-| PINN setting: cells, fill, device | | | | |
-| Gate, worst error: classical, PINN | | | | |
-| Attempts that passed, of 3 | | | | |
-| e_C and e_P in ms | | | | |
-| e_C and e_P in J | | | | |
-| N* and interval in s, outcome | | | | |
-| N* and interval in J, our own devices, outcome | | | | |
-| N* and interval in J, whole boundary, outcome | | | | |
-| The same without the sweeps | | | | |
-| The same with the training attempts only | | | | |
+| | 1e-2, `solver` | 1e-2, `stored` | 1e-2, `transform` | 1e-3, `solver` | 1e-3, `stored` | 1e-3, `transform` |
+|---|---|---|---|---|---|---|
+| Classical setting and its cells | | | | | | |
+| PINN setting: cells, fill, device | | | | | | |
+| Gate, worst error: classical, PINN | | | | | | |
+| e_C and e_P in ms | | | | | | |
+| e_C and e_P in J, our own devices | | | | | | |
+| e_C and e_P in J, whole boundary | | | | | | |
+| N* and interval in s, outcome | | | | | | |
+| N* and interval in J, our own devices, outcome | | | | | | |
+| N* and interval in J, whole boundary, outcome | | | | | | |
+| N* with the earlier search | | | | | | |
+| N* without the sweeps | | | | | | |
+| N* with the training attempts only | | | | | | |
+
+And one table for the training, per target: the recipes that were tried with their best validation error and the step where they stopped, the recipe that was used, time and energy of each attempt, and how many of the 3 attempts passed the gate.
 
 Then add:
 
 - the first run beside it, from PR #81: e_C, e_P and the outcome per target;
 - how many CG iterations the `stored` variant needed;
+- the prediction that was made before training against the measurement (`prediction_check`, in the analyses against `transform`);
 - whether each expectation in the research plan was right;
 - whether the driver reserved the GPU, which video output the monitor used, and every warning about other programs;
 - total hours and kJ, every stop, and every fix.
