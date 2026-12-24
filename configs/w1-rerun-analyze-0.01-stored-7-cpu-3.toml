@@ -1,0 +1,49 @@
+# Written by scripts/run_w1.py from configs/w1-rerun.toml; do not edit.
+
+[run]
+kind = "analysis"
+
+[measure]
+zones = []
+gpu = false
+poll_s = 1.0
+no_energy_claim_kinds = ["analysis"]
+
+[analysis]
+threads = 1
+records = ["experiments/records/20261224T184919Z-train-pinn-seed-0.json", "experiments/records/20261224T184953Z-train-pinn-seed-1.json", "experiments/records/20261224T185024Z-train-pinn-seed-2.json", "experiments/records/20261224T195118Z-trial-classical.json", "experiments/records/20261224T200537Z-trial-classical.json", "experiments/records/20261224T194245Z-trial-pinn.json", "experiments/records/20261224T201351Z-trial-pinn.json", "experiments/records/20261224T193710Z-gate-pinn.json", "experiments/records/20261224T193728Z-gate-pinn.json", "experiments/records/20261224T193746Z-gate-pinn.json", "experiments/records/20261224T193831Z-gate-classical.json"]
+n_resamples = 9999
+confidence = 0.95
+seed = 1
+counters = ["package-0", "gpu-0"]
+drift_max = 0.01
+agreement_factor = 2.0
+attempts = ["experiments/records/20261224T184919Z-train-pinn-seed-0.json", "experiments/records/20261224T184953Z-train-pinn-seed-1.json", "experiments/records/20261224T185024Z-train-pinn-seed-2.json"]
+val_references = "experiments/records/20261224T182539Z-make-reference.json"
+earlier_search = ["experiments/records/20261212T142025Z-train-pinn-seed-0.json", "experiments/records/20261212T142236Z-train-pinn-seed-0.json", "experiments/records/20261223T182108Z-train-pinn-seed-0.json", "experiments/records/20261223T182611Z-train-pinn-seed-0.json", "experiments/records/20261223T183052Z-train-pinn-seed-0.json", "experiments/records/20261223T184542Z-train-pinn-seed-0.json", "experiments/records/20261223T185802Z-train-pinn-seed-0.json", "experiments/records/20261223T191205Z-train-pinn-seed-1.json", "experiments/records/20261223T191643Z-train-pinn-seed-2.json", "experiments/records/20261223T192123Z-train-pinn-seed-1.json", "experiments/records/20261223T193343Z-train-pinn-seed-2.json"]
+read_units = ["J"]
+setup_sweeps = { pinn = ["experiments/records/20261224T193419Z-sweep-pinn.json", "experiments/records/20261224T193511Z-sweep-pinn.json"], classical = ["experiments/records/20261224T183644Z-sweep-classical.json"] }
+recipe = "small"
+solver = "stored"
+predictions = ["experiments/records/20261224T184416Z-predict-break-even.json", "experiments/records/20261224T184528Z-predict-break-even.json"]
+
+[problem]
+workload = "W1"
+size_m = [0.001, 0.001, 0.00055]
+layer_z_m = [0.0, 0.0001, 0.00015, 0.00055]
+k_w_per_mk = [20.0, 1.0, 1.0]
+t_amb_k = 298.15
+dt_ref_k = 10.0
+sources = [[0.00036, 0.00046, 0.00013, 0.00053, 0.0001, 0.00015, 250000000.0], [0.00037, 0.00077, 0.00015, 0.00025, 0.0001, 0.00015, 250000000.0], [0.00019, 0.00039, 0.00063, 0.00083, 0.0001, 0.00015, 500000000.0], [0.00038, 0.00063, 0.00044, 0.0006, 0.0001, 0.00015, 500000000.0], [0.00048, 0.00068, 0.00011, 0.00031, 0.0001, 0.00015, 500000000.0], [0.0007, 0.00086, 0.0007, 0.00095, 0.0001, 0.00015, 500000000.0], [1e-05, 0.00017, 0.00069, 0.00094, 0.0001, 0.00015, 1000000000.0], [0.00029, 0.00054, 0.00012, 0.00028, 0.0001, 0.00015, 1000000000.0], [0.00038, 0.00058, 0.0007, 0.0009, 0.0001, 0.00015, 1000000000.0], [0.00063, 0.00083, 0.00065, 0.00085, 0.0001, 0.00015, 1000000000.0]]
+
+[params]
+h_min = 333.33
+h_max = 1000.0
+n_val = 8
+n_heldout = 20
+seed_val = 3
+seed_heldout = 4
+val_near_corner_frac = 0.05
+
+[grid_out]
+n_xyz = [101, 101, 56]

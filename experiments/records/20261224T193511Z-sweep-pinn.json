@@ -1,0 +1,145 @@
+{
+  "schema_version": 2,
+  "is_template": false,
+  "run_id": "20261224T193511Z-sweep-pinn",
+  "status": "completed",
+  "task_url": null,
+  "purpose": null,
+  "operator": null,
+  "started_at_utc": "2026-12-24T19:35:11Z",
+  "ended_at_utc": "2026-12-24T19:35:37Z",
+  "git_commit": "1910bcf8c76100152fb422a9d2bdc744a30e5326",
+  "working_tree_dirty": false,
+  "uncommitted_changes_path": null,
+  "config_path": "configs/w1-rerun-sweep-pinn-0.01-cpu.toml",
+  "config_sha256": "7bdb87b34634f8a77169793ff993a037996eef06ec504e14284b4e595f240484",
+  "workload_id": "W1",
+  "run_kind": "sweep",
+  "device_placement": "cpu",
+  "protocol": {
+    "path": "docs/research-plan.md",
+    "commit": "cf5e63cd91050973ba5c50d7df4636dc1b5d5526",
+    "stage": "1",
+    "approval_reference": "docs/research-plan.md Sec. 8, W1 rerun",
+    "compute_budget": "at most 5 h and 1800 kJ, and 1 h for one training attempt",
+    "retry_policy": "seeds 0, 1 and 2, no retries; only a run that was cut off is started again"
+  },
+  "environment": {
+    "hardware_id": null,
+    "cpu": "AMD Ryzen 7 7700 8-Core Processor",
+    "gpu": "NVIDIA GeForce RTX 3070",
+    "memory": "31.1 GiB",
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.13.7",
+    "pytorch": "2.15.0+cu134",
+    "scipy": "1.18.1",
+    "numpy": "2.5.3",
+    "pyamg": "5.4.1",
+    "nvidia_ml_py": "13.615.71",
+    "gpu_driver": "616.56",
+    "gpu_power_limit_w": 100.001,
+    "power_plan": "Power Scheme GUID: a1841308-3541-4fab-bc81-f71556f20b4a  (Power saver)",
+    "measurement_tool": "windows-energy-meter, nvml",
+    "measurement_tool_version": null,
+    "device": "cpu",
+    "thread_count": 1,
+    "threads": {
+      "OMP_NUM_THREADS": 1,
+      "OPENBLAS_NUM_THREADS": 1,
+      "MKL_NUM_THREADS": 1,
+      "torch": 1
+    }
+  },
+  "method": "pinn",
+  "training_seed": null,
+  "query_seed": null,
+  "repetition": null,
+  "parameter_set_path": null,
+  "parameter_set_sha256": "90266ee1a3b940a244ea85a40fe48282cff620175651c7872243eaf3b54355be",
+  "output_grid_path": null,
+  "output_grid_sha256": "13e61428be135b0a2b2ab94c64927764a03fa0930c13acf4ff454611aa8382ce",
+  "problem_sha256": "31d968828e674d4dd3135116d551fe7e41980777b2e2a3d0df78480a96b18271",
+  "classical_reuse": null,
+  "model_path": null,
+  "model_sha256": null,
+  "query_batch_size": null,
+  "warmup_policy": null,
+  "gpu_synchronization": null,
+  "accuracy": {
+    "target_relative_l2": null,
+    "acceptance_rule": "worst",
+    "reference_path": "outputs/20261224T182539Z-make-reference/references.npz",
+    "reference_error_allowance": null,
+    "errors_path": "outputs/20261224T193511Z-sweep-pinn/sweep.json",
+    "passes": null
+  },
+  "measurement": {
+    "boundary": [
+      "package-0",
+      "core",
+      "gpu-0"
+    ],
+    "counters": [],
+    "sampling_interval_s": 1.0,
+    "power_trace_path": "outputs/20261224T193511Z-sweep-pinn/power.csv",
+    "power_trace_sha256": "debedadd6ee3c9c20b74885995744a38f21b11745aeb27cf2c561afd0e2c7c3b",
+    "background_energy_policy": null,
+    "setup": {
+      "energy_j": null,
+      "elapsed_s": null,
+      "source_kind": null,
+      "notes": null
+    },
+    "training": {
+      "energy_j": null,
+      "elapsed_s": null,
+      "source_kind": null,
+      "notes": null
+    },
+    "query_block": {
+      "query_count": null,
+      "energy_j": null,
+      "elapsed_s": null,
+      "source_kind": null,
+      "notes": null
+    },
+    "query_blocks": [],
+    "run": {
+      "energy_j": {
+        "package-0": 606.091995,
+        "core": 32.40492,
+        "gpu-0": 239.794
+      },
+      "elapsed_s": 19.5188415000448,
+      "source_kind": "counter",
+      "notes": null
+    },
+    "overlap_notes": null
+  },
+  "phases": {},
+  "training": {
+    "stop_reason": null,
+    "phase_times_s": {},
+    "history_path": null
+  },
+  "solver": {
+    "method": null,
+    "rtol": null,
+    "iteration_counts": []
+  },
+  "deployment_cost_policy": null,
+  "study_energy_entry_ids": [
+    "20261224T193511Z-sweep-pinn-1",
+    "20261224T193511Z-sweep-pinn-2",
+    "20261224T193511Z-sweep-pinn-3"
+  ],
+  "raw_artifacts": [
+    {
+      "path": "outputs/20261224T193511Z-sweep-pinn/sweep.json",
+      "sha256": "fcf326b86c2e1193c4181db3403e5d9cc8280130c7a928d1b8bc654f9fb72254"
+    }
+  ],
+  "failure_or_stop_reason": null,
+  "warnings": [],
+  "notes": "chosen candidate index per target: 0.01: by energy 3, by runtime 3"
+}
