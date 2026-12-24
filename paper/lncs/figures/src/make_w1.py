@@ -132,7 +132,7 @@ def rerun(root, folder, values, out):
             if solver == STEPS[-1]:
                 values |= {f"{key}-{t}-ep": number(c["e_p"] * scale), f"{key}-{t}-sp": number(c["s_p"] / (1 if unit == "s" else 1e3))}
             if key != "B":
-                points[key, t, solver] = c.get("n_star") if c.get("outcome", "").startswith("crossing") else None
+                points[key, t, solver] = c if c.get("outcome", "").startswith("crossing") else None
             if key == "B":
                 for part, name in (("attempts_only", "attempts"), ("with_earlier_search", "earlier")):
                     values[f"B-{t}-{solver}-n-{name}"] = n_text(cell[part]["J"])
@@ -149,12 +149,13 @@ def rerun(root, folder, values, out):
     if ratios:
         values |= {"check-low": number(min(ratios), 2), "check-high": number(max(ratios), 2)}
     fig, axes = plt.subplots(1, 2, figsize=(WIDTH, 2.5), sharey=True)
-    found = [n for n in points.values() if n]
-    top = 10 ** (len(str(int(max(found, default=1000)))) + 1)
+    top = 10 ** (len(str(int(max((c["hi"] for c in points.values() if c), default=1000)))) + 1)
     for ax, key, title in zip(axes, "Js", ("Energy, own devices", "Time")):
         for t, color, marker in (("1", PINN, "o"), ("0.1", CLAS, "s")):
-            y = [points.get((key, t, s)) or top for s in STEPS]
-            ax.plot(range(1, 6), y, color=color, marker=marker, ms=4, lw=1.1, label=f"{t}% target")
+            cells = [points.get((key, t, s)) or dict.fromkeys(("n_star", "lo", "hi"), top) for s in STEPS]
+            y = [c["n_star"] for c in cells]
+            ax.errorbar(range(1, 6), y, yerr=[[c["n_star"] - c["lo"] for c in cells], [c["hi"] - c["n_star"] for c in cells]],
+                        color=color, marker=marker, ms=4, lw=1.1, capsize=2.5, label=f"{t}% target")
         ax.axhline(1000, color=GREY, lw=0.8, ls=":")
         ax.text(5.2, 1000, "one layout\nsearch", fontsize=6.2, color=GREY, va="center")
         ax.axhline(top, color="black", lw=0.6)

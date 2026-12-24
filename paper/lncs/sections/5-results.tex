@@ -2,7 +2,7 @@
 
 \subsection{W0: Does the Method Work?}\label{sec:r-w0}
 
-W0 is the practice problem. Its exact answer is known, so any mistake in the code, the counters or the accuracy check would show up here.
+W0 is the practice problem. Its exact answer is known, so we can check the code of both methods and the accuracy check with it.
 
 The solver passed both targets easily. Its worst error was 0.16\% with 22 cells and 0.037\% with 44 cells. One query took less than 0.4\,ms and about 17\,mJ.
 
@@ -40,7 +40,7 @@ How far away was the PINN? Even with free queries it would need 1.67 million que
 
 \subsection{W1, Second Run: The Same Network Against Five Solvers}\label{sec:r-ladder}
 
-Now both methods do only the work that the target needs, and the solver runs in all five ways. Table~\ref{tab:w1-ladder} and Fig.~\ref{fig:w1-ladder} give the result.
+\pending{Now both methods do only the work that the target needs, and the solver runs in all five ways.} Table~\ref{tab:w1-ladder} and Fig.~\ref{fig:w1-ladder} give the result.
 
 \input{tables/w1-ladder}
 
@@ -48,7 +48,7 @@ Now both methods do only the work that the target needs, and the solver runs in 
 \centering
 \IfFileExists{figures/w1-ladder.pdf}{\includegraphics[width=\textwidth]{figures/w1-ladder.pdf}}{%
 \textcolor{open}{\fbox{\parbox{0.9\textwidth}{\centering\vspace{1.2cm}[rerun] Break-even point in energy for the five steps, one line per target. A step without a break-even point is drawn at the top as ``never''.\vspace{1.2cm}}}}}
-\caption{Break-even point of the same networks against the five ways to run the solver.}\label{fig:w1-ladder}
+\caption{Break-even point of the same networks against the five ways to run the solver. The bars show the 95\% intervals.}\label{fig:w1-ladder}
 \end{figure}
 
 \pending{The PINN side is much cheaper than in the first run. Its setup fell from 408 to \val{J-1-sp}\,kJ at the 1\% target and from 592 to \val{J-0.1-sp}\,kJ at the 0.1\% target. Its query fell from 8.5 to \val{s-1-ep}\,ms and from 25.2 to \val{s-0.1-ep}\,ms. In both runs the PINN passed the accuracy check at both targets.}
@@ -64,8 +64,7 @@ Now both methods do only the work that the target needs, and the solver runs in 
 % Other endings: "At the 1% target the two queries cost almost the same, so the interval cannot separate a very late break-even
 % point from none." / "Against step 5 the break-even point is at X and Y queries, far above the 1,000 of a layout search."
 
-The network did not change in this table. From step 1 to step 5, only the way we run the solver changed, and every step met the same accuracy target.
-\pending{This alone moves the answer from a few hundred queries to never.}
+\pending{The network did not change in this table. From step 1 to step 5, only the way we run the solver changed, and every step met the same accuracy target. This alone moves the answer from a few hundred queries to never.}
 % Other ending: "This alone moves the answer from X to Y queries."
 
 There is a second choice inside these numbers, which is what we count for the training. We take the 1\% target, step 1 and the energy of both devices. The break-even point is \val{B-1-fine-n-attempts} queries if we count only the training attempts and \val{B-1-fine-n} with the search and the references. It is \val{B-1-fine-n-earlier} if we also add the entire first run, which taught us the good recipes.

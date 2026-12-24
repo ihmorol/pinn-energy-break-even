@@ -104,7 +104,7 @@ After the check we measure the queries. One query is too short for an energy rea
 
 We count the energy of the CPU package and the GPU board, and we give two values. The first one counts only the devices that a method uses. The second one counts both devices for both methods, with the unused GPU at rest. We do not subtract the idle power. Many break-even points are later than the number of queries that we can run. Then we have to extend the two lines, and this is fair only if the cost of a query stays the same. So we check it: if the cost drifts by more than 1\% per block, we give no break-even point for that value.
 
-For every break-even point we also give a 95\% interval. We draw the training attempts and the blocks again many times by chance and look at the spread of the results (bootstrap). If the interval cannot separate ``far away'' from ``never'', we say so.
+For every break-even point we also calculate a 95\% interval. We draw the training attempts and the blocks again many times at random and look at the spread of the results (bootstrap). If the interval cannot separate ``far away'' from ``never'', we say so.
 
 \subsection{The Short Check Before Training}\label{sec:m-check}
 

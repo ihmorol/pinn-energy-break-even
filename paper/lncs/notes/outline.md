@@ -69,7 +69,7 @@ What the plan expects (research plan Sec. 8, estimates and not results): against
 | A break-even point against all five steps | Title and message stay. Abstract, 5.3, 6.1 and 7 say how far the point moves instead of where it disappears |
 | No break-even point even at step 1 | The message becomes "not even against a careless solver". 6.1 explains why |
 | The PINN misses the target | 5.3 reports the miss and its cost at that target, and the ladder is given for the other one |
-| No rerun before the deadline | Take out 5.3 and the rows marked rerun, and use the first run alone. The quick check and the guide still stand |
+| No rerun before the deadline | Take out 5.3 and the rows marked rerun, and use the first run alone. Change the title, one sentence of the abstract and the first contribution too, because they are about the five solvers. The quick check and the guide still stand |
 
 ## 5. Figures and tables
 
