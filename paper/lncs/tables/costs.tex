@@ -1,25 +1,21 @@
 \begin{table}[!tb]
-\caption{Where each cost is counted.}\label{tab:costs}
+\caption{What we count, and where.}\label{tab:costs}
 \centering
 \footnotesize
 \setlength{\tabcolsep}{4pt}
 \renewcommand{\arraystretch}{1.15}
-\begin{tabularx}{\textwidth}{@{}P{2.9cm}L@{}}
+\begin{tabularx}{\textwidth}{@{}P{3.1cm}L@{}}
 \toprule
-Counted in & Work \\
+Cost & What is in it \\
 \midrule
-PINN setup, $\SP$ & Tuning search, every training attempt, validation references$^{*}$ \\
-PINN query, $\eP$ & One forward pass over $G$ \\
+PINN setup, $\SP$ & Search for a recipe, every training attempt, reference maps for validation \\
+PINN query, $\eP$ & One full map from the trained network \\
 \addlinespace
-Classical setup, $\SC$ & Grid and other work that later queries reuse \\
-Classical query, $\eC$ & Remaining assembly, solve, values on $G$ \\
+Solver setup, $\SC$ & What the solver builds once and keeps \\
+Solver query, $\eC$ & Everything that has to be done again for a new cooling pair, up to the full map \\
 \addlinespace
-Warm-start setup, $\SW$ & Training of the network that gives the guess \\
-Warm-start query, $\eW$ & One forward pass and the CG solve from that guess \\
-\addlinespace
-Reported apart & Classical sweep, and its effect on $\Nstar$ \\
-Study total only & Held-out references, gate runs, warm-up, debugging \\
+Given apart & Search for the cheapest grid and settings of a query, for both methods \\
+Not counted & Reference maps for the final check, the final check itself, warm-up \\
 \bottomrule
-\multicolumn{2}{@{}l}{$^{*}$ W1 only; $\Nstar$ is also reported without them.}
 \end{tabularx}
 \end{table}

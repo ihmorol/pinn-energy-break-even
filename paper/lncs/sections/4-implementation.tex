@@ -1,4 +1,19 @@
-% The full text is set aside in sections/later/4-implementation.tex.
 \section{Implementation}\label{sec:impl}
 
-This section will describe the code, the machine, the energy readings and the settings of both workloads. We will write it in the next version of the paper. (FUTURE)
+\subsection{Computer and Energy Counters}\label{sec:i-pc}
+
+All study runs use one PC with an AMD Ryzen~7 7700 CPU, an NVIDIA RTX~3070 GPU and Windows~11. The GPU was limited to 100\,W, and Windows used its ``Power saver'' plan. We read the CPU package with the Windows Energy Meter and the GPU board with the NVIDIA library NVML. The memory of the PC is not included, and we have no meter at the wall. On this processor the package value comes from a model inside the chip~\cite{jay2023}. At rest, the package draws about 29\,W and the GPU board about 14\,W.
+
+The code is written in Python. The solver uses SciPy and PyAMG and runs on one CPU thread. The PINN uses PyTorch, and it is trained on the GPU. Every run writes a record with its settings, its energy, its time and the version of the code. A failed run gets a record too. The analysis reads only these records.
+
+\subsection{Settings}\label{sec:i-settings}
+
+\input{tables/config}
+
+Table~\ref{tab:config} lists the main settings. We wrote the rules for choosing recipes, for the accuracy check and for the measurement into a plan before each run started, and the run script follows that plan without a decision by hand.
+
+\subsection{Why W1 Has Two Runs}\label{sec:i-runs}
+
+The first W1 run was made on 23 and 24 December 2026. It has 31 steps, and none of them failed. It took 2.3\,h and 825\,kJ. When we checked its records, we found that some of our own choices had made both methods more expensive than needed. The trainings went on long after the 1\% target was met. The PINN calculated all 571{,}256 points of the map, while the solver answered from 1{,}100 or 13{,}750 cells and filled in the rest. The solver was at step 3, and faster ways existed. Also, other programs used the GPU for some time and disturbed the energy reading.
+
+So we planned a second run. Now a training stops at its target, both methods may fill in the map from a coarse grid with the same function, and the solver runs in all five ways. We planned it after we had seen the first result, and it uses the same held-out pairs. This is a weakness, and this is why we report both runs.

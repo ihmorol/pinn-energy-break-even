@@ -1,0 +1,32 @@
+% Every value comes from w1-values.tex (figures/src/make_w1.py). Second run: PR 82.
+\begin{table}[!tb]
+\caption{W1, second run: the same networks against five ways to run the solver. The PINN query is in the last row of each part.}\label{tab:w1-ladder}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.15}
+\newcommand{\ladderrow}[3]{#3 & \val{cells-#1-#2} & \val{s-#1-#2-ec} & \val{J-#1-#2-ec} & \val{J-#1-#2-n} & \val{B-#1-#2-n} & \val{s-#1-#2-n} \\}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & & \multicolumn{2}{c}{One query} & \multicolumn{3}{c}{Break-even point (queries)} \\
+\cmidrule(lr){3-4}\cmidrule(l){5-7}
+Solver & Cells & Time (ms) & Energy (J) & Own devices & Both devices & Time \\
+\midrule
+\multicolumn{7}{@{}l}{\textit{1\% target}} \\
+\ladderrow{1}{fine}{1 Fine grid}
+\ladderrow{1}{matched}{2 Matched}
+\ladderrow{1}{solver}{3 Reuse}
+\ladderrow{1}{stored}{4 Stored map}
+\ladderrow{1}{transform}{5 Direct}
+PINN & \val{cells-1-pinn} & \val{s-1-ep} & \val{J-1-ep} & & & \\
+\addlinespace
+\multicolumn{7}{@{}l}{\textit{0.1\% target}} \\
+\ladderrow{0.1}{fine}{1 Fine grid}
+\ladderrow{0.1}{matched}{2 Matched}
+\ladderrow{0.1}{solver}{3 Reuse}
+\ladderrow{0.1}{stored}{4 Stored map}
+\ladderrow{0.1}{transform}{5 Direct}
+PINN & \val{cells-0.1-pinn} & \val{s-0.1-ep} & \val{J-0.1-ep} & & & \\
+\bottomrule
+\end{tabular}
+\end{table}

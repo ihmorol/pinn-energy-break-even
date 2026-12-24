@@ -1,0 +1,87 @@
+\section{Results}\label{sec:results}
+
+\subsection{W0: Does the Method Work?}\label{sec:r-w0}
+
+W0 is the practice problem. Its exact answer is known, so any mistake in the code, the counters or the accuracy check would show up here.
+
+The solver passed both targets easily. Its worst error was 0.16\% with 22 cells and 0.037\% with 44 cells. One query took less than 0.4\,ms and about 17\,mJ.
+
+The PINN missed both targets. We trained it 15 times, and the attempt that we chose had a worst error of 4.8\% (Fig.~\ref{fig:w0-gates}). More training did not help. The heat of W0 starts suddenly at the edge of a thin layer, and one smooth network cannot follow this jump. The error was also largest at the corners of the cooling range, where we had no validation pair. After the pilot we split the network at the edges of the heat layer. This network passed the 1\% target with a worst error of 0.36\%, but it missed the 0.1\% target.
+
+\begin{figure}[!tb]
+\centering
+\includegraphics[width=\textwidth]{figures/w0-gates.pdf}
+\caption{Errors of the solver and the PINN on W0. The worst of the 20 held-out pairs decides.}\label{fig:w0-gates}
+\end{figure}
+
+A method that misses its target has no break-even point. But the 15 attempts used 84.8\,kJ, and Eq.~(\ref{eq:bound}) tells us what this would mean for a PINN that passes: at least 5.1 million queries, even if they were free. If we counted only the attempt that was used in the end, the same bound would be 0.33 million. So leaving out the search makes the PINN look about 15 times better.
+
+W0 changed three things in W1. The training uses the energy form of Eq.~(\ref{eq:energy}), the validation set has four more pairs near the corners, and the measuring windows are longer.
+
+\subsection{W1, First Run: Accurate but Too Expensive}\label{sec:r-first}
+
+On the real chip the PINN was accurate enough. At the 1\% target all three seeds passed, and the one that we used had a worst error of 0.12\%. The 0.1\% target was much harder. Only one of the three seeds passed, with 0.093\%, and the other two missed it with 0.103\% and 0.136\%. The solver passed both targets, with 0.39\% and 0.097\%. For comparison, the usual residual training ended at 37.5\% on the validation pairs.
+
+\begin{figure}[!tb]
+\centering
+\includegraphics[width=\textwidth]{figures/w1-training.pdf}
+\caption{Error of the W1 networks during the first run. All networks with the energy form met the 1\% target at the first check, after 500 steps.}\label{fig:w1-training}
+\end{figure}
+
+Figure~\ref{fig:w1-training} shows how the error went down. All eight trainings with the energy form were below 0.5\% after 500 to 1{,}000 steps. After that, thousands of more steps brought the error only to about 0.1\%.
+
+\input{tables/w1-first}
+
+Table~\ref{tab:w1-first} gives the cost. At the 1\% target a PINN query took 8.5\,ms and a solver query 2.2\,ms. At the 0.1\% target it was 25.2\,ms against 11.2\,ms. The solver gets slower when the target is smaller, but the PINN stays behind. So in time there is no break-even point at either target.
+
+In energy we have to be careful. One solver trial at each target drifted by more than our limit, most likely because other programs used the GPU for some time. So for both devices together there is no valid result. If we count only the devices that each method uses, all trials are within the limit, and there is no break-even point here either. We made this second calculation after we knew the result.
+
+How far away was the PINN? Even with free queries it would need 1.67 million queries to cover its training time at the 1\% target, and 0.46 million at the 0.1\% target. The layout search in Section~\ref{sec:intro} has 1{,}000. A large part of this training was not needed. At the 1\% target, 80\% of the setup energy of the PINN went into four recipes that were not used in the end.
+
+\subsection{W1, Second Run: The Same Network Against Five Solvers}\label{sec:r-ladder}
+
+Now both methods do only the work that the target needs, and the solver runs in all five ways. Table~\ref{tab:w1-ladder} and Fig.~\ref{fig:w1-ladder} give the result.
+
+\input{tables/w1-ladder}
+
+\begin{figure}[!tb]
+\centering
+\IfFileExists{figures/w1-ladder.pdf}{\includegraphics[width=\textwidth]{figures/w1-ladder.pdf}}{%
+\textcolor{open}{\fbox{\parbox{0.9\textwidth}{\centering\vspace{1.2cm}[rerun] Break-even point in energy for the five steps, one line per target. A step without a break-even point is drawn at the top as ``never''.\vspace{1.2cm}}}}}
+\caption{Break-even point of the same networks against the five ways to run the solver.}\label{fig:w1-ladder}
+\end{figure}
+
+\pending{The PINN side is much cheaper than in the first run. Its setup fell from 408 to \val{J-1-sp}\,kJ at the 1\% target and from 592 to \val{J-0.1-sp}\,kJ at the 0.1\% target. Its query fell from 8.5 to \val{s-1-ep}\,ms and from 25.2 to \val{s-0.1-ep}\,ms. In both runs the PINN passed the accuracy check at both targets.}
+% Other ending: "At the 0.1% target the PINN missed the check with a worst error of X%, so there is no break-even point there."
+
+\pending{Against step 1, the PINN covers its training energy after \val{J-1-fine-n} queries at the 1\% target and after \val{J-0.1-fine-n} at the 0.1\% target. This is close to the length of one layout search. A designer who has only this solver would be right to train the network.}
+% Other ending: "Even against step 1 there is no break-even point. A solver that is run without any care is still cheaper."
+
+\pending{Step 2 changes only the grid. The solver now has the accuracy that we ask for and not more, and the break-even point moves to \val{J-1-matched-n} and \val{J-0.1-matched-n} queries. Step 3 keeps what does not change, and it becomes \val{J-1-solver-n} and \val{J-0.1-solver-n}. With the stored map of step 4 it is \val{J-1-stored-n} and \val{J-0.1-stored-n}.}
+% The values print "never" by themselves where a step has no break-even point. Check that the sentence still reads well.
+
+\pending{Against step 5 there is no break-even point. One solver query takes \val{s-1-transform-ec}\,ms at the 1\% target and \val{s-0.1-transform-ec}\,ms at the 0.1\% target, and a PINN query is not cheaper than that.}
+% Other endings: "At the 1% target the two queries cost almost the same, so the interval cannot separate a very late break-even
+% point from none." / "Against step 5 the break-even point is at X and Y queries, far above the 1,000 of a layout search."
+
+The network did not change in this table. From step 1 to step 5, only the way we run the solver changed, and every step met the same accuracy target.
+\pending{This alone moves the answer from a few hundred queries to never.}
+% Other ending: "This alone moves the answer from X to Y queries."
+
+There is a second choice inside these numbers, which is what we count for the training. We take the 1\% target, step 1 and the energy of both devices. The break-even point is \val{B-1-fine-n-attempts} queries if we count only the training attempts and \val{B-1-fine-n} with the search and the references. It is \val{B-1-fine-n-earlier} if we also add the entire first run, which taught us the good recipes.
+
+\subsection{Was the Short Check Right?}\label{sec:r-check}
+
+In the first run the check said ``never'' for both targets, before any training. The measured time agreed at both. The predicted setup cost and query cost of the PINN were within about 3\% of the measured ones, and the solver query was within about 12\%. The setup of the solver was predicted badly (17\% to 39\% of the measured value). It is only a few joules, so it does not change the answer. In energy we cannot score the check, because there is no valid result to compare with.
+
+The check was also cheap. Tuning the solver and making the check took 11.5\,min and 42\,kJ. The nine trainings took 83\,min and 606\,kJ. In both cases we have to add the reference maps, which took another 24\,min and 70\,kJ for all pairs. A user who had stopped after the check would have saved most of the energy.
+
+But a check that always says ``never'' would also have been right in the first run. The five solvers give it a harder test, because now the right answer should not be the same everywhere.
+\pending{The check gave the right answer, yes or no, in \val{check-right} of the \val{check-all} cases that have a valid measurement. Where it said yes, the measured break-even point was below the predicted upper limit in \val{check-below} of \val{check-yes} cases.}
+% Other ending: name the cases where the check was wrong, and which part of the prediction caused it (prediction_check "parts").
+
+\subsection{What Happened to Our Hypotheses}\label{sec:r-hyp}
+
+\input{tables/hypotheses}
+
+We wrote down eight hypotheses before the first W1 run. Table~\ref{tab:hyp} shows what became of them. Three of them need a break-even point. The first run had none, so it could not test them. Three others were not tested at all, because they need moving heat sources, a PINN on the CPU or a warm start of the solver, and we did not run these.
