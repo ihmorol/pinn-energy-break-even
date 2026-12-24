@@ -275,6 +275,22 @@ def need_gpu(devices):
     print(f"PINN steps run on {name}", flush=True)
 
 
+def need_gpu_limit(m):
+    """Stop when the GPU board has another power limit than [measure] gpu_limit_w.
+
+    The limit can go back to its default at a restart, and the run carries on by itself after a power cut. Without this
+    check, two parts of one comparison could then run on a GPU with different limits.
+    """
+    nvml, handle = measure._open_gpu(m["gpu_index"])
+    try:
+        found = nvml.nvmlDeviceGetPowerManagementLimit(handle) / 1e3
+    finally:
+        nvml.nvmlShutdown()
+    if abs(found - m["gpu_limit_w"]) > 1:
+        sys.exit(f"the GPU limit is {found:.0f} W, but this run needs {m['gpu_limit_w']:.0f} W; set it as administrator "
+                 f"with: nvidia-smi -pl {m['gpu_limit_w']:.0f}")
+
+
 def run_study(s):
     cfg, root = s.cfg, s.root
     targets, trials, seeds = cfg["gate"]["targets"], cfg["trials"], cfg["seeds"]
@@ -432,6 +448,8 @@ def main(run=run_study, doc=__doc__):
             sys.exit("run_w1.py is already running on this PC")
         need_gpu({study.cfg["pinn"]["device"], *study.cfg["trials"]["placements"]})
         m = study.cfg["measure"]
+        if "gpu_limit_w" in m:
+            need_gpu_limit(m)
         with measure.reserved_gpu(m["gpu_index"]) if m.get("reserve_gpu") else contextlib.nullcontext("not asked") as refused:
             if m.get("reserve_gpu"):
                 print("the GPU is reserved for one compute process until this run ends" if refused is None else

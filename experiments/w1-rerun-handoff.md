@@ -19,7 +19,7 @@ For the agent or member on the pilot machine (Windows 11, RTX 3070). The run tra
    ```
 
 5. Run the tests with `python -B -X utf8 -m unittest discover -s tests`. All must pass.
-6. Keep the same power plan and GPU limit as in the main run, and write both down.
+6. Remove the task of the main run, if it is still there: `schtasks /delete /tn W1Run /f`. An error that the task does not exist is fine.
 
 ## 2. Reserve the GPU
 
@@ -29,13 +29,24 @@ From here until Sec. 4 nobody else uses this PC or its GPU. In the main run othe
 2. Sign out every other user, and end remote desktop and screen sharing.
 3. Close every other program: browser, chat, games and their launchers, updates, screen recorders, fan and light control. Closing the window is not always enough, so look at the icons beside the clock too.
 4. Open the Task Manager, tab Details, and add the column "GPU engine". No program may keep using the RTX 3070. Then close the Task Manager.
-5. Check that the board is at rest. It should draw about 15 W:
+5. The app of an AI agent draws on the GPU too. Use the agent in a plain terminal window, not in a desktop app or an editor, and keep that window minimized.
+6. After the last restart, check the power settings of the main run. The GPU limit was 100 W and the power plan was "Power saver". The limit can go back to its default at a restart. Then set it again with `nvidia-smi -pl 100` in a terminal with administrator rights. The script stops at once if the limit is not 100 W, also when it carries on after a power cut. The board should be at rest, at about 15 W:
 
    ```bash
-   nvidia-smi --query-gpu=power.draw,utilization.gpu --format=csv
+   nvidia-smi --query-gpu=power.draw,power.limit,utilization.gpu --format=csv
+   powercfg /getactivescheme
    ```
 
 ## 3. Run it
+
+[run-w1.cmd](run-w1.cmd) with the argument `rerun` starts or continues the run and adds to `outputs/w1-rerun.log`. A Windows task calls it every 15 minutes, so the run goes on after a power cut as soon as the user is logged in. Windows does not start a second copy while one is running. In PowerShell, from the repository folder:
+
+```powershell
+schtasks /create /f /tn W1Rerun /sc minute /mo 15 /tr "'$PWD\experiments\run-w1.cmd' rerun"
+schtasks /run /tn W1Rerun
+```
+
+Check after two minutes that the log grows. If the task does not start the script, run this in a terminal of its own and leave it open:
 
 ```bash
 python -u scripts/run_w1_rerun.py --config configs/w1-rerun.toml --root .
@@ -45,7 +56,7 @@ The log first says whether the driver reserved the GPU. "WARNING: the driver doe
 
 A training that stops early with the reason `target_met` is what we want. A recipe that is not good enough, and a seed that misses the gate, are results and not errors.
 
-Do nothing else on the PC until it says "W1 run finished". After a power cut or any other stop, call the same command again. It carries on with the first step that is not done. For errors, use the table and the "never do this" list in Sec. 3 of the [main run instructions](w1-run-handoff.md). The files that must not change here are `docs/research-plan.md` and `configs/w1-rerun.toml`.
+Do nothing else on the PC until it says "W1 run finished", and look at the end of the log only about every 30 minutes. After a power cut, check the GPU limit and the board again (Sec. 2). The run carries on with the first step that is not done. For errors, use the table and the "never do this" list in Sec. 3 of the [main run instructions](w1-run-handoff.md). The files that must not change here are `docs/research-plan.md` and `configs/w1-rerun.toml`.
 
 Two warnings show that another program used the GPU: "not quiet after 600 s" (before a step) and "another program used gpu-0 in these blocks" (during a trial). Both name the programs that the driver lists. Close that program if you can do it without touching the run, let the run go on, and report it. Do not repeat a trial. The records are public with the repository, so check that a program name in them says nothing private.
 
@@ -61,7 +72,9 @@ Then connect the monitor as before and open your programs again. Do this before 
 
 ## 5. Check the results
 
-1. Call the command once more. It must start no step.
+Remove the task first: `schtasks /delete /tn W1Rerun /f`.
+
+1. Call the Python command of Sec. 3 once more. It must start no step.
 2. Every record of this run is `completed`, or `stopped` if it was cut off.
 3. The SHA-256 of every file in `raw_artifacts` matches the file under `outputs/`.
 4. Every query block lasted at least 5 s.

@@ -187,6 +187,18 @@ class ChoiceTest(unittest.TestCase):
                 else:
                     run_w1.need_gpu({"cuda"})
 
+    def test_a_changed_gpu_limit_stops_the_run_before_any_step(self):
+        for watts, stops in ((100.001, False), (220.0, True)):
+            nvml = mock.Mock(nvmlDeviceGetPowerManagementLimit=lambda handle: watts * 1e3)
+            with self.subTest(watts=watts), mock.patch.object(run_w1.measure, "_open_gpu", return_value=(nvml, None)):
+                m = {"gpu_index": 0, "gpu_limit_w": 100.0}
+                if stops:
+                    with self.assertRaisesRegex(SystemExit, "220 W.*nvidia-smi -pl 100"):
+                        run_w1.need_gpu_limit(m)
+                else:
+                    run_w1.need_gpu_limit(m)
+                nvml.nvmlShutdown.assert_called_once()
+
     def test_every_pinn_step_of_w1_is_set_to_the_gpu(self):
         cfg = tomllib.loads((ROOT / "configs" / "w1-run.toml").read_text(encoding="utf-8"))
         devices = {r.get("pinn", {}).get("device", cfg["pinn"]["device"]) for r in cfg["recipes"]}

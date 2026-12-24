@@ -57,6 +57,8 @@ reserve_gpu = true
 quiet_w = { gpu-0 = 20.0 }
 quiet_window_s = 5.0
 quiet_wait_s = 600.0
+# The limit of the first run. The script does not start or carry on with another one.
+gpu_limit_w = 100.0
 
 [reference_solver]
 # The grids and the refinement check of configs/w1-reference.toml, solved by the direct method. In a setup probe it gave
