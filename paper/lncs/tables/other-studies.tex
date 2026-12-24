@@ -12,15 +12,15 @@ Study and problem & One solver run & Break-even & Learns from & Equal accuracy \
 \midrule
 Winkler and Stoll~\cite{winkler2026}, film flow & 11.3\,h & about 70 & Solver data & No \\
 Winkler and Stoll~\cite{winkler2026}, wake flow & 0.77\,h & about 646 & Solver data & No \\
-Zhang et al.~\cite{zhang2026}, flow past obstacles & 137\,s & 3{,}068 & Solver data & Yes \\
+Zhang et al.~\cite{zhang2026}, flow past obstacles & 137\,s$^{\dagger}$ & 3{,}068 & Solver data & Yes \\
 % Decision 2: Li et al. (preprint), chip cooling channels & 122.53\,s & about 108 & Physics & No \\
 DeepOHeat~\cite{liu2023deepoheat}, chip cooling & about 2\,min & about 60$^{*}$ & Physics & No \\
 Sun et al.~\cite{sun2020}, blood flow & about 40\,s & about 315$^{*}$ & Physics & No \\
-Zhang et al.~\cite{zhang2026}, 2D flow & 0.04\,s & 1.6 million & Solver data & Yes \\
+Zhang et al.~\cite{zhang2026}, 2D flow & 0.04\,s$^{\dagger}$ & 1.6 million & Solver data & Yes \\
 \midrule
 This work, W1, first run, 0.1\% target & 0.011\,s & None & Physics & Yes \\
 This work, W1, first run, 1\% target & 0.002\,s & None & Physics & Yes \\
 \bottomrule
-\multicolumn{5}{@{}l}{$^{*}$ Our arithmetic: training time divided by the time of one solver run.}
+\multicolumn{5}{@{}p{\textwidth}@{}}{$^{*}$ Our arithmetic: training time divided by the time of one solver run. $^{\dagger}$ The fine solver that makes the training data. The break-even point is against a cheaper solver with the same error as the network.}
 \end{tabularx}
 \end{table}

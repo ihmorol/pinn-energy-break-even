@@ -1,16 +1,16 @@
 % Settings of configs/w1-rerun.toml, [[variants]]. The cells of steps 2 to 5 come from the sweep of the rerun.
 \begin{table}[!tb]
-\caption{Five ways to run the same solver. Each step removes one weakness of the step before.}\label{tab:steps}
+\caption{Five ways to run the same solver. Each step removes one weakness of the step before. The weights that fill in the map are always kept.}\label{tab:steps}
 \centering
 \footnotesize
 \setlength{\tabcolsep}{4pt}
 \renewcommand{\arraystretch}{1.15}
 \begin{tabularx}{\textwidth}{@{}clLLl@{}}
 \toprule
-Step & Short name & Grid & Built again for every query & Works for \\
+Step & Short name & Grid & Calculated again for every query & Works for \\
 \midrule
-1 & Fine grid & As fine as the map: 550{,}000 cells & Everything & Any shape \\
-2 & Matched & The cheapest one that meets the target & Everything & Any shape \\
+1 & Fine grid & As fine as the map: 550{,}000 cells & All equations and the preconditioner & Any shape \\
+2 & Matched & The cheapest one that meets the target & As step 1 & Any shape \\
 3 & Reuse & As step 2 & Only what the cooling changes & Any shape \\
 4 & Stored map & As step 2 & As step 3, but it starts from one stored map & Any shape \\
 5 & Direct & As step 2 & Two numbers for each small problem & Even layers only \\

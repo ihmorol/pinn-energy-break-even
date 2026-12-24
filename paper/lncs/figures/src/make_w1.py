@@ -140,11 +140,14 @@ def rerun(root, folder, values, out):
             check = cell.get("prediction_check", {}).get(unit)
             if check and cell[unit].get("outcome") not in (None, "indistinguishable"):
                 yes = cell[unit]["outcome"] not in ("no_crossing", "cheaper_at_first")
-                said = check["predicted_outcome"] == "crossing"
-                judged.append((yes == said, yes and said, check["ratio"]))
-    both = [ratio for _, yes, ratio in judged if yes]
-    values |= {"check-right": str(sum(right for right, *_ in judged)), "check-all": str(len(judged)),
-               "check-yes": str(len(both)), "check-below": str(sum(r is not None and r >= 1 for r in both))}
+                # The check may also say that the two query costs are too close to call, which is no answer.
+                said = {"crossing": True, "no_crossing": False}.get(check["predicted_outcome"])
+                judged.append((None if said is None else yes == said, check["ratio"]))
+    ratios = [ratio for _, ratio in judged if ratio]
+    answers = [right for right, _ in judged if right is not None]
+    values |= {"check-right": str(sum(answers)), "check-all": str(len(answers)), "check-open": str(len(judged) - len(answers))}
+    if ratios:
+        values |= {"check-low": number(min(ratios), 2), "check-high": number(max(ratios), 2)}
     fig, axes = plt.subplots(1, 2, figsize=(WIDTH, 2.5), sharey=True)
     found = [n for n in points.values() if n]
     top = 10 ** (len(str(int(max(found, default=1000)))) + 1)
@@ -155,7 +158,7 @@ def rerun(root, folder, values, out):
         ax.axhline(1000, color=GREY, lw=0.8, ls=":")
         ax.text(5.2, 1000, "one layout\nsearch", fontsize=6.2, color=GREY, va="center")
         ax.axhline(top, color="black", lw=0.6)
-        ax.set(yscale="log", title=title, xlabel="Step (solver gets faster)", xticks=range(1, 6), xlim=(0.7, 5.2))
+        ax.set(yscale="log", title=title, xlabel="Step of the solver", xticks=range(1, 6), xlim=(0.7, 5.2))
         ax.title.set_fontsize(8)
     ticks = [10 ** k for k in range(1, len(str(top)) - 1)]
     axes[0].set_yticks([*ticks, top], [*(f"{n:,}" for n in ticks), "never"])

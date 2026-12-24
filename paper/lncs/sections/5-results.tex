@@ -77,7 +77,7 @@ In the first run the check said ``never'' for both targets, before any training.
 The check was also cheap. Tuning the solver and making the check took 11.5\,min and 42\,kJ. The nine trainings took 83\,min and 606\,kJ. In both cases we have to add the reference maps, which took another 24\,min and 70\,kJ for all pairs. A user who had stopped after the check would have saved most of the energy.
 
 But a check that always says ``never'' would also have been right in the first run. The five solvers give it a harder test, because now the right answer should not be the same everywhere.
-\pending{The check gave the right answer, yes or no, in \val{check-right} of the \val{check-all} cases that have a valid measurement. Where it said yes, the measured break-even point was below the predicted upper limit in \val{check-below} of \val{check-yes} cases.}
+\pending{The check gave the right answer, yes or no, in \val{check-right} of \val{check-all} cases. A case is one target and one step of the solver, in time or in energy, with a valid measurement. In \val{check-open} more cases the check said that the two queries were too close to call. Where both said yes, the predicted number of queries was \val{check-low} to \val{check-high} times the measured one.}
 % Other ending: name the cases where the check was wrong, and which part of the prediction caused it (prediction_check "parts").
 
 \subsection{What Happened to Our Hypotheses}\label{sec:r-hyp}

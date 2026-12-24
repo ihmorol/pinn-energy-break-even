@@ -4,7 +4,7 @@
 
 All study runs use one PC with an AMD Ryzen~7 7700 CPU, an NVIDIA RTX~3070 GPU and Windows~11. The GPU was limited to 100\,W, and Windows used its ``Power saver'' plan. We read the CPU package with the Windows Energy Meter and the GPU board with the NVIDIA library NVML. The memory of the PC is not included, and we have no meter at the wall. On this processor the package value comes from a model inside the chip~\cite{jay2023}. At rest, the package draws about 29\,W and the GPU board about 14\,W.
 
-The code is written in Python. The solver uses SciPy and PyAMG and runs on one CPU thread. The PINN uses PyTorch, and it is trained on the GPU. Every run writes a record with its settings, its energy, its time and the version of the code. A failed run gets a record too. The analysis reads only these records.
+The code is written in Python. The solver uses SciPy and PyAMG and runs on one CPU thread. The PINN uses PyTorch. The W0 networks were trained on the CPU, and the W1 networks on the GPU. Every run writes a record with its settings, its energy, its time and the version of the code. A failed run gets a record too. The analysis reads only these records.
 
 \subsection{Settings}\label{sec:i-settings}
 

@@ -71,7 +71,7 @@ The solver itself is fixed, but its cost depends on how it is used. Table~\ref{t
 
 \input{tables/steps}
 
-Step 1 is the simplest way to use a solver. The grid has the same spacing as the map that we want, 0.01\,mm. This is also the spacing of the published test grid of this chip~\cite{yu2026deepoheatv1}. Every query builds its equations and its preconditioner again. (A preconditioner is a rough copy of the problem that helps the solver to finish in a few rounds.) The answers are about 100 times more accurate than the 1\% target asks for.
+Step 1 is the simplest way to use a solver. The grid has the same spacing as the map that we want, 0.01\,mm. This is also the spacing of the published test grid of this chip~\cite{yu2026deepoheatv1}. Every query builds its equations and its preconditioner again. (A preconditioner is a rough copy of the problem that helps the solver to finish in a few rounds.) Its answers are much more accurate than our targets ask for.
 
 Step 2 matches the accuracy. We try many grids and settings on the validation pairs and take the cheapest one that meets the target. The missing points between the cells are filled in with smooth curves. Step 3 also keeps what does not change. The cooling touches only the top and the bottom cells, so most of the equations can be built once and used for all queries. Step 4 also keeps one solved map and starts every new query from it. All of these work for a chip of any shape.
 
@@ -94,15 +94,15 @@ where $\kappa$ is the scaled conductivity, $s$ is the scaled heat source, and th
 
 Two more choices help the PINN. The inputs $x$ and $y$ enter as cosine waves, which are flat at the insulated sides. Also, the average rise at each height has a known formula for this chip. The network learns only the rest. The solver may use the same formula, so both methods get this help. But this means that we test a PINN with a known part taken out.
 
-We try a few settings of the network, which we call recipes, and choose with the validation pairs only. The chosen recipe is trained three times from different random starts (seeds 0, 1 and 2). The one with the lowest validation error is used for the queries. In the first run every training used its full number of steps. In the second run a training stops when it meets the target, because the solver is matched to its target too.
+We try a few settings of the network, which we call recipes, and choose with the validation pairs only. The chosen recipe is trained three times from different random starts (seeds 0, 1 and 2). The one with the lowest validation error is used for the queries. In the first run every training used its full number of steps. In the second run a training stops when its error is safely below the target, because the solver is matched to its target too.
 
 \subsection{Accuracy Check and Energy}\label{sec:m-gate}
 
 Both methods answer the same 20 held-out pairs. A method passes only if its worst error of the 20 is within the target. An average could hide a bad map~\cite{krishnapriyan2021}. A method that misses the target gets no break-even point, and we report its errors and its cost instead.
 
-After the check we measure the queries. One query is too short for an energy reading, so we run a block of many queries, read the counters before and after, and divide by the number of queries~\cite{chung2025}. A block lasts at least 5\,s, because the power sensor of the GPU is not reliable for short times~\cite{yang2024}. Each method gets 20 blocks per target. The order is solver, PINN, PINN, solver, so that a slow change of the PC affects both in the same way.
+After the check we measure the queries. One query is too short for an energy reading, so we run a block of many queries, read the counters before and after, and divide by the number of queries~\cite{chung2025}. In W1 a block lasts at least 5\,s, because the power sensor of the GPU is not reliable for short times~\cite{yang2024}, and each method gets 20 blocks per target. We measure all methods once forward and once backward, for example solver, PINN, PINN, solver. So a slow change of the PC affects all of them in the same way.
 
-We count the energy of the CPU package and the GPU board, and we give two values. The first one counts only the devices that a method uses. The second one counts both devices for both methods, with the unused GPU at rest. We do not subtract the idle power. If the cost per query drifts by more than 1\% per block, we give no break-even point for that value.
+We count the energy of the CPU package and the GPU board, and we give two values. The first one counts only the devices that a method uses. The second one counts both devices for both methods, with the unused GPU at rest. We do not subtract the idle power. Many break-even points are later than the number of queries that we can run. Then we have to extend the two lines, and this is fair only if the cost of a query stays the same. So we check it: if the cost drifts by more than 1\% per block, we give no break-even point for that value.
 
 For every break-even point we also give a 95\% interval. We draw the training attempts and the blocks again many times by chance and look at the spread of the results (bootstrap). If the interval cannot separate ``far away'' from ``never'', we say so.
 
@@ -112,8 +112,8 @@ Training is the expensive part, so it helps to know the answer before. Our check
 
 \begin{enumerate}
 \item We tune the solver and measure one solver query.
-\item We measure one query of an untrained network. It costs the same as a query of the trained one, because the number of calculations does not depend on the training. If it is not cheaper than the solver query, the answer is ``never'', and we can stop here.
+\item We measure one query of an untrained network. It costs the same as a query of the trained one, because the number of calculations does not depend on the training. We let the network use the grid of the solver, which is the best case for it. If it is not cheaper than the solver query, the answer is ``never'', and we can stop here.
 \item We run a few hundred training steps to get the cost of one step. This gives the training cost, and with Eq.~(\ref{eq:nstar}) the break-even point.
 \end{enumerate}
 
-We write the answer down before the training starts and compare it with the measurement later. The check cannot tell if the PINN will be accurate enough. It only says what happens if it is. When a training may stop early, the predicted break-even point is an upper limit.
+We write the answer down before the training starts and compare it with the measurement later. The check cannot tell if the PINN will be accurate enough. It only says what happens if it is. So the predicted number of queries is a rough one. It is too high when a training stops early, and too low when some trainings fail or when the PINN needs a finer grid. We call it right if it gives the same answer, yes or no, and is within a factor of 2.
