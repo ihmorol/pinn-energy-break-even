@@ -1,0 +1,95 @@
+# How to run the W1 query rerun on the pilot machine
+
+For the agent or member on the pilot machine (Windows 11, RTX 3070). The run measures the W1 queries again with both methods as cheap as we can make them. It trains nothing and should take about 1 hour (an estimate). Read [AGENTS.md](../AGENTS.md) and the [rules of this run](../docs/research-plan.md#w1-query-rerun-79) first.
+
+"No break-even point" is a valid result, and so is "the PINN missed the target". Do not change anything to get another one.
+
+## 1. Before the run
+
+1. The owner's approval must be there: the owner merged the PR of this run, or wrote the approval on #79. If neither is true, stop and ask.
+2. PR #81 (the records of the W1 main run) must be merged, because this run reads its records.
+3. Use the same folder as for the main run. Its `outputs/` folder must still be there. This run reads `references.npz`, the models and the `history.json` of each training from it. `references.npz` and the `history.json` of the long and large trainings are not in Git. If the folder is gone, restore it from the second copy on the other disk.
+4. Make the run branch:
+
+   ```bash
+   git switch main
+   git pull --ff-only
+   git switch -c run/w1-query-rerun
+   git push -u origin run/w1-query-rerun
+   ```
+
+5. Run the tests with `python -B -X utf8 -m unittest discover -s tests`. All must pass.
+6. Keep the same power plan and GPU limit as in the main run, and write both down.
+
+## 2. Reserve the GPU
+
+From here until Sec. 4 nobody else uses this PC or its GPU. In the main run other programs used the GPU, and the energy result was lost. Windows cannot fully block them, so do this by hand:
+
+1. If the motherboard has a video output that works, connect the monitor to it and not to the RTX 3070. Then Windows can draw the screen with the graphics in the CPU. Restart, and write down which output you used.
+2. Sign out every other user, and end remote desktop and screen sharing.
+3. Close every other program: browser, chat, games and their launchers, updates, screen recorders, fan and light control. Closing the window is not always enough, so look at the icons beside the clock too.
+4. Open the Task Manager, tab Details, and add the column "GPU engine". No program may keep using the RTX 3070. Then close the Task Manager.
+5. Check that the board is at rest. It should draw about 15 W:
+
+   ```bash
+   nvidia-smi --query-gpu=power.draw,utilization.gpu --format=csv
+   ```
+
+## 3. Run it
+
+```bash
+python -u scripts/run_w1_queries.py --config configs/w1-queries.toml --root .
+```
+
+The log first says whether the driver reserved the GPU. "WARNING: the driver does not reserve the GPU" is expected on Windows with a GeForce card. The run goes on, and the steps above are what protects it. If the driver asks for more rights, do not run the script as an administrator only for this.
+
+Do nothing else on the PC until it says "W1 run finished". After a power cut or any other stop, call the same command again. It carries on with the first step that is not done. For errors, use the table and the "never do this" list in Sec. 3 of the [main run instructions](w1-run-handoff.md). The files that must not change here are `docs/research-plan.md` and `configs/w1-queries.toml`.
+
+Two warnings show that another program used the GPU: "not quiet after 600 s" (before a step) and "another program used gpu-0 in these blocks" (during a trial). Both name the programs that the driver lists. Close that program if you can do it without touching the run, let the run go on, and report it. Do not repeat a trial. The records are public with the repository, so check that a program name in them says nothing private.
+
+## 4. Give the GPU back
+
+The script does this itself when it ends. If it was killed, or if CUDA programs say that the device is busy afterwards, run this in a terminal with administrator rights, or restart the PC:
+
+```bash
+nvidia-smi -c DEFAULT
+```
+
+Then connect the monitor as before and open your programs again. Do this before a second run is planned, never between two steps of one run.
+
+## 5. Check the results
+
+1. Call the command once more. It must start no step.
+2. Every record of this run is `completed`, or `stopped` if it was cut off.
+3. The SHA-256 of every file in `raw_artifacts` matches the file under `outputs/`.
+4. Every query block lasted at least 5 s.
+5. For every analysis, say whether `linear_model_ok` is true in s, in J for our own devices, and in J for the whole boundary. Where it is false there is no outcome.
+6. `python -B -X utf8 scripts/check_workspace.py` passes, `git status` is clean, and everything is pushed.
+
+## 6. Report
+
+Open a pull request "docs: add the W1 query rerun records" with `Refs #79`, push a tag `records/pr-<number>` at the branch tip, and do not merge it. Report only what the records say.
+
+`analysis.json` exists once per target, classical variant and pair of settings. Its config has `read_units`: read J only where it lists J, and s only where it lists s. "Our own devices" is `active_devices`. Fill in this table:
+
+| | 1e-2, `solver` | 1e-2, `stored` | 1e-3, `solver` | 1e-3, `stored` |
+|---|---|---|---|---|
+| Classical setting and its cells | | | | |
+| PINN setting: cells, fill, device | | | | |
+| Gate, worst error: classical, PINN | | | | |
+| Attempts that passed, of 3 | | | | |
+| e_C and e_P in ms | | | | |
+| e_C and e_P in J | | | | |
+| N* and interval in s, outcome | | | | |
+| N* and interval in J, our own devices, outcome | | | | |
+| N* and interval in J, whole boundary, outcome | | | | |
+| The same without the sweeps | | | | |
+| The same with the training attempts only | | | | |
+
+Then add:
+
+- the first run beside it, from PR #81: e_C, e_P and the outcome per target;
+- how many CG iterations the `stored` variant needed;
+- whether each expectation in the research plan was right;
+- whether the driver reserved the GPU, which video output the monitor used, and every warning about other programs;
+- total hours and kJ, every stop, and every fix.

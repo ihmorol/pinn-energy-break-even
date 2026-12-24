@@ -21,6 +21,7 @@ Choices (docs/research-plan.md Sec. 8):
 """
 
 import argparse
+import contextlib
 import csv
 import ctypes
 import json
@@ -68,6 +69,10 @@ def pick_recipe(tuned, limit, energy):
         return min(ok, key=lambda name: energy(ok[name]))
     finished = {name: error for name, (_, error) in tuned.items() if error is not None}
     return min(finished, key=finished.get, default=None)
+
+
+def passed(record):
+    return record["accuracy"]["passes"] is True
 
 
 def block_size(per_query_s, t, n_heldout):
@@ -150,6 +155,8 @@ class Study:
                 self.save()
                 sys.exit(f"{label}: exit code {code}; the run stops here. Find the cause, then call the same command")
         print(f"{label}: {record['run_id']} ({record['status']})", flush=True)
+        for warning in record["warnings"]:
+            print(f"WARNING: {record['run_id']}: {warning}", flush=True)
         self.settled[record["run_id"]] = record
         self.save()
         return record
@@ -217,6 +224,37 @@ class Study:
         if record["status"] != "completed":
             return None
         return json.loads(artifact(self.root, record, "history.json"))["val_error"]
+
+    def gate(self, name, target, references, **tables):
+        """The accuracy gate of one setting, [pinn] with [model] or [classical], at one target."""
+        [method] = {"classical", "pinn"} & set(tables)
+        g = {**self.cfg["gate"], "method": method, "target": target, "references": references}
+        del g["targets"], g["safety"]
+        return self.step(f"gate-{name}", "gate", self.tables("gate", gate=g, **tables))
+
+    def trial(self, name, target, method, verify, gate_record, seed, threads, k, active, rise_s=0.0, **tables):
+        """One trial of k queries per block of a setting that passed gate_record."""
+        trials = self.cfg["trials"]
+        t = {key: trials[key] for key in ("blocks", "gap_s", "min_order", "verify_cases")} | {
+            "method": method, "target": target, "threads": threads, "seed": seed, "queries_per_block": k,
+            "rise_discard_s": rise_s, "active_counters": active, "verify_record": self.record_path(verify),
+            "gate_record": self.record_path(gate_record),
+        }
+        # run_trials.py reads [classical] for every method.
+        record = self.step(f"trial-{name}", "run_trials", self.tables("trial", trials=t, **{"classical": {}, **tables}))
+        shortest = min(b["elapsed_s"] for b in record["measurement"]["query_blocks"])
+        if shortest < trials["min_block_s"]:
+            print(f"WARNING: {record['run_id']} has a block of {shortest:.2f} s, below {trials['min_block_s']} s")
+        return record
+
+    def open_group(self, prefix, size):
+        """Name of the first trial group that is empty or whole; one that a stop cut in two is left behind."""
+        number = 1
+        while True:
+            name = f"{prefix}-group-{number}-"
+            if sum(r["status"] == "completed" for r in self.mine(f"trial-{name}")) in (0, size):
+                return name
+            number += 1
 
 
 def need_gpu(devices):
@@ -305,28 +343,6 @@ def run_study(s):
         for name in dict.fromkeys(chosen.values())
     }
 
-    def gate(name, target, **tables):
-        [method] = {"classical", "pinn"} & set(tables)
-        g = {**cfg["gate"], "method": method, "target": target, "references": refs_path}
-        del g["targets"], g["safety"]
-        return s.step(f"gate-{name}", "gate", s.tables("gate", gate=g, **tables))
-
-    def trial(name, target, method, gate_record, seed, threads, k, active, rise_s=0.0, **tables):
-        t = {key: trials[key] for key in ("blocks", "gap_s", "min_order", "verify_cases")} | {
-            "method": method, "target": target, "threads": threads, "seed": seed, "queries_per_block": k,
-            "rise_discard_s": rise_s, "active_counters": active, "verify_record": s.record_path(verify),
-            "gate_record": s.record_path(gate_record),
-        }
-        # run_trials.py reads [classical] for every method.
-        record = s.step(f"trial-{name}", "run_trials", s.tables("trial", trials=t, **{"classical": {}, **tables}))
-        shortest = min(b["elapsed_s"] for b in record["measurement"]["query_blocks"])
-        if shortest < trials["min_block_s"]:
-            print(f"WARNING: {record['run_id']} has a block of {shortest:.2f} s, below {trials['min_block_s']} s")
-        return record
-
-    def passed(record):
-        return record["accuracy"]["passes"] is True
-
     n_heldout = cfg["params"]["n_heldout"]
     cpu = [c for c in s.counters if not c.startswith("gpu-")]
     gates = {}
@@ -337,24 +353,16 @@ def run_study(s):
         for r in attempts[name]:
             if r["status"] == "completed":
                 model = {"path": r["model_path"], "sha256": r["model_sha256"]}
-                judged[r["run_id"]] = gate(f"pinn-{t}-seed-{r['training_seed']}", t, pinn=pinn, model=model)
+                judged[r["run_id"]] = s.gate(f"pinn-{t}-seed-{r['training_seed']}", t, refs_path, pinn=pinn, model=model)
         deployed = min((r for r in attempts[name] if r["status"] == "completed"), key=s.val_error)
         classical = {}
         for i in picks[t]:
             setting = {k: v for k, v in swept["candidates"][i].items()
                        if k in ("n_cells", "method", "amg_reuse", "rtol") and v is not None}
             extra = {k: v for k, v in solver_defaults.items() if k != "threads"}
-            classical[i] = ({**extra, **setting}, gate(f"classical-{t}-{i}", t, classical={**extra, **setting}))
+            classical[i] = (
+                {**extra, **setting}, s.gate(f"classical-{t}-{i}", t, refs_path, classical={**extra, **setting}))
         gates[t] = (pinn, deployed, judged, classical)
-
-    def open_group(prefix, size):
-        """Name of the first trial group that is empty or whole; one that a stop cut in two is left behind."""
-        number = 1
-        while True:
-            name = f"{prefix}-group-{number}-"
-            if sum(r["status"] == "completed" for r in s.mine(f"trial-{name}")) in (0, size):
-                return name
-            number += 1
 
     # A group runs back to back in mirrored order (classical, PINN, PINN, classical), so a slow drift of the PC adds the
     # same amount to both methods and cancels in the comparison.
@@ -363,27 +371,27 @@ def run_study(s):
         verdict = judged[deployed["run_id"]]
         for i, (setting, classical_gate) in classical.items():
             k = block_size(swept["candidates"][i]["per_query"]["elapsed_s"], trials, n_heldout)
-            rest = (t, "classical", classical_gate)
+            rest = (t, "classical", verify, classical_gate)
             args = {"threads": solver_defaults["threads"], "k": k, "active": cpu, "classical": setting}
             both = passed(classical_gate) and passed(verdict)
             places = trials["placements"] if both else []
-            group = open_group(f"{t}-{i}", 2 + 2 * len(places))
+            group = s.open_group(f"{t}-{i}", 2 + 2 * len(places))
             model = {"path": deployed["model_path"], "sha256": deployed["model_sha256"]}
 
             def pinn_trial(place, half):
                 on_gpu = place != "cpu"
-                return trial(
-                    f"{group}pinn-{place}-{half}", t, "pinn", verdict, seed=half, threads=trials["pinn_threads"],
+                return s.trial(
+                    f"{group}pinn-{place}-{half}", t, "pinn", verify, verdict, seed=half, threads=trials["pinn_threads"],
                     k=block_size(query_s[chosen[t], place], trials, n_heldout), active=s.counters if on_gpu else cpu,
                     rise_s=trials["gpu_rise_discard_s"] if on_gpu else 0.0, pinn={**pinn, "device": place}, model=model,
                 )
 
             runs = []
             if passed(classical_gate):
-                runs.append(trial(f"{group}classical-1", *rest, seed=1, **args))
+                runs.append(s.trial(f"{group}classical-1", *rest, seed=1, **args))
                 runs += [pinn_trial(place, 1) for place in places]
                 runs += [pinn_trial(place, 2) for place in reversed(places)]
-                runs.append(trial(f"{group}classical-2", *rest, seed=2, **args))
+                runs.append(s.trial(f"{group}classical-2", *rest, seed=2, **args))
             # A target that the deployed seed missed is missed, whatever the other seeds did.
             pinn_gates = list(judged.values()) if passed(verdict) else [verdict]
             analyses.append((t, i, runs + pinn_gates + [classical_gate]))
@@ -400,8 +408,9 @@ def run_study(s):
         s.step(f"analyze-{t}-{i}", "analyze", {k: source[k] for k in ("run", "measure", "analysis")})
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+def main(run=run_study, doc=__doc__):
+    """Run the steps of run(study) from the settings file; run_w1_queries.py passes its own."""
+    parser = argparse.ArgumentParser(description=doc, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--config", type=Path, required=True, help="settings file, configs/w1-run.toml")
     parser.add_argument("--root", type=Path, required=True, help="repository root; records and outputs are under it")
     args = parser.parse_args()
@@ -416,11 +425,16 @@ def main():
         except OSError:
             sys.exit("run_w1.py is already running on this PC")
         need_gpu({study.cfg["pinn"]["device"], *study.cfg["trials"]["placements"]})
-        run_queue.commit_left(root)
-        # Also shows at once whether this PC can push.
-        study.push()
-        run_study(study)
-        study.push()
+        m = study.cfg["measure"]
+        with measure.reserved_gpu(m["gpu_index"]) if m.get("reserve_gpu") else contextlib.nullcontext("not asked") as refused:
+            if m.get("reserve_gpu"):
+                print("the GPU is reserved for one compute process until this run ends" if refused is None else
+                      f"WARNING: the driver does not reserve the GPU ({refused}); close other programs", flush=True)
+            run_queue.commit_left(root)
+            # Also shows at once whether this PC can push.
+            study.push()
+            run(study)
+            study.push()
     print("W1 run finished", flush=True)
 
 

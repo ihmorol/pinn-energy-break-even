@@ -287,6 +287,87 @@ Code and configs:
 - Built for the main run (#79): `scripts/run_w1.py` with `configs/w1-run.toml`, the interpolation weights, the sixth outcome class (`cheaper_at_first`), the second-largest error in `analysis.json`, and the S_P parts named above.
 - A fallback's code only if it is reached.
 
+### W1 query rerun (#79)
+
+Written on 2026-12-24, after the W1 main run (PR #81) and before any run of this part. No run starts before the owner approves it: the owner merges the PR that adds it, or writes the approval on #79 if someone else merges. `scripts/run_w1_queries.py` runs every step from `configs/w1-queries.toml`. This file must not change while the run is on.
+
+**Why.** In the main run no target had a break-even point in runtime, and energy had no outcome because of drift. A check of that run (2026-12-24) found that the records are complete and that the accuracy results hold against a separate series solution of W1. It also found that our own choices decided part of the result:
+
+- **The two methods did not answer in the same way.** The classical solver answered from 1,100 cells (1e-2) and 13,750 cells (1e-3) and filled in the 571,256 points of G. The PINN was evaluated at every point of G. Nothing in the rules asked for that.
+- **Neither query was as cheap as it could be.** The solver built its matrix again in every query and used a preconditioner that costs more than it has to on small grids.
+- **Other programs used the GPU** during 7 of 40 classical blocks, which made the energy check fail.
+- **The energy of our own devices was not reported.** Methodology Sec. 6 asks for it beside the whole boundary. When the saved records of the main run are read that way (our calculation on 2026-12-24, after the result was known), all four classical trials meet the drift limit (0.004 at most), and energy has an outcome: no break-even at either target. e_C is then 0.070 J at 1e-2 and 0.351 J at 1e-3, against 0.107 J and 0.563 J with the idle GPU board.
+- **The classical sweep was not charged to S_C,** although [training-pipeline.md](training-pipeline.md) Sec. 5 asks for it.
+
+**This is a change after seeing a result, and the paper must say so.** The aim is not to find a break-even point. It is to make both queries as cheap as we can by the same rules, and then to report what comes out. The results of the main run stay in the records and in the paper as the first measurement.
+
+What stays the same: the workload, G, the parameter sets, the targets, the worst-case gate, the machine, the boundary, the drift limit, the bootstrap, and everything that was trained (recipe, seeds, deployed seed). Nothing is trained in this run.
+
+Rules for both methods:
+
+- **Grid.** Each method may answer on any grid of one shared list and fills in G from it. The list for the PINN has two larger grids, because its error falls more slowly with the grid. The solver met 1e-3 at 25 × 25 × 22 cells already.
+- **Fill.** Both use the same function, `classical.interpolation`. New: cubic splines in x and y instead of linear ones, and the closed-form mean at every height of G, so only the rest is interpolated. It costs a query about the same as before. In z the PINN may also use a cubic inside each layer. The solver may not, because on the validation set that made it less accurate on every grid we tried.
+- **Margin.** A setting counts as good enough only if its worst validation error is at most 0.9 of the target. In the 8 gates of the main run the worst held-out error was 1.03 to 1.11 times the worst validation error.
+- **Choice.** Per target, the cheapest passing setting on the validation set, once by energy over the whole boundary and once by runtime. J is read from the first and s from the second. Then the held-out gate decides.
+- **Threads.** One CPU thread for both. More threads made the fill slower in a check on another PC.
+- **Sweep cost.** The PINN sweep is charged to S_P and the classical sweep to S_C. The result without both is reported beside it.
+
+The classical solver, in two variants that are swept, gated and measured apart:
+
+- **`solver`** starts CG from the closed-form mean, as in the main run. A query now changes only the diagonal of the matrix. A new preconditioner, `cg_lu`, factors the matrix once at the centre of the h box and uses that factor for every query. It is valid reuse, like the fixed AMG hierarchy: CG still solves each query's own system to rtol.
+- **`stored`** also keeps one solution from setup. CG starts from the closed-form mean plus the pattern of that solution. Each query still checks its own residual.
+
+**An important finding from the setup check.** With one stored solution, 25 × 25 × 22 cells reach a worst validation error of 9.4e-4 without a single CG iteration. After the mean is taken out, the temperature pattern of W1 changes very little with the two cooling values. So a W1 query is almost answered by one stored solution and a formula. This limits what any trained model can save on W1, and the paper must say so. It is the reason for measuring `stored` apart instead of leaving it out. W1b (moving heat sources, Stage 2) is the workload where this shortcut should not work, which has to be checked before it is used.
+
+The PINN: `[pinn] query_cells`, `query_fill` and `fill_on` say how a trained network answers. The sweep tries the RTX 3070 and the CPU, and the trials use the cheaper one. On the CPU a one-network model runs in NumPy, because for a few hundred points torch spends more time on starting each operation than on computing it.
+
+Setup check on another PC (AMD Ryzen 5 5600G, CPU only, validation set only, against the series solution; not metered, not a study result). The errors repeat exactly. The times changed by a factor of about 2 with the load of that PC, so they are left out here and in the paper.
+
+| Target | Method | Points per answer | Worst validation error |
+|---|---|---:|---:|
+| 1e-2 | main run, solver | 1,100 | 3.81e-3 |
+| 1e-2 | main run, PINN | 571,256 | 1.08e-3 |
+| 1e-2 | rerun, solver, 5 × 5 × 11 | 275 | 8.87e-3 |
+| 1e-2 | rerun, PINN, 5 × 5 × 11 | 275 | 8.97e-3 |
+| 1e-3 | main run, solver | 13,750 | 9.42e-4 |
+| 1e-3 | main run, PINN | 571,256 | 8.40e-4 |
+| 1e-3 | rerun, solver, 25 × 25 × 22 | 13,750 | 7.14e-4 |
+| 1e-3 | rerun, stored, 25 × 25 × 22, one iteration | 13,750 | 7.47e-4 |
+| 1e-3 | rerun, PINN, 30 × 30 × 22 | 19,800 | 8.85e-4 |
+
+What we expect, written down before the run so that it can be checked (estimates, not results):
+
+- At 1e-2 the two queries cost about the same, and most of both is the shared fill. The outcome may be no break-even point, or one that cannot be told apart from none.
+- At 1e-3 the PINN on the GPU may be cheaper than `solver` in time. Then a break-even point exists, but at a very large count: S_P alone sets a floor of S_P / e_C queries.
+- Against `stored` a break-even point is less likely at both targets.
+
+How to read the outcome:
+
+| Outcome | What the paper says |
+|---|---|
+| Break-even against `solver` and `stored` | N* with its interval for both, and how far it is above the 1,000 queries of the layout search |
+| Break-even against `solver` only | The PINN pays back against a solver that starts fresh, but not once one stored solution is kept |
+| No break-even | None on W1, with both queries made as cheap as we could |
+| The PINN misses the gate on the coarse grid | A miss at that target. No other grid is tried after the gate |
+
+Measurement:
+
+- **The GPU belongs to this run** from its first step to its last one, and nobody else uses it ([methodology, Sec. 6](methodology.md#6-measurement-protocol)). The script asks the driver to reserve it and gives it back at the end. If the driver refuses, the log says so and the run goes on.
+- Every step first waits, for 10 minutes at most, until the idle GPU board draws 20 W or less. The wait is outside the metered window, so it is in no cost, and it uses idle readings only, so it cannot choose between results. A step that starts anyway has a warning in its record.
+- If the GPU board goes above 20 W in a block of a method that does not use it, the record names the block, its power and the programs on the GPU. The block is kept.
+- All settings of one target run in one group, there and back, so a slow drift adds the same to each.
+- Energy has two rows for every result: our own devices (`active_devices` in `analysis.json`), and the whole boundary. Neither replaces the other. If only the whole boundary drifts because another program used the GPU, the row of our own devices still has an outcome.
+- `analysis.json` also gives the result without the sweeps, and the result with the training attempts only (no search, references or sweeps).
+- The drift limit of 0.01 stays. If a trial drifts again, that is reported and the trial is not repeated.
+- **Cap:** 3 h and 900 kJ. The expected time is about 1 hour (our estimate; the 8 trials of the main run took 23 minutes).
+
+Limits to state:
+
+- The held-out set is the same as in the main run, because the records must share it. Its errors were seen there, and the check of 2026-12-24 also looked at held-out errors of coarse PINN answers with the linear fill. The settings here are chosen on the validation set, but the margin of 0.9 comes from the held-out errors of the main run.
+- Stronger classical methods for this exact problem exist and are not tested: more than one stored solution (a reduced basis), and a cosine series in x and y for a box with flat layers. Both could make a classical query cheaper still. So a break-even point found here holds against the two variants above, and not against the best possible method.
+- The PINN is not trained further. Its error levels off near 1e-3, and longer training or a larger network did not change that much in the main run.
+- The prediction of the main run (C3) was made for its own query settings. This run does not test the predictor again.
+
 ## 9. Deliverables
 
 - Validated classical solvers and the parametric PINN code, with tests.

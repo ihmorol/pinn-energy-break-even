@@ -1,0 +1,159 @@
+# Settings of the W1 query rerun: python scripts/run_w1_queries.py --config configs/w1-queries.toml --root .
+# Both methods answer as cheaply as they can, on the trainings of the first W1 run. The rules and the reasons are in
+# docs/research-plan.md Sec. 8, "W1 query rerun". Do not change this file or the research plan while the run is on.
+# [problem], [params] and [grid_out] are copied unchanged from configs/w1-problem.toml (tests/test_configs.py).
+
+[first_run]
+# Its models, references, recipe and seed per target are used again; its records do not change.
+settings = "configs/w1-run.toml"
+
+[sources]
+verify = "configs/w0-verify.toml"
+sweep = "configs/w1-sweep.toml"
+analyze = "configs/w1-analyze.toml"
+
+[cap]
+# A stop limit. The expected time is about 45 minutes to 1.5 hours (an estimate from the first run's steps).
+hours = 3.0
+kilojoules = 900.0
+
+[backup]
+push = true
+
+[protocol]
+stage = "1"
+approval_reference = "docs/research-plan.md Sec. 8, W1 query rerun"
+compute_budget = "at most 3 h and 900 kJ, and no training"
+retry_policy = "no retries; only a run that was cut off is started again"
+
+[measure]
+# The boundary of the first run: CPU package plus GPU board for every step.
+counter_source = "windows-energy-meter"
+zones = ["package-0", "core"]
+gpu = true
+gpu_index = 0
+poll_s = 1.0
+idle_s = 10.0
+# The GPU belongs to this run until it ends (docs/methodology.md Sec. 6). In the first run other programs raised the
+# board from 15 W to 25 to 43 W in 7 of 40 classical blocks, which left the energy result open.
+# Ask the driver for one compute process at a time; it is given back at the end.
+reserve_gpu = true
+# Every step first waits, for 10 minutes at most, until the idle board is at 20 W or less. The wait is not metered.
+quiet_w = { gpu-0 = 20.0 }
+quiet_window_s = 5.0
+quiet_wait_s = 600.0
+
+[pinn]
+# Only says that this run needs the GPU; every query setting comes from the first run's configs and the sweep.
+device = "cuda"
+
+# Two classical solvers, swept and measured apart. Both get the same grids, methods and fill.
+[[variants]]
+# As in the first run: CG starts from the closed-form mean.
+name = "solver"
+start = "mean"
+
+[[variants]]
+# One solution at the centre of the h box is stored at setup, and CG starts from it plus the change of the mean.
+name = "stored"
+start = "stored"
+
+[sweep]
+# The same grids as [pinn_sweep], without its two largest: 25 x 25 x 22 already met 1e-3 in the first run.
+n_cells = [[5, 5, 11], [6, 6, 11], [8, 8, 11], [10, 10, 11], [15, 15, 22], [20, 20, 22], [25, 25, 22], [30, 30, 22]]
+# cg_ilu and AMG built again in every query are left out: they were never close to the cheapest in either sweep.
+methods = ["lu", "cg_amg", "cg_lu"]
+amg_reuse = ["fixed"]
+rtol = [1.0e-1, 3.0e-2, 1.0e-2, 3.0e-3]
+# A new LU per query can only be cheap on the smallest grids. All grids here are below the cap of the stored factor.
+max_cells = { lu = 1500, cg_lu = 20000 }
+min_window_s = 5.0
+# Ranked by the boundary that N* uses, and not by the CPU package alone.
+energy_counters = ["package-0", "gpu-0"]
+# In the first run the worst held-out error was 1.03 to 1.11 times the worst validation error (8 gates of PR #81), so a
+# setting must leave a tenth of the target free. The same margin for both methods.
+safety = 0.9
+
+[classical]
+output_dtype = "float32"
+# Cubic in x and y with the closed-form mean at every height of G. A cubic in z made this solver less accurate on every
+# grid that we tried on the validation set, so it is not a choice here.
+fill = "smooth"
+
+[pinn_sweep]
+query_cells = [
+    [5, 5, 11], [6, 6, 11], [8, 8, 11], [10, 10, 11], [15, 15, 22], [20, 20, 22], [25, 25, 22], [30, 30, 22],
+    [40, 40, 22], [40, 40, 44],
+]
+query_fill = ["smooth", "smooth_z"]
+n_timed = 3
+min_window_s = 5.0
+safety = 0.9
+# One CPU thread, as for the classical solver.
+threads = 1
+
+[gate]
+targets = [1.0e-2, 1.0e-3]
+# Used by the choices of the first run only; the margin of this run is [sweep] and [pinn_sweep] safety.
+safety = 0.9
+rule = "worst"
+quantile = 0.95
+threads = 1
+
+[trials]
+# The devices that the PINN sweep tries. The trials use the cheapest one per target.
+placements = ["cuda", "cpu"]
+blocks = 10
+min_block_s = 5.0
+margin = 2.0
+gap_s = [1.0, 5.0]
+gpu_rise_discard_s = 1.25
+min_order = 1.9
+verify_cases = [
+    "manufactured_one_layer", "manufactured_layered", "w0_edges_on_faces",
+    "w0_edges_inside_cells_1", "w0_edges_inside_cells_2", "w0_edges_inside_cells_3", "w0_edges_inside_cells_4",
+    "w0_edges_inside_cells_5", "w0_edges_inside_cells_6", "w0_edges_inside_cells_7", "w0_edges_inside_cells_8",
+    "w0_edges_inside_cells_9", "w0_edges_inside_cells_10",
+]
+
+[problem]
+workload = "W1"
+size_m = [1.0e-3, 1.0e-3, 0.55e-3]
+# Bottom 0.10 mm (k = 20), heat layer 0.10 to 0.15 mm (k = 1), top 0.40 mm (k = 1).
+layer_z_m = [0.0, 0.10e-3, 0.15e-3, 0.55e-3]
+k_w_per_mk = [20.0, 1.0, 1.0]
+t_amb_k = 298.15
+# Our choice: puts theta near 1 for the 1D rise estimate in the proposal; not a run result.
+dt_ref_k = 10.0
+# Layout: DeepOHeat-v1 test power map 27 (the map the released hybrid_solver.ipynb solves). Rows x0, x1,
+# y0, y1, z0, z1 in m, then q in W/m³; 0.5, 1 and 2 mW over 400 tiles of 0.01 mm and 0.05 mm of height.
+# Overlapping components add, as in the published map. C0 to C9 order within a power level is ours.
+sources = [
+    [0.36e-3, 0.46e-3, 0.13e-3, 0.53e-3, 0.10e-3, 0.15e-3, 2.5e8],
+    [0.37e-3, 0.77e-3, 0.15e-3, 0.25e-3, 0.10e-3, 0.15e-3, 2.5e8],
+    [0.19e-3, 0.39e-3, 0.63e-3, 0.83e-3, 0.10e-3, 0.15e-3, 5.0e8],
+    [0.38e-3, 0.63e-3, 0.44e-3, 0.60e-3, 0.10e-3, 0.15e-3, 5.0e8],
+    [0.48e-3, 0.68e-3, 0.11e-3, 0.31e-3, 0.10e-3, 0.15e-3, 5.0e8],
+    [0.70e-3, 0.86e-3, 0.70e-3, 0.95e-3, 0.10e-3, 0.15e-3, 5.0e8],
+    [0.01e-3, 0.17e-3, 0.69e-3, 0.94e-3, 0.10e-3, 0.15e-3, 1.0e9],
+    [0.29e-3, 0.54e-3, 0.12e-3, 0.28e-3, 0.10e-3, 0.15e-3, 1.0e9],
+    [0.38e-3, 0.58e-3, 0.70e-3, 0.90e-3, 0.10e-3, 0.15e-3, 1.0e9],
+    [0.63e-3, 0.83e-3, 0.65e-3, 0.85e-3, 0.10e-3, 0.15e-3, 1.0e9],
+]
+
+[params]
+# DeepOHeat (DAC 2023) HTC range for both faces (model-equations Sec. 4.2).
+h_min = 333.33
+h_max = 1000.0
+# Our choice: the W0 set sizes with new seeds, so the W1 sets differ from the W0 sets (approved in #3).
+n_val = 8
+n_heldout = 20
+seed_val = 3
+seed_heldout = 4
+# Four more validation rows 5% of the range in from each corner (#3, approved 2026-12-12), so selection sees
+# the corner region while the held-out set keeps the exact corners unseen.
+val_near_corner_frac = 0.05
+
+[grid_out]
+# The DeepOHeat-v1 test grid: 0.01 mm on every axis, with grid points on z = 0.10 and 0.15 mm.
+n_xyz = [101, 101, 56]
