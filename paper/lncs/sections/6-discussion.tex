@@ -15,7 +15,7 @@ W1 is also an easy problem in one way. When only the cooling changes, the shape 
 
 Our result is for one small chip. Table~\ref{tab:other} puts it beside published studies where the solver is slower. Where one solver run takes 40\,s or more, a break-even point of tens to about three thousand queries is reported or follows from the numbers. Where it takes 0.04\,s or less, the number is above a million or there is none. Zhang et al.\ see the same trend inside one study, for models that learn from solver data~\cite{zhang2026}.
 
-This does not mean that every slow solver is a good reason to train. Most rows in Table~\ref{tab:other} do not match the accuracy, and none of them counts the tuning. Our five steps show what can happen when the solver beside the network is improved. For flows and other hard problems, there may be no easy way to make the solver a thousand times faster. Then the PINN has a real chance.
+This does not mean that every slow solver is a good reason to train. Most rows in Table~\ref{tab:other} do not match the accuracy, and none of them counts the tuning. \pending{Our five steps show what can happen when the solver beside the network is improved.} For flows and other hard problems, there may be no easy way to make the solver much faster. Then the PINN has a real chance.
 
 \subsection{What to Do Before Training}\label{sec:d-guide}
 

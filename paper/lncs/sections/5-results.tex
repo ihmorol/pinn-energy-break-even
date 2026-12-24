@@ -57,7 +57,7 @@ How far away was the PINN? Even with free queries it would need 1.67 million que
 \pending{Against step 1, the PINN covers its training energy after \val{J-1-fine-n} queries at the 1\% target and after \val{J-0.1-fine-n} at the 0.1\% target. This is close to the length of one layout search. A designer who has only this solver would be right to train the network.}
 % Other ending: "Even against step 1 there is no break-even point. A solver that is run without any care is still cheaper."
 
-\pending{Step 2 changes only the grid. The solver now has the accuracy that we ask for and not more, and the break-even point moves to \val{J-1-matched-n} and \val{J-0.1-matched-n} queries. Step 3 keeps what does not change, and it becomes \val{J-1-solver-n} and \val{J-0.1-solver-n}. With the stored map of step 4 it is \val{J-1-stored-n} and \val{J-0.1-stored-n}.}
+\pending{Step 2 changes only the grid and the settings of the solver. It now has the accuracy that we ask for and not more, and the break-even point moves to \val{J-1-matched-n} and \val{J-0.1-matched-n} queries. Step 3 keeps what does not change, and it becomes \val{J-1-solver-n} and \val{J-0.1-solver-n}. With the stored map of step 4 it is \val{J-1-stored-n} and \val{J-0.1-stored-n}.}
 % The values print "never" by themselves where a step has no break-even point. Check that the sentence still reads well.
 
 \pending{Against step 5 there is no break-even point. One solver query takes \val{s-1-transform-ec}\,ms at the 1\% target and \val{s-0.1-transform-ec}\,ms at the 0.1\% target, and a PINN query is not cheaper than that.}
@@ -83,4 +83,4 @@ But a check that always says ``never'' would also have been right in the first r
 
 \input{tables/hypotheses}
 
-We wrote down eight hypotheses before the first W1 run. Table~\ref{tab:hyp} shows what became of them. Three of them need a break-even point. The first run had none, so it could not test them. Three others were not tested at all, because they need moving heat sources, a PINN on the CPU or a warm start of the solver, and we did not run these.
+We wrote down eight hypotheses before the first W1 run. Table~\ref{tab:hyp} shows what became of them. Three of them need a break-even point. The first run had none, so it could not test them. Three others were not tested at all, because they need moving heat sources, a full comparison of the PINN on two devices, or a warm start of the solver.
