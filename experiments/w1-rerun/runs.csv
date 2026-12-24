@@ -53,3 +53,4 @@ run_id,step,kind,status,seed,target,device,started_at_utc,elapsed_s,package-0_j,
 20261224T202441Z-gate-classical,gate-transform-0.001-5,gate,completed,,0.001,cpu,2026-12-24T20:24:41Z,0.25963499990757555,7.9194,3.145,42.61520982894713,,True,"passed: worst error 8.861e-04, mean 5.964e-04 over 20 held-out parameters"
 20261224T202457Z-trial-classical,trial-0.001-group-1-fine-0-1,trial,completed,,0.001,cpu,2026-12-24T20:24:57Z,192.39233589998912,5760.906795,1954.3,40.101424825002276,,,
 20261224T202828Z-trial-pinn,trial-0.001-group-1-pinn-cuda-27-1,trial,completed,,0.001,cuda,2026-12-24T20:28:28Z,171.9747266001068,5280.40848,9791.011,87.63740915864692,,,
+20261224T203136Z-trial-classical,trial-0.001-group-1-matched-26-1,trial,completed,,0.001,cpu,2026-12-24T20:31:36Z,163.50447480008006,4703.300656,1964.751,40.78207439981781,,,
