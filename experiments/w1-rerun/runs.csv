@@ -41,3 +41,4 @@ run_id,step,kind,status,seed,target,device,started_at_utc,elapsed_s,package-0_j,
 20261224T201107Z-trial-classical,trial-0.01-group-1-matched-0-2,trial,completed,,0.01,cpu,2026-12-24T20:11:07Z,146.23605990002397,4197.028005,1518.461,39.083992066713655,,,
 20261224T201351Z-trial-pinn,trial-0.01-group-1-pinn-cpu-3-2,trial,completed,,0.01,cpu,2026-12-24T20:13:51Z,149.8445711999666,4362.956865,1562.09,39.541284796317804,,,
 20261224T201637Z-trial-classical,trial-0.01-group-1-fine-0-2,trial,completed,,0.01,cpu,2026-12-24T20:16:37Z,186.96974849991966,5630.26134,1959.88,40.59555837720593,,,
+20261224T202002Z-sweep-pinn,sweep-pinn-0.001-cuda,sweep,completed,,,cuda,2026-12-24T20:20:02Z,33.25634830002673,1073.241735,2065.996,94.39514244555458,,,"chosen candidate index per target: 0.001: by energy 27, by runtime 27"
