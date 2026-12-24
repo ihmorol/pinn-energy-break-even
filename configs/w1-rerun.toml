@@ -27,7 +27,8 @@ sweep = "configs/w1-sweep.toml"
 analyze = "configs/w1-analyze.toml"
 
 [cap]
-# A stop limit. The expected time is about 2 to 2.5 hours (an estimate from the first run's steps).
+# A stop limit. The expected time is about 3 to 3.5 hours (an estimate from the first run's steps and the setup check of
+# the slower solvers).
 hours = 5.0
 kilojoules = 1800.0
 
@@ -134,7 +135,8 @@ pinn = { width = 160, cosines = 16 }
 train = { adam_steps = 20000, lr_decay_steps = 20000, val_every = 250 }
 
 [predict]
-# The quick check: made after the solver sweeps and before any training, against the fastest classical variant.
+# The quick check: made after the solver sweeps and before any training, once against every variant below. The network
+# answers on the grid that this variant chose, which is the best case for the PINN.
 variant = "transform"
 threads = 8
 seed = 0
@@ -144,20 +146,41 @@ p_pass = [1.0, 0.6666666666666666, 0.3333333333333333]
 margin = 0.05
 planned_queries = 1000
 
-# Three classical solvers, swept and measured apart. All get the same grids and the same fill.
+# The ladder: five ways to run the classical solver, each with one weakness less than the one before. Same scheme, start
+# and fill; the first two are not our baseline. They show how much of a break-even point comes from the solver that the
+# PINN is compared with. The main statement is made against the last one.
 [[variants]]
-# As in the first run: CG starts from the closed-form mean.
+# 1. Nothing is matched and nothing is kept: cells of 0.01 mm, the spacing of G and of the published test grid of this
+# chip (DeepOHeat-v1), and a new matrix and AMG hierarchy for every query. Its error is about 100 times below 1e-2.
+name = "fine"
+start = "mean"
+rebuild = true
+n_cells = [[100, 100, 55]]
+methods = ["cg_amg"]
+amg_reuse = ["per_query"]
+rtol = [1.0e-6]
+
+[[variants]]
+# 2. The cheapest grid, method and tolerance that meet the target, but still nothing is kept between queries.
+name = "matched"
+start = "mean"
+rebuild = true
+methods = ["lu", "cg_amg"]
+amg_reuse = ["per_query"]
+
+[[variants]]
+# 3. What does not change with the cooling is built once. As in the first run: CG starts from the closed-form mean.
 name = "solver"
 start = "mean"
 
 [[variants]]
-# One solution at the centre of the h box is stored at setup, and CG starts from it plus the change of the mean.
+# 4. One solution at the centre of the h box is stored at setup, and CG starts from it plus the change of the mean.
 name = "stored"
 start = "stored"
 
 [[variants]]
-# The direct solver for a box with insulated sides and even layers. It needs no matrix, tolerance or stored solution, but
-# it works only for this kind of chip. The two variants above work for any shape.
+# 5. The direct solver for a box with insulated sides and even layers. It needs no matrix, tolerance or stored solution,
+# but it works only for this kind of chip. The variants above work for any shape.
 name = "transform"
 methods = ["transform"]
 
@@ -208,6 +231,8 @@ threads = 1
 placements = ["cuda", "cpu"]
 blocks = 10
 min_block_s = 5.0
+# One pass over the 20 held-out pairs takes over a minute with the solver of step 1, so its blocks hold fewer queries.
+max_block_s = 40.0
 margin = 2.0
 gap_s = [1.0, 5.0]
 gpu_rise_discard_s = 1.25

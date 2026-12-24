@@ -76,8 +76,14 @@ def passed(record):
 
 
 def block_size(per_query_s, t, n_heldout):
-    """Queries per block: the smallest multiple of the held-out count that should last margin * min_block_s."""
-    return n_heldout * math.ceil(t["margin"] * t["min_block_s"] / per_query_s / n_heldout)
+    """Queries per block: the smallest multiple of the held-out count that should last margin * min_block_s.
+
+    Where one pass over the held-out set would last longer than max_block_s, a block takes only as many queries as
+    margin * min_block_s needs. Every block draws its own random order, so the blocks still cover different pairs.
+    """
+    k = math.ceil(t["margin"] * t["min_block_s"] / per_query_s)
+    whole = n_heldout * math.ceil(k / n_heldout)
+    return k if whole * per_query_s > t.get("max_block_s", math.inf) else whole
 
 
 class Study:

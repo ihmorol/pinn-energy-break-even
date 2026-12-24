@@ -1,6 +1,6 @@
 # How to run the W1 rerun on the pilot machine
 
-For the agent or member on the pilot machine (Windows 11, RTX 3070). The run trains the W1 PINN again, stops each training when its target is met, and measures both methods with queries as cheap as we can make them. It should take about 2 to 2.5 hours (an estimate). Read [AGENTS.md](../AGENTS.md) and the [rules of this run](../docs/research-plan.md#w1-rerun-79) first.
+For the agent or member on the pilot machine (Windows 11, RTX 3070). The run trains the W1 PINN again, stops each training when its target is met, and compares the same networks with five ways to run the classical solver, from the slowest (`fine`) to the fastest (`transform`). It should take about 3 to 3.5 hours (an estimate). Read [AGENTS.md](../AGENTS.md) and the [rules of this run](../docs/research-plan.md#w1-rerun-79) first.
 
 "No break-even point" is a valid result, and so is "the PINN missed the target". Do not change anything to get another one.
 
@@ -72,22 +72,23 @@ Then connect the monitor as before and open your programs again. Do this before 
 
 Open a pull request "docs: add the W1 rerun records" with `Refs #79`, push a tag `records/pr-<number>` at the branch tip, and do not merge it. Report only what the records say.
 
-`analysis.json` exists once per target, classical variant and pair of settings. Its config has `read_units`: read J only where it lists J, and s only where it lists s. "Our own devices" is `active_devices`. Fill in this table:
+`analysis.json` exists once per target, classical variant and pair of settings. Its config has `read_units`: read J only where it lists J, and s only where it lists s. "Our own devices" is `active_devices`.
+Make this table twice, for 1e-2 and for 1e-3:
 
-| | 1e-2, `solver` | 1e-2, `stored` | 1e-2, `transform` | 1e-3, `solver` | 1e-3, `stored` | 1e-3, `transform` |
-|---|---|---|---|---|---|---|
-| Classical setting and its cells | | | | | | |
-| PINN setting: cells, fill, device | | | | | | |
-| Gate, worst error: classical, PINN | | | | | | |
-| e_C and e_P in ms | | | | | | |
-| e_C and e_P in J, our own devices | | | | | | |
-| e_C and e_P in J, whole boundary | | | | | | |
-| N* and interval in s, outcome | | | | | | |
-| N* and interval in J, our own devices, outcome | | | | | | |
-| N* and interval in J, whole boundary, outcome | | | | | | |
-| N* with the earlier search | | | | | | |
-| N* without the sweeps | | | | | | |
-| N* with the training attempts only | | | | | | |
+| | `fine` | `matched` | `solver` | `stored` | `transform` |
+|---|---|---|---|---|---|
+| Classical setting and its cells | | | | | |
+| PINN setting: cells, fill, device | | | | | |
+| Gate, worst error: classical, PINN | | | | | |
+| e_C and e_P in ms | | | | | |
+| e_C and e_P in J, our own devices | | | | | |
+| e_C and e_P in J, whole boundary | | | | | |
+| N* and interval in s, outcome | | | | | |
+| N* and interval in J, our own devices, outcome | | | | | |
+| N* and interval in J, whole boundary, outcome | | | | | |
+| N* with the earlier search | | | | | |
+| N* with the sweeps | | | | | |
+| N* with the training attempts only | | | | | |
 
 And one table for the training, per target: the recipes that were tried with their best validation error and the step where they stopped, the recipe that was used, time and energy of each attempt, and how many of the 3 attempts passed the gate.
 
@@ -95,7 +96,7 @@ Then add:
 
 - the first run beside it, from PR #81: e_C, e_P and the outcome per target;
 - how many CG iterations the `stored` variant needed;
-- the prediction that was made before training against the measurement (`prediction_check`, in the analyses against `transform`);
+- the prediction that was made before training against the measurement, for every step (`prediction_check` in each analysis): the same "yes" or "no"? and is the measured N* at or below the predicted one?
 - whether each expectation in the research plan was right;
 - whether the driver reserved the GPU, which video output the monitor used, and every warning about other programs;
 - total hours and kJ, every stop, and every fix.

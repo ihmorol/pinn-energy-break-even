@@ -7,6 +7,7 @@ the two is used.
 
 import collections
 import json
+import math
 import sys
 import tempfile
 import tomllib
@@ -64,14 +65,14 @@ def write_rerun_settings(root):
         "sweep": {"n_cells": [[1, 1, 11], [1, 1, 22]], "methods": ["lu", "cg_lu"], "rtol": [1e-3], "min_window_s": 0.01,
                   "max_cells": {"lu": 1500, "cg_lu": 20000},
                   "energy_counters": ["package-0"], "safety": 0.9},
-        "classical": W1["classical"],
+        "classical": {**W1["classical"], "amg_kind": "smoothed_aggregation", "amg_cycle": "V", "maxiter": 1000},
         "pinn_sweep": {**W1["pinn_sweep"], "query_cells": [[1, 1, 44], [1, 1, 11], [1, 1, 22]], "n_timed": 2,
                        "min_window_s": 0.01},
         "trials": first["trials"],
     }
     path = root / "configs" / "tiny-rerun.toml"
     variants = "".join("\n[[variants]]\n" + "".join(f"{k} = {run_w1.toml_value(v)}\n" for k, v in x.items())
-                       for x in W1["variants"])
+                       for x in ({**x, "n_cells": [[1, 1, 44]]} if "n_cells" in x else x for x in W1["variants"]))
     path.write_text(run_w1.toml(settings) + RECIPES + variants, encoding="utf-8")
     return path
 
@@ -108,6 +109,23 @@ class SettingsTest(unittest.TestCase):
         self.assertLess(W1["search"]["stop"], W1["search"]["good"])
         self.assertLess(W1["search"]["good"], W1["pinn_sweep"]["safety"])
         self.assertEqual(W1["sweep"]["safety"], W1["pinn_sweep"]["safety"])
+
+    def test_each_step_of_the_ladder_removes_one_weakness_of_the_solver(self):
+        fine, matched, solver, stored, direct = W1["variants"]
+        self.assertEqual([v["name"] for v in W1["variants"]], ["fine", "matched", "solver", "stored", "transform"])
+        self.assertEqual([v.get("rebuild", False) for v in W1["variants"]], [True, True, False, False, False])
+        # Only the first step has a grid of its own, and it is far finer than any grid that the others may choose.
+        self.assertEqual([v["name"] for v in W1["variants"] if "n_cells" in v], ["fine"])
+        self.assertGreater(math.prod(fine["n_cells"][0]), 20 * max(math.prod(n) for n in W1["sweep"]["n_cells"]))
+        self.assertEqual({v["start"] for v in (fine, matched, solver)}, {"mean"})
+        self.assertEqual((stored["start"], direct["methods"]), ("stored", ["transform"]))
+        self.assertEqual(W1["predict"]["variant"], "transform")
+
+    def test_a_slow_solver_gets_blocks_of_fewer_queries(self):
+        t = W1["trials"]
+        self.assertEqual(run_w1.block_size(4.0, t, 20), 3)
+        self.assertEqual(run_w1.block_size(0.05, t, 20), 200)
+        self.assertEqual(run_w1.block_size(4.0, {k: v for k, v in t.items() if k != "max_block_s"}, 20), 20)
 
 
 class WholeRerunTest(unittest.TestCase):
@@ -150,11 +168,20 @@ class WholeRerunTest(unittest.TestCase):
     def test_the_prediction_comes_before_any_training_and_uses_the_grid_of_the_direct_solver(self):
         kinds = [r["run_kind"] for r in self.records]
         self.assertLess(max(i for i, k in enumerate(kinds) if k == "prediction"), kinds.index("tuning"))
-        for r in self.records:
-            if r["run_kind"] == "prediction":
-                self.assertIn("sweep-transform", next(x["config_path"] for x in self.records if x["run_id"] in
-                                                      self.config(r)["predict"]["sweep_path"]))
-                self.assertTrue(all("query_cells" in x["pinn"] for x in self.config(r)["predict"]["recipes"]))
+        [direct] = [x for x in self.records if "sweep-transform" in x["config_path"]]
+        for target in (LOOSE, TIGHT):
+            made = {Path(r["config_path"]).stem.removeprefix(f"tiny-rerun-predict-{target}-"): r for r in self.records
+                    if r["run_kind"] == "prediction" and f"-predict-{target}-" in r["config_path"]}
+            # One prediction per step of the ladder. The first one probes the recipes, and the others read its probe.
+            self.assertEqual(list(made), ["transform", "fine", "matched", "solver", "stored"])
+            swept = self.result(direct)
+            cells = swept["candidates"][swept["chosen"][repr(target)]["by_runtime"]]["n_cells"]
+            for name, r in made.items():
+                predict = self.config(r)["predict"]
+                self.assertIn(f"sweep-{name}", next(x["config_path"] for x in self.records
+                                                    if x["run_id"] in predict["sweep_path"]))
+                self.assertEqual("probe_record" in predict, name != "transform")
+                self.assertEqual({tuple(x["pinn"]["query_cells"]) for x in predict["recipes"]}, {tuple(cells)})
 
     def test_every_variant_is_measured_with_the_pinn_there_and_back(self):
         for target in (LOOSE, TIGHT):
@@ -163,9 +190,9 @@ class WholeRerunTest(unittest.TestCase):
             half = len(steps) // 2
             self.assertEqual([s.removesuffix("-1") for s in steps[:half]],
                              [s.removesuffix("-2") for s in steps[half:]][::-1])
-            self.assertEqual({s.split("-")[0] for s in steps}, {"solver", "stored", "transform", "pinn"})
+            self.assertEqual({s.split("-")[0] for s in steps}, {"fine", "matched", "solver", "stored", "transform", "pinn"})
 
-    def test_a_target_pays_for_its_own_search_and_sweeps_only(self):
+    def test_a_target_pays_for_its_own_search_and_the_sweeps_stay_beside_the_headline(self):
         spent = {r["run_id"]: r["measurement"]["run"]["energy_j"] for r in self.records}
         read = collections.Counter()
         for r in self.records:
@@ -179,12 +206,13 @@ class WholeRerunTest(unittest.TestCase):
                          if x["run_id"] not in {Path(p).stem for p in a["attempts"]})
             refs = next(x for x in self.records if x["run_kind"] == "reference")["phases"]["val_references"]["energy_j"]
             sweeps = sum(spent[Path(p).stem]["package-0"] for p in a["setup_sweeps"]["pinn"])
-            self.assertAlmostEqual(cell["J"]["t_tune"], others + refs["package-0"] + sweeps, delta=1e-9)
+            self.assertAlmostEqual(cell["J"]["t_tune"], others + refs["package-0"], delta=1e-9)
+            self.assertAlmostEqual(cell["with_sweeps"]["J"]["t_tune"], others + refs["package-0"] + sweeps, delta=1e-9)
             self.assertAlmostEqual(cell["with_earlier_search"]["J"]["t_tune"] - cell["J"]["t_tune"], 500.0, delta=1e-6)
             self.assertLess(cell["attempts_only"]["J"]["s_p"], cell["J"]["s_p"])
-            self.assertEqual("prediction_check" in cell, "-transform-" in r["config_path"])
+            self.assertIn("prediction_check", cell)
         # J and s are each read once per target and classical variant.
-        self.assertEqual((len(read), set(read.values())), (6, {2}))
+        self.assertEqual((len(read), set(read.values())), (10, {2}))
 
     def test_a_second_call_runs_nothing_again_and_missing_earlier_records_stop_the_run(self):
         head = git(self.root, "rev-parse", "HEAD")

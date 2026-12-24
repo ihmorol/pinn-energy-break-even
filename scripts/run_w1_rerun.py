@@ -9,7 +9,9 @@ Order: solver check, references, one sweep per classical variant, a prediction p
 recipes of each target in order, seeds 1 and 2 of the recipe that is found, PINN query sweeps, gates, trials, analysis.
 Steps, records, cap and restarts work as in run_w1.py.
 
-The classical variants are swept, gated and measured apart. For each target and variant, the setting that was cheapest by
+The classical variants are the steps of a ladder, from a solver that is run without any care for cost to the fastest one
+we know. They are swept, gated and measured apart, against the same networks, so the change of N* from step to step comes
+from the solver alone. For each target and variant, the setting that was cheapest by
 energy is compared in J and the one that was cheapest by runtime in s. Where both are the same setting there is one
 analysis; [analysis] read_units says which unit to read.
 """
@@ -21,6 +23,8 @@ import run_w1
 from predict_break_even import artifact, cost
 
 UNITS = {"by_energy": "J", "by_runtime": "s"}
+# The keys of a [[variants]] table that replace a key of [sweep]; the others go to [classical].
+SWEPT = ("n_cells", "methods", "amg_reuse", "rtol")
 
 
 def model_of(record):
@@ -83,33 +87,39 @@ def run_rerun(s):
     for variant in cfg["variants"]:
         source = s.source("sweep")
         source["sweep"].update(cfg["sweep"], references=refs_path)
-        methods = source["sweep"]["methods"] = variant.get("methods", source["sweep"]["methods"])
+        source["sweep"].update({k: v for k, v in variant.items() if k in SWEPT})
+        methods = source["sweep"]["methods"]
         # sweep_classical.py refuses a cap for a method that it does not run.
         source["sweep"]["max_cells"] = {k: v for k, v in source["sweep"].get("max_cells", {}).items() if k in methods}
-        source["classical"].update(cfg["classical"])
-        if "start" in variant:
-            source["classical"]["start"] = variant["start"]
+        source["classical"].update(
+            {**cfg["classical"], **{k: v for k, v in variant.items() if k not in (*SWEPT, "name")}})
         record = s.step(f"sweep-{variant['name']}", "sweep_classical",
                         s.tables("sweep", **{k: source[k] for k in ("gate", "sweep", "classical")}))
         classical[variant["name"]] = record, json.loads(artifact(s.root, record, "sweep.json")), source["classical"]
 
     # The quick check of the paper, made before any training. An untrained network costs the same per query, and the
     # grid of the solver's choice is the best case for the PINN: it assumes that the network itself makes no error.
+    # Every variant gets its own prediction, so the check is tested on "yes" and on "no" answers. The recipes are probed
+    # once, in the first prediction of a target; the others read the cost of a training step from it.
     against, predictions = cfg["predict"]["variant"], {}
     recipes = {t: recipes_of(cfg, t, refs_path) for t in targets}
     for t in targets:
-        record, swept, _ = classical[against]
+        swept = classical[against][1]
         pick = swept["chosen"][repr(t)]["by_runtime"]
         if pick is None:
             raise SystemExit(f"target {t}: no {against} setting passes on the validation set")
         query = {"query_cells": swept["candidates"][pick]["n_cells"], "query_fill": cfg["classical"]["fill"],
                  "fill_on": "device" if cfg["pinn"]["device"] != "cpu" else "host"}
-        predictions[t] = s.step(f"predict-{t}", "predict_break_even", s.tables("prediction", pinn=cfg["pinn"], predict={
-            **{k: v for k, v in cfg["predict"].items() if k != "variant"}, "targets": [t], "counters": s.counters,
-            "sweep_path": record["accuracy"]["errors_path"], "references_path": refs_path,
-            "fixed_j": s.energy(val_refs), "fixed_s": val_refs["elapsed_s"],
-            "recipes": [{"name": n, "pinn": {**r["pinn"], **query}, "train": r["train"]} for n, r in recipes[t].items()],
-        }))
+        for name in sorted(classical, key=lambda name: name != against):
+            probed = {} if name == against else {"probe_record": s.record_path(predictions[t, against])}
+            predictions[t, name] = s.step(f"predict-{t}-{name}", "predict_break_even", s.tables(
+                "prediction", pinn=cfg["pinn"], predict={
+                    **{k: v for k, v in cfg["predict"].items() if k != "variant"}, "targets": [t],
+                    "counters": s.counters, "sweep_path": classical[name][0]["accuracy"]["errors_path"],
+                    "references_path": refs_path, "fixed_j": s.energy(val_refs), "fixed_s": val_refs["elapsed_s"],
+                    "recipes": [{"name": n, "pinn": {**r["pinn"], **query}, "train": r["train"]}
+                                for n, r in recipes[t].items()],
+                    **probed}))
 
     analyses = []
     trained = {t: search(s, t, recipes[t]) for t in targets}
@@ -187,13 +197,13 @@ def run_rerun(s):
             own = list(judged.values()) if pick in done else [judged[deployed["run_id"]]]
             recs = [*runs.values(), *done.get((name, i), []), *(done.get(pick, []) if (name, i) in done else []),
                     *own, classical_gates[name, i]]
-            predicted = name == against and pick[0] == cfg["pinn"]["device"]
+            predicted = pick[0] == cfg["pinn"]["device"]
             analyses.append((f"{t}-{name}-{i}-{pick[0]}-{pick[1]}", units, dict(
                 records=[s.record_path(r) for r in recs], attempts=[s.record_path(r) for r in attempts],
                 val_references=s.record_path(references), earlier_search=cfg["earlier"]["search"], read_units=units,
                 setup_sweeps={"pinn": [s.record_path(r) for r, _ in swept_pinn.values()],
                               "classical": [s.record_path(classical[name][0])]},
-                **({"recipe": chosen, "predictions": [s.record_path(predictions[t])]} if predicted else {}))))
+                **({"recipe": chosen, "predictions": [s.record_path(predictions[t, name])]} if predicted else {}))))
 
     for label, units, keys in analyses:
         source = s.source("analyze")

@@ -218,7 +218,13 @@ def solver(problem, grid, cfg, timed=lambda name, f, *args: f(*args)):
 
     What does not depend on h is built in this call, so it is setup cost. x0 replaces the setting's own start of CG.
     timed(name, f, *args) runs each phase, so that a sweep can add up their times.
+
+    [classical] rebuild = true keeps nothing between queries: each one builds its own matrix and preconditioner, as a
+    solver does when it is called afresh for every design.
     """
+    if cfg.get("rebuild"):
+        afresh = {**cfg, "rebuild": False}
+        return lambda h, x0=None: solver(problem, grid, afresh, timed)(h, x0)
     if cfg["method"] == "transform":
         direct = timed("setup", transform, problem, grid)
         return lambda h, x0=None: (timed("solve", direct, h), 0)

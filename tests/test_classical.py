@@ -201,6 +201,19 @@ class SolverTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "expected 'mean', 'stored'"):
             classical.start(W1, self.grid, {"start": "other"}, self.parts)
 
+    def test_rebuild_gives_the_same_answer_and_builds_everything_in_the_query(self):
+        for method, reuse in (("cg_amg", "per_query"), ("lu", None)):
+            table = {**CLASSICAL, "method": method, "amg_reuse": reuse, "rtol": RTOL, "maxiter": MAXITER, "start": "mean"}
+            kept = classical.solver(W1, self.grid, table)
+            with mock.patch.object(classical, "assemble_parts", wraps=classical.assemble_parts) as assemble:
+                afresh = classical.solver(W1, self.grid, {**table, "rebuild": True})
+                self.assertEqual(assemble.call_count, 0)
+                answers = [afresh(h) for h in (H, H)]
+                self.assertEqual(assemble.call_count, 2)
+            # PyAMG starts its spectral radius estimate from a random vector, so two builds agree only to rounding.
+            for x, _ in answers:
+                np.testing.assert_allclose(x, kept(H)[0], rtol=1e-9)
+
     def test_energy_balance(self):
         x, _ = self.run_method("cg_amg")
         h = np.array(H)
