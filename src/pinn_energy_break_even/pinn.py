@@ -7,7 +7,7 @@ import time
 import numpy as np
 import torch
 
-from pinn_energy_break_even import evaluate, problems
+from pinn_energy_break_even import classical, evaluate, problems
 
 MM_PER_M = 1e3
 
@@ -452,3 +452,59 @@ def deploy(model, q):
             return mean + q["scale"] * (out if q["back"] is None else out[q["back"]])
 
     return theta
+
+
+def _on_cpu(model, q):
+    """The network of deploy for one small set of points, in NumPy: f(p in mm) -> θ (M,) without its closed-form mean.
+
+    Torch spends more time starting each operation than computing it when a query has a few hundred points.
+    """
+    [(net, first)] = q["blocks"]
+    layers = [m for m in model.nets[net] if isinstance(m, torch.nn.Linear)]
+    dtype = first.numpy().dtype
+    weights = [m.weight.detach().numpy().T.astype(dtype) for m in layers]
+    biases = [m.bias.detach().numpy().astype(dtype) for m in layers]
+    # As in deploy: the share of the coordinates in the first layer does not change between queries.
+    started = first.numpy() @ weights[0][:-2] + biases[0]
+    lo, hi = q["p_lo"].numpy(), q["p_hi"].numpy()
+
+    def theta(p):
+        a = np.tanh(started + (2 * ((p - lo) / (hi - lo)) - 1).astype(dtype) @ weights[0][-2:])
+        for w, b in zip(weights[1:-1], biases[1:-1]):
+            a = np.tanh(a @ w + b)
+        return q["scale"] * (a @ weights[-1] + biases[-1])[:, 0]
+
+    return theta
+
+
+def answer(model, sp, G, cfg_pinn):
+    """A query as the gate, the sweep and the trials run it: f(h) -> rise (M,) in K on G, in host memory.
+
+    Without [pinn] query_cells the network is evaluated at every point of G. With query_cells (3,) it is evaluated at the
+    cell centres of that grid, and classical.interpolation fills G with [pinn] query_fill, exactly as the classical
+    solver fills G from its own cells. With fill_on = "device" that last step runs where the network runs, otherwise on
+    the CPU. On a CPU a one-network model runs in NumPy, which gives the same values with less overhead.
+    """
+    problem, cells = sp["problem"], cfg_pinn.get("query_cells")
+    if cells is None:
+        theta = deploy(model, query_input(G, sp))
+        return lambda h: rise_k(theta(problems.p_from_h(h, problem) * MM_PER_M), problem).cpu().numpy()
+    fill, where = cfg_pinn["query_fill"], cfg_pinn.get("fill_on", "host")
+    if fill == "linear" or where not in ("host", "device"):
+        # The linear fill has no closed-form mean of its own, so the part that mean_part took out would be missing.
+        raise ValueError(f"[pinn] query_cells needs a smooth query_fill and fill_on = 'host' or 'device', "
+                         f"got {fill!r} and {where!r}")
+    grid = classical.make_grid(problem, cells)
+    to_G = classical.interpolation(grid, G, np.float32, fill, problem)
+    # The fill puts the closed-form mean on G itself, so the network gives only its own part here.
+    q = query_input(classical.cell_points(grid), {**sp, "mean_part": False, "query_chunk": None})
+    on_cpu = sp["bounds"].device.type == "cpu"
+    theta = _on_cpu(model, q) if on_cpu and len(model.nets) == 1 else deploy(model, q)
+
+    def rise(h):
+        cell_k = rise_k(theta(problems.p_from_h(h, problem) * MM_PER_M), problem)
+        if isinstance(cell_k, np.ndarray):
+            return to_G(cell_k, h)
+        return to_G.on(cell_k.float(), h).cpu().numpy() if where == "device" else to_G(cell_k.cpu().numpy(), h)
+
+    return rise

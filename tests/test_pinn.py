@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from pinn_energy_break_even import pinn, problems
+from pinn_energy_break_even import classical, pinn, problems
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -319,6 +319,37 @@ class ModelTest(unittest.TestCase):
                         self.assertEqual((theta.shape, theta.dtype), ((len(coords_m),), getattr(torch, dtype)))
                         self.assertTrue(theta.is_inference())
                         np.testing.assert_allclose(theta.numpy(), plain, rtol=0, atol=atol)
+
+    def test_answer_on_a_coarse_grid_is_the_network_at_the_cells_and_the_shared_fill(self):
+        G = problems.output_grid(W1, problems.load_problem(W1))
+        h = np.array([400.0, 900.0])
+        changes = [{"interface": "single"}, {"interface": "per_layer"}, {"interface": "single", "mean_part": True}]
+        # On a PC with a GPU the same checks also cover the query path of the W1 rerun.
+        if torch.cuda.is_available():
+            changes += [{**change, "device": "cuda"} for change in changes]
+        for change in changes:
+            problem, sp, cfg_pinn = setup(W1, **change)
+            model = pinn.Model(cfg_pinn, sp, seed=0)
+            p = problems.p_from_h(h, problem) * pinn.MM_PER_M
+            whole = pinn.rise_k(pinn.deploy(model, pinn.query_input(G, sp))(p), problem).cpu().numpy()
+            np.testing.assert_array_equal(pinn.answer(model, sp, G, cfg_pinn)(h), whole)
+            cells = [2, 3, 11]
+            grid = classical.make_grid(problem, cells)
+            points = classical.cell_points(grid)
+            at_cells = pinn.rise_k(pinn.deploy(model, pinn.query_input(points, sp))(p), problem)
+            for fill in ("smooth", "smooth_z"):
+                to_G = classical.interpolation(grid, G, np.float32, fill, problem)
+                expected = to_G(at_cells.cpu().numpy(), h)
+                for where in ("host", "device"):
+                    with self.subTest(change=change, fill=fill, where=where):
+                        table = {**cfg_pinn, "query_cells": cells, "query_fill": fill, "fill_on": where}
+                        got = pinn.answer(model, sp, G, table)(h)
+                        self.assertEqual((type(got), got.dtype, got.shape), (np.ndarray, np.float32, (len(G),)))
+                        # Float32 products of values near 10 K; the mean cancels in single precision.
+                        np.testing.assert_allclose(got, expected, rtol=0, atol=2e-5)
+                np.testing.assert_allclose(to_G.on(at_cells.float(), h).cpu().numpy(), expected, rtol=0, atol=2e-5)
+        with self.assertRaisesRegex(ValueError, "smooth query_fill"):
+            pinn.answer(model, sp, G, {**cfg_pinn, "query_cells": cells, "query_fill": "linear"})
 
     def test_mean_part_leaves_only_the_deviation_from_the_lateral_mean_to_the_network(self):
         # W0 has no deviation: with a network that is zero, every residual vanishes and the query is the exact solution.

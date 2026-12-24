@@ -123,6 +123,20 @@ class SweepClassicalTest(ScriptChecks, unittest.TestCase):
         [chosen] = [i for i, c in enumerate(candidates) if c["method"] == "lu" and c["n_cells"] == [1, 1, 44]]
         self.assertEqual(sweep["chosen"]["0.001"], {"by_energy": chosen, "by_runtime": chosen})
 
+    def test_a_margin_keeps_settings_that_only_just_pass_from_being_chosen(self):
+        worst = [max(c["errors"]) for c in self.sweep["candidates"]]
+        passing = [e for e in worst if e <= 1.0e-3]
+        # A margin just below the best passing error leaves no setting for this target.
+        changes = [('energy_counter = "package-0"',
+                    f'energy_counters = ["package-0", "core"]\nsafety = {0.99 * min(passing) / 1.0e-3}')]
+        root, config, _ = sweep_root(self.enterContext(tempfile.TemporaryDirectory()), changes)
+        done = run(self.script, "--config", config, "--root", root)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        [record] = records(root)
+        sweep = json.loads(artifacts(self, root, record)["sweep.json"].read_text(encoding="utf-8"))
+        self.assertEqual(sweep["chosen"]["0.001"], {"by_energy": None, "by_runtime": None})
+        self.assertIn("package-0 + core", record["notes"])
+
     def test_max_cells_skips_a_method_on_larger_grids_and_lists_it(self):
         changes = [
             ('methods = ["lu", "cg_amg", "cg_ilu"]', 'methods = ["lu", "cg_amg"]'),

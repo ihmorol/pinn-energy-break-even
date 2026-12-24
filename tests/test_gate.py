@@ -18,6 +18,9 @@ import torch
 from pinn_energy_break_even import classical, pinn, problems
 from test_measure import ROOT, fake_powercap, make_root, records, write_config
 
+sys.path.insert(0, str(ROOT / "scripts"))
+from run_w1 import toml_value  # noqa: E402
+
 GATE_CONFIG = ROOT / "configs" / "w0-gate.toml"
 
 
@@ -31,8 +34,7 @@ def config_text(path, **changes):
     for name, table in read(path).items():
         if name not in ("run", "measure"):
             lines.append(f"\n[{name}]")
-            # A JSON string, number, boolean or list is also a TOML value.
-            lines += [f"{key} = {json.dumps(value)}" for key, value in {**table, **changes.get(name, {})}.items()]
+            lines += [f"{key} = {toml_value(value)}" for key, value in {**table, **changes.get(name, {})}.items()]
     return "\n".join(lines) + "\n"
 
 

@@ -215,6 +215,51 @@ class MeterTest(Case):
         self.assertEqual(power, {"package-0": 0.0, "core": 0.0})
 
 
+class ReservedGpuTest(unittest.TestCase):
+    """The GPU reservation with a fake driver, because the test PCs have no NVIDIA GPU."""
+
+    def fake(self, refuses=False):
+        class NVMLError(Exception):
+            pass
+
+        def set_mode(handle, mode):
+            if refuses:
+                raise NVMLError("Not Supported")
+            modes.append(mode)
+
+        modes = []
+        processes = [mock.Mock(pid=1), mock.Mock(pid=os.getpid())]
+        return modes, mock.Mock(
+            NVMLError=NVMLError, NVML_COMPUTEMODE_EXCLUSIVE_PROCESS=3, NVML_COMPUTEMODE_DEFAULT=0,
+            nvmlDeviceSetComputeMode=set_mode, nvmlDeviceGetComputeRunningProcesses=lambda handle: [],
+            nvmlDeviceGetGraphicsRunningProcesses=lambda handle: processes,
+            nvmlSystemGetProcessName=lambda pid: "C:\\Program Files\\Browser\\browser.exe")
+
+    def test_the_gpu_is_reserved_and_given_back_also_after_an_error(self):
+        modes, nvml = self.fake()
+        with mock.patch.object(measure, "_open_gpu", return_value=(nvml, None)):
+            with measure.reserved_gpu(0) as refused:
+                self.assertIsNone(refused)
+                self.assertEqual(modes, [3])
+            self.assertEqual(modes, [3, 0])
+            with self.assertRaisesRegex(RuntimeError, "a step failed"), measure.reserved_gpu(0):
+                raise RuntimeError("a step failed")
+        self.assertEqual(modes, [3, 0, 3, 0])
+
+    def test_a_driver_that_refuses_is_reported_and_left_alone(self):
+        modes, nvml = self.fake(refuses=True)
+        with mock.patch.object(measure, "_open_gpu", return_value=(nvml, None)), measure.reserved_gpu(0) as refused:
+            self.assertEqual(refused, "Not Supported")
+        self.assertEqual(modes, [])
+        nvml.nvmlShutdown.assert_called_once()
+
+    def test_other_programs_on_the_gpu_are_named_without_their_path(self):
+        _, nvml = self.fake()
+        with mock.patch.object(measure, "_open_gpu", return_value=(nvml, None)):
+            self.assertEqual(measure.gpu_users({"gpu": {"index": 0}}), ["browser.exe"])
+        self.assertEqual(measure.gpu_users({"gpu": None}), [])
+
+
 class EnergyMeterTest(Case):
     """The Windows Energy Meter source, with the PDH reads replaced by a list of values in uJ."""
 

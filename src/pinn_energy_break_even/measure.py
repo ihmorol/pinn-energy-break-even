@@ -324,6 +324,61 @@ def idle_power(c, seconds):
     return {name: energy / m.elapsed_s for name, energy in m.energy_j.items()}
 
 
+def gpu_users(c):
+    """Names of the other programs that the driver lists on the GPU of c, or [] when it does not say."""
+    if not c["gpu"]:
+        return []
+    nvml, handle = _open_gpu(c["gpu"]["index"])
+    try:
+        found = [*nvml.nvmlDeviceGetComputeRunningProcesses(handle), *nvml.nvmlDeviceGetGraphicsRunningProcesses(handle)]
+        names = {os.path.basename(str(nvml.nvmlSystemGetProcessName(p.pid)).replace("\\", "/")) for p in found
+                 if p.pid != os.getpid()}
+        return sorted(names)
+    except nvml.NVMLError:
+        return []
+    finally:
+        nvml.nvmlShutdown()
+
+
+def wait_until_quiet(c, m):
+    """Wait until other programs leave the counters alone, from the [measure] table m; returns a warning or None.
+
+    Reads idle windows of quiet_window_s until every counter in quiet_w is at or below its limit in W, for quiet_wait_s
+    at most. It runs before the metered window of a run, so the wait is in no cost and no result can influence it.
+    """
+    begin = time.perf_counter()
+    while True:
+        power_w = idle_power(c, m["quiet_window_s"])
+        if all(power_w[name] <= limit for name, limit in m["quiet_w"].items()):
+            return None
+        if time.perf_counter() - begin >= m["quiet_wait_s"]:
+            busy = ", ".join(f"{name} at {power_w[name]:.1f} W (limit {limit})" for name, limit in m["quiet_w"].items())
+            return f"not quiet after {m['quiet_wait_s']} s: {busy}; programs on the GPU: {gpu_users(c)}"
+
+
+@contextlib.contextmanager
+def reserved_gpu(index):
+    """Ask the driver to let one compute process at a time use this GPU, and give the GPU back at the end.
+
+    Yields None when the driver agreed, otherwise its reason. NVIDIA documents that the mode does not survive a reboot. It
+    limits compute contexts such as CUDA, and we found no statement that it stops programs that draw on the screen.
+    Windows drivers for GeForce cards may refuse it, so wait_until_quiet is needed in any case.
+    """
+    nvml, handle = _open_gpu(index)
+    refused = None
+    try:
+        try:
+            nvml.nvmlDeviceSetComputeMode(handle, nvml.NVML_COMPUTEMODE_EXCLUSIVE_PROCESS)
+        except nvml.NVMLError as error:
+            refused = str(error)
+        yield refused
+    finally:
+        if refused is None:
+            # Always the default, because a killed run may have left the exclusive mode behind.
+            nvml.nvmlDeviceSetComputeMode(handle, nvml.NVML_COMPUTEMODE_DEFAULT)
+        nvml.nvmlShutdown()
+
+
 def _git(*args):
     folder = str(Path(__file__).parent)
     done = subprocess.run(["git", "--no-optional-locks", "-C", folder, *args], capture_output=True, text=True)
@@ -531,6 +586,9 @@ def recorded_run(config_path, tag, root):
             record["environment"].update(
                 gpu=c["gpu"]["model"], gpu_driver=c["gpu"]["driver"], gpu_power_limit_w=c["gpu"]["power_limit_w"]
             )
+        if "quiet_w" in cfg["measure"]:
+            if warning := wait_until_quiet(c, cfg["measure"]):
+                record["warnings"].append(warning)
         # From here on, close_interrupted can write the record of a run that never gets to its end.
         _save(run_dir / STARTED, json.dumps(record, indent=2) + "\n", run_dir / "started.tmp")
         _trace = Trace(run_dir / TRACE, record["measurement"]["boundary"])

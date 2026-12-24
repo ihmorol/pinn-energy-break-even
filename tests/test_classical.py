@@ -155,7 +155,7 @@ class SolverTest(unittest.TestCase):
         self.assertEqual(iters, 0)
         # Relative error <= condition number times relative residual, and CG stops at residual rtol |b|.
         tolerance = np.linalg.cond(self.a.toarray()) * RTOL
-        for method, reuse in (("cg_amg", "fixed"), ("cg_amg", "per_query"), ("cg_ilu", None)):
+        for method, reuse in (("cg_amg", "fixed"), ("cg_amg", "per_query"), ("cg_ilu", None), ("cg_lu", None)):
             x, iters = self.run_method(method, reuse)
             self.assertGreater(iters, 0)
             self.assertLessEqual(evaluate.rel_l2(x, x_lu), tolerance, (method, reuse))
@@ -167,7 +167,7 @@ class SolverTest(unittest.TestCase):
         self.assertGreater(np.linalg.norm(p - p.T) / np.linalg.norm(p), 1e-6)
 
     def test_cg_raises_at_its_iteration_cap(self):
-        for method in ("cg_amg", "cg_ilu"):
+        for method in ("cg_amg", "cg_ilu", "cg_lu"):
             with self.assertRaisesRegex(RuntimeError, r"cap of 1 iterations with residual \d"):
                 self.run_method(method, maxiter=1)
 
@@ -183,6 +183,23 @@ class SolverTest(unittest.TestCase):
         self.assertGreater(iters, 0)
         x_lu, _ = self.run_method("lu")
         self.assertEqual(self.run_method("cg_amg", x0=x_lu)[1], 0)
+
+    def test_a_stored_solution_answers_its_own_h_without_an_iteration_and_shortens_others(self):
+        setup = classical.prepare(self.parts, "cg_lu", CLASSICAL)
+        table = {"start": "stored"}
+        stored = classical.start(W1, self.grid, table, self.parts)
+        mean = classical.start(W1, self.grid, {"start": "mean"})
+        centre = W1["h_box"].mean(axis=1)
+        for h, most in ((centre, 0), (np.array(H), None)):
+            a = classical.system(self.parts, h)
+            x, iters = classical.solve(a, self.b, "cg_lu", setup, 1e-9, MAXITER, stored(h))
+            plain, from_mean = classical.solve(a, self.b, "cg_lu", setup, 1e-9, MAXITER, mean(h))
+            self.assertLessEqual(iters, from_mean if most is None else most)
+            # Whatever the start, the residual of this h's own system meets rtol.
+            self.assertLessEqual(np.linalg.norm(self.b - a @ x), 1e-9 * np.linalg.norm(self.b) * (1 + 1e-6))
+            self.assertLess(evaluate.rel_l2(x, plain), 1e-6)
+        with self.assertRaisesRegex(ValueError, "expected 'mean', 'stored'"):
+            classical.start(W1, self.grid, {"start": "other"}, self.parts)
 
     def test_energy_balance(self):
         x, _ = self.run_method("cg_amg")
@@ -250,6 +267,42 @@ class InterpolationTest(unittest.TestCase):
         plain = RegularGridInterpolator([grid["centres"][2]], x, bounds_error=False, fill_value=None)(G[:, 2:])
         # The same two products and one sum per point, in another order.
         np.testing.assert_allclose(classical.interpolation(grid, G)(x), plain, rtol=1e-14)
+
+    def test_smooth_fill_puts_the_closed_form_mean_on_every_height(self):
+        G = problems.output_grid({"grid_out": {"n_xyz": [5, 6, 12]}}, W1)
+        flux, resistance, drop = problems.lateral_mean(G[:, 2], W1)
+        mean = flux(H) * (1 / H[1] + resistance) - drop
+        for n in ((3, 4, 11), (1, 1, 22)):
+            grid = classical.make_grid(W1, n)
+            for fill in ("smooth", "smooth_z"):
+                # Any field without variation in x and y becomes the closed form, whatever its own values are.
+                x = np.tile(np.random.default_rng(1).uniform(1.0, 2.0, n[2]), n[0] * n[1])
+                filled = classical.interpolation(grid, G, fill=fill, problem=W1)(x, H)
+                np.testing.assert_allclose(filled, mean, rtol=1e-12)
+
+    def test_smooth_fill_is_more_accurate_than_the_linear_one_on_a_solution_shape(self):
+        # A field with no slope at the sides and no mean over x and y, on top of the closed-form mean.
+        G = problems.output_grid({"grid_out": {"n_xyz": [21, 21, 12]}}, W1)
+
+        def rise(points):
+            flux, resistance, drop = problems.lateral_mean(points[:, 2], W1)
+            wave = np.cos(np.pi * points[:, 0] / W1["size_m"][0]) * np.cos(2 * np.pi * points[:, 1] / W1["size_m"][1])
+            return flux(H) * (1 / H[1] + resistance) - drop + wave
+
+        errors = {}
+        for n in ((5, 5, 22), (10, 10, 22)):
+            grid = classical.make_grid(W1, n)
+            for fill in classical.FILLS:
+                filled = classical.interpolation(grid, G, fill=fill, problem=W1)(rise(classical.cell_points(grid)), H)
+                errors[n, fill] = evaluate.rel_l2(filled, rise(G))
+        for fill in ("smooth", "smooth_z"):
+            self.assertLess(errors[(5, 5, 22), fill], errors[(5, 5, 22), "linear"] / 3)
+            # A cubic spline has order 4, so half the spacing gives far less than a quarter of the error.
+            self.assertLess(errors[(10, 10, 22), fill], errors[(5, 5, 22), fill] / 8)
+
+    def test_unknown_fill_raises(self):
+        with self.assertRaisesRegex(ValueError, "unknown fill"):
+            classical.interpolation(classical.make_grid(W0, (1, 1, 11)), problems.output_grid(W0_CFG, W0), fill="cubic")
 
     def test_point_outside_the_chip_raises(self):
         grid = classical.make_grid(W0, (1, 1, 11))

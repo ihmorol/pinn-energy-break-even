@@ -2,6 +2,7 @@
 
 import numpy as np
 from scipy import sparse
+from scipy.interpolate import CubicSpline
 from scipy.sparse.linalg import LinearOperator, cg, spilu, splu
 
 from pinn_energy_break_even import problems
@@ -31,7 +32,10 @@ def make_grid(problem, n_cells):
 
 
 def assemble_parts(problem, grid):
-    """Per-grid parts: A0 (N, N) in W/K, b (N,) in W, and per face (top, bottom) cells, areas in m², r_half in m² K/W."""
+    """Per-grid parts: A0 (N, N) in W/K, b (N,) in W, and per face (top, bottom) cells, areas in m², r_half in m² K/W.
+
+    diagonal holds the place of each row's diagonal entry in A0.data, so that system can add to it directly.
+    """
     widths = np.meshgrid(*(np.diff(e) for e in grid["edges"]), indexing="ij")
     volume = widths[0] * widths[1] * widths[2]
     # k depends on z only, so the (nz,) array broadcasts over x and y.
@@ -49,9 +53,10 @@ def assemble_parts(problem, grid):
         vals += [-g, -g, g, g]
     n = volume.size
     a0 = sparse.coo_array((np.concatenate(vals), (np.concatenate(rows), np.concatenate(cols))), shape=(n, n)).tocsr()
+    diagonal = np.flatnonzero(a0.indices == np.repeat(np.arange(n), np.diff(a0.indptr)))
     robin = [(index[..., c].ravel(), area[..., c].ravel(), r_half[..., c].ravel()) for c in (-1, 0)]
     b = problems.source_cell_power(grid["edges"], problem).ravel()
-    return {"A0": a0, "b": b, "robin": robin, "h_box": problem["h_box"]}
+    return {"A0": a0, "diagonal": diagonal, "b": b, "robin": robin, "h_box": problem["h_box"]}
 
 
 def system(parts, h):
@@ -59,11 +64,13 @@ def system(parts, h):
     h = np.asarray(h, dtype=float)
     if h.shape != (2,) or not np.all(np.isfinite(h) & (h > 0)):
         raise ValueError(f"h must be two positive finite values, got {h}")
-    d = np.zeros(parts["A0"].shape[0])
+    a0 = parts["A0"]
+    # Only the diagonal depends on h, so a query copies the values and keeps the sparsity pattern (valid reuse).
+    data = a0.data.copy()
     for (cells, area, r_half), h_face in zip(parts["robin"], h, strict=True):
         # The half cell and 1/h in series keep the matrix symmetric positive definite.
-        d[cells] += area / (r_half + 1 / h_face)
-    return (parts["A0"] + sparse.diags_array(d)).tocsr()
+        data[parts["diagonal"][cells]] += area / (r_half + 1 / h_face)
+    return sparse.csr_array((data, a0.indices, a0.indptr), shape=a0.shape)
 
 
 def _amg(A, cfg):
@@ -84,6 +91,11 @@ def prepare(parts, method, cfg):
         return None
     if method == "cg_ilu":
         return lambda A: _ilu(A, cfg)
+    if method == "cg_lu":
+        # Valid reuse, as for "fixed" below: one factorization at the centre of the h box preconditions every query.
+        lu = splu(system(parts, parts["h_box"].mean(axis=1)).tocsc())
+        m = LinearOperator(parts["A0"].shape, lu.solve)
+        return lambda A: m
     if method == "cg_amg" and cfg["amg_reuse"] == "per_query":
         return lambda A: _amg(A, cfg)
     if method == "cg_amg" and cfg["amg_reuse"] == "fixed":
@@ -97,7 +109,7 @@ def solve(A, b, method, setup, rtol, maxiter, x0=None):
     """Temperature rise x (N,) in K for A (N, N) in W/K and b (N,) in W, and the CG iteration count (0 for "lu")."""
     if method == "lu":
         x, iters = splu(A.tocsc()).solve(b), 0
-    elif method in ("cg_amg", "cg_ilu"):
+    elif method in ("cg_amg", "cg_ilu", "cg_lu"):
         iters = 0
 
         def count(_):
@@ -118,20 +130,64 @@ def solve(A, b, method, setup, rtol, maxiter, x0=None):
     return x, iters
 
 
-def start(problem, grid, cfg):
-    """Function from h to the start (N,) in K of CG: the closed-form mean over x and y if [classical] start = "mean",
-    otherwise None (zero). The PINN may use the same closed form ([pinn] mean_part), so both methods get it."""
+def start(problem, grid, cfg, parts=None):
+    """Function from h to the start (N,) in K of CG, from [classical] start; without it CG starts from zero.
+
+    "mean": the closed-form mean over x and y. The PINN may use the same closed form ([pinn] mean_part), so both methods
+    get it. "stored": that mean, plus how one solution at the centre of the h box differs from its own mean. The setup
+    solves that one system from parts; every query still checks the residual of its own system against rtol, and CG
+    takes no iteration when the start meets it already.
+    """
     if cfg.get("start") is None:
         return lambda h: None
-    if cfg["start"] != "mean":
-        raise ValueError(f"[classical] start = {cfg['start']!r}, expected 'mean' or no start")
+    if cfg["start"] not in ("mean", "stored"):
+        raise ValueError(f"[classical] start = {cfg['start']!r}, expected 'mean', 'stored' or no start")
     flux, resistance, drop = problems.lateral_mean(grid["centres"][2], problem)
     columns = len(grid["centres"][0]) * len(grid["centres"][1])
-    return lambda h: np.tile(flux(h) * (1 / h[1] + resistance) - drop, columns)
+
+    def mean(h):
+        return np.tile(flux(h) * (1 / h[1] + resistance) - drop, columns)
+
+    if cfg["start"] == "mean":
+        return mean
+    centre = parts["h_box"].mean(axis=1)
+    rest = splu(system(parts, centre).tocsc()).solve(parts["b"]) - mean(centre)
+    return lambda h: mean(h) + rest
 
 
-def interpolation(grid, G, dtype=np.float64):
-    """Function from cell values x (N,) in K to the rise on the output grid G (M, 3) in m, as (M,) of dtype.
+FILLS = ("linear", "smooth", "smooth_z")
+
+
+def cell_points(grid):
+    """Cell centres (N, 3) in m, in the order of the solver's unknowns."""
+    return np.stack(np.meshgrid(*grid["centres"], indexing="ij"), axis=-1).reshape(-1, 3)
+
+
+def _linear(nodes, x):
+    """Weights (len(x), len(nodes)) of linear interpolation, extrapolated at the ends, constant for one node."""
+    w = np.ones((len(x), len(nodes)))
+    if len(nodes) > 1:
+        lo, row = np.clip(np.searchsorted(nodes, x) - 1, 0, len(nodes) - 2), np.arange(len(x))
+        t = (x - nodes[lo]) / (nodes[lo + 1] - nodes[lo])
+        w[:] = 0
+        w[row, lo], w[row, lo + 1] = 1 - t, t
+    return w
+
+
+def _mirrored_cubic(centres, length, x):
+    """Weights of a cubic spline through the cell centres and their mirror images at both insulated sides.
+
+    The mirror images give the spline the zero slope that the rise has at the sides.
+    """
+    if len(centres) == 1:
+        return np.ones((len(x), 1))
+    unit = np.eye(len(centres))
+    nodes = np.concatenate([-centres[::-1], centres, 2 * length - centres[::-1]])
+    return CubicSpline(nodes, np.vstack([unit[::-1], unit, unit[::-1]]))(x)
+
+
+def interpolation(grid, G, dtype=np.float64, fill="linear", problem=None):
+    """Function on_G(x, h) from cell values x (N,) in K to the rise on the output grid G (M, 3) in m, as (M,) of dtype.
 
     Linear between cell centres, extrapolated to the faces, constant on a 1-cell axis. The weights do not depend on h,
     so a method builds them once at setup. G is a tensor grid, so a query applies one small matrix per axis.
@@ -140,38 +196,64 @@ def interpolation(grid, G, dtype=np.float64):
     carry the same flux, so T_face = (g_b T_b + g_a T_a) / (g_b + g_a) with g = k / (distance from centre to face).
     Linear interpolation between the two centres would cut across the kink that a conductivity jump puts in the rise,
     an error of first order on the interface; with the face node the rise on G stays second order (#22).
+
+    fill = "smooth" costs a query the same and is more accurate: cubic splines in x and y, and the mean of the rise over
+    x and y comes from its closed form (problems.lateral_mean) at every height of G, so only the rest is interpolated.
+    "smooth_z" also uses a cubic in z inside each layer. Both need the problem, and h in every call. The classical
+    solver and the PINN share this function, so neither gets a better fill than the other.
     """
-    edges, nodes, faces = grid["edges"], list(grid["centres"]), grid["interfaces"]
+    if fill not in FILLS:
+        raise ValueError(f"unknown fill {fill!r}, expected one of {FILLS}")
+    edges, centres, faces = grid["edges"], grid["centres"], grid["interfaces"]
     if np.any(G < [e[0] for e in edges]) or np.any(G > [e[-1] for e in edges]):
         raise ValueError("G has points outside the chip")
     axes = [np.unique(column) for column in G.T]
     if not np.array_equal(np.stack(np.meshgrid(*axes, indexing="ij"), axis=-1).reshape(-1, 3), G):
         raise ValueError("G is not a tensor grid with z changing fastest")
-    z_c, z_f, k = nodes[2], edges[2][faces], grid["k_z"]
+    z_c, z_f, k = centres[2], edges[2][faces], grid["k_z"]
     g_below, g_above = k[faces - 1] / (z_f - z_c[faces - 1]), k[faces] / (z_c[faces] - z_f)
     # Maps the cell values of one z column to its nodes: the centres, then the interfaces.
     column, row = np.vstack([np.eye(len(z_c)), np.zeros((len(faces), len(z_c)))]), len(z_c) + np.arange(len(faces))
     column[row, faces - 1] = g_below / (g_below + g_above)
     column[row, faces] = g_above / (g_below + g_above)
     order = np.argsort(np.concatenate([z_c, z_f]), kind="stable")
-    nodes[2] = np.concatenate([z_c, z_f])[order]
-    weights = []
-    for node, x in zip(nodes, axes):
-        w = np.ones((len(x), len(node)))
-        if len(node) > 1:
-            lo, row = np.clip(np.searchsorted(node, x) - 1, 0, len(node) - 2), np.arange(len(x))
-            t = (x - node[lo]) / (node[lo + 1] - node[lo])
-            w[:] = 0
-            w[row, lo], w[row, lo + 1] = 1 - t, t
-        weights.append(w)
-    weights[2] = weights[2] @ column[order]
-    w_x, w_y, w_z = (w.astype(dtype) for w in weights)
-    shape = [len(c) for c in grid["centres"]]
+    z, column = np.concatenate([z_c, z_f])[order], column[order]
+    if fill == "linear":
+        w_x, w_y = (_linear(c, x) for c, x in zip(centres[:2], axes))
+    else:
+        w_x, w_y = (_mirrored_cubic(c, e[-1], x) for c, e, x in zip(centres[:2], edges, axes))
+    w_z = _linear(z, axes[2]) @ column
+    if fill == "smooth_z":
+        cuts = [edges[2][0], *z_f, edges[2][-1]]
+        for lo, hi in zip(cuts[:-1], cuts[1:]):
+            own, at = (z >= lo) & (z <= hi), (axes[2] >= lo) & (axes[2] <= hi)
+            if own.sum() > 2:
+                w_z[at] = CubicSpline(z[own], column[own])(axes[2][at])
+    w_x, w_y, w_z = (w.astype(dtype) for w in (w_x, w_y, w_z))
+    shape = [len(c) for c in centres]
+    if fill != "linear":
+        flux, resistance, drop = problems.lateral_mean(axes[2], problem)
 
-    def on_G(x):
-        v = w_y @ (x.reshape(shape).astype(dtype, copy=False) @ w_z.T)
-        return (w_x @ v.reshape(shape[0], -1)).ravel()
+    def apply(x, h, w_x, w_y, w_z_t, convert):
+        columns = x.reshape(shape) @ w_z_t
+        if fill != "linear":
+            # The rows of w_x and w_y sum to 1, so a change of the mean here is the same change on all of G.
+            mean = convert((flux(h) * (1 / h[1] + resistance) - drop).astype(dtype))
+            columns = columns + (mean - columns.mean((0, 1)))
+        return (w_x @ (w_y @ columns).reshape(shape[0], -1)).ravel()
 
+    def on_G(x, h=None):
+        return apply(x.astype(dtype, copy=False), h, w_x, w_y, w_z.T, lambda a: a)
+
+    on_device = {}
+
+    def on(x, h=None):
+        """The same fill for a torch tensor x, on its device and with its answer there."""
+        if x.device not in on_device:
+            on_device[x.device] = [x.new_tensor(w) for w in (w_x, w_y, w_z.T)]
+        return apply(x, h, *on_device[x.device], x.new_tensor)
+
+    on_G.on = on
     return on_G
 
 
