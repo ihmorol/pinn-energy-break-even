@@ -20,7 +20,8 @@
 \urlstyle{rm}
 \usepackage{microtype}
 \usepackage{placeins}
-\usepackage{algpseudocode}
+\usepackage{algorithm}
+\usepackage[noend]{algpseudocode}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning}
 % Let floats fill more of a page, so tables pack without large blank areas.
@@ -53,20 +54,33 @@
 \newcommand{\pending}[1]{\ifrerun\PackageError{paper}{Pending text is left}{Choose the right ending and remove the command around it}\else
   {\color{open}#1}\fi}
 \input{w1-values}
+% Values that only the tables use, from the same records (figures/src/make_table_values.py).
+\input{w1-table-values}
+% Marks and small helpers of the new tables.
+\newcommand{\yes}{\checkmark}
+\newcommand{\no}{$\times$}
+\newcommand{\partly}{(\checkmark)}
+\newcommand{\rowgroup}[2]{\multicolumn{#1}{@{}l}{\textit{#2}} \\}
+\newcommand{\up}[1]{\rotatebox{90}{#1}}
 \newcolumntype{L}{>{\raggedright\arraybackslash}X}
 \newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
 \newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
-\spnewtheorem{studyalgorithm}{Algorithm}{\bfseries}{\rmfamily}
+% One-line conditions, because \If ... \EndIf leaves uneven gaps when the block is empty.
+\algnewcommand{\OneIf}[2]{\State \textbf{if} #1 \textbf{then} #2}
+\algnewcommand{\OneElsIf}[2]{\State \textbf{else if} #1 \textbf{then} #2}
+\algnewcommand{\OneElse}[1]{\State \textbf{else} #1}
 \algrenewcommand\algorithmicrequire{\textbf{Input:}}
 \algrenewcommand\algorithmicensure{\textbf{Output:}}
 
-% Algorithm boxes cannot split across pages; keep the leftover space at the foot of the page.
+% A small space between paragraphs, asked for by the owner for easier reading. It is not part of the LNCS style, so
+% delete this line for a version that goes to the publisher.
+\setlength{\parskip}{4pt plus 1pt}
 \raggedbottom
 \begin{document}
 \renewcommand\labelitemi{\textbullet}
 %
-\title{One Network, Five Solvers: When Does a PINN Cover the Energy of Its Training?}
-\titlerunning{When does a PINN cover the energy of its training?}
+\title{Reaching the Energy and Computational Break-Even Point Between PINNs and Classical Solvers}
+\titlerunning{Reaching the energy break-even point between PINNs and classical solvers}
 %
 \author{Ikramul Hasan Moral \and Samiur Rahman Omlan \and Nahid Hassan \and Md. Motaharul Islam}
 \authorrunning{I. H. Moral et al.}
@@ -86,7 +100,7 @@
 \input{sections/7-conclusion}
 
 \begin{credits}
-\subsubsection{\ackname} This draft was prepared with AI assistance (Claude Code and Codex) from the project's plans, code and notes. The authors must check every statement before submission.
+\subsubsection{\ackname} The text, the code and the figures were prepared with AI assistance (Claude Code, Codex and StealthWriter) from the plans, records and notes of the authors. The authors are responsible for the content.
 
 \subsubsection{\discintname} To be completed by the authors.
 \end{credits}

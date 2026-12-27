@@ -1,19 +1,19 @@
-% Settings of configs/w1-rerun.toml, [[variants]]. The cells of steps 2 to 5 come from the sweep of the rerun.
-\begin{table}[!tb]
-\caption{Five ways to run the same solver. Each step removes one weakness of the step before. The weights that fill in the map are always kept.}\label{tab:steps}
+\begin{table}[!htb]
+\caption{Five ways to run the same solver}\label{tab:steps}
 \centering
-\footnotesize
-\setlength{\tabcolsep}{4pt}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
 \renewcommand{\arraystretch}{1.15}
-\begin{tabularx}{\textwidth}{@{}clLLl@{}}
+\begin{tabularx}{\textwidth}{@{}clP{2.2cm}P{1.9cm}P{2.15cm}LP{1.1cm}@{}}
 \toprule
-Step & Short name & Grid & Calculated again for every query & Works for \\
+Step & Name & Grid & Starts from & Calculated again for every query & Weakness removed & Works for \\
 \midrule
-1 & Fine grid & As fine as the map: 550{,}000 cells & All equations and the preconditioner & Any shape \\
-2 & Matched & The cheapest one that meets the target & As step 1 & Any shape \\
-3 & Reuse & As step 2 & Only what the cooling changes & Any shape \\
-4 & Stored map & As step 2 & As step 3, but it starts from one stored map & Any shape \\
-5 & Direct & As step 2 & Two numbers for each small problem & Even layers only \\
+1 & Fine grid & As fine as the map: 550{,}000 cells & Average rise at each height & All equations and the preconditioner & -- & Any shape \\
+2 & Matched & The cheapest one that meets the target & As step 1 & As step 1 & More accuracy than the target asks for & Any shape \\
+3 & Reuse & Its own cheapest one & As step 1 & Only what the cooling changes & Building again what does not change & Any shape \\
+4 & Stored map & Its own cheapest one & Average rise and the pattern of one stored map & As step 3 & Starting without a solved map & Any shape \\
+5 & Direct & Its own cheapest one & No start needed & Two numbers for each small problem & Iteration & Even layers only \\
 \bottomrule
+\multicolumn{7}{@{}l}{The numbers that fill in the map between the cells are calculated once and kept in all steps.}
 \end{tabularx}
 \end{table}

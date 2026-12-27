@@ -1,21 +1,20 @@
-\begin{table}[!tb]
-\caption{What we count, and where.}\label{tab:costs}
+\begin{table}[!htb]
+\caption{Costs that we count, in joules and in seconds}\label{tab:costs}
 \centering
-\footnotesize
-\setlength{\tabcolsep}{4pt}
+\scriptsize
+\setlength{\tabcolsep}{5pt}
 \renewcommand{\arraystretch}{1.15}
-\begin{tabularx}{\textwidth}{@{}P{3.1cm}L@{}}
+\begin{tabularx}{\textwidth}{@{}lllL@{}}
 \toprule
-Cost & What is in it \\
+Symbol & Cost & Paid & What is in it \\
 \midrule
-PINN setup, $\SP$ & Search for a recipe, every training attempt, reference maps for validation \\
-PINN query, $\eP$ & One full map from the trained network \\
+$\SP$ & PINN setup & Once & Search for good settings, reference maps for validation, and the average cost of one training divided by the fraction that passes \\
+$\eP$ & PINN query & Per query & One full map from the trained network \\
+$\SC$ & Solver setup & Once & What the solver builds once and keeps \\
+$\eC$ & Solver query & Per query & Everything that has to be done again for a new cooling pair, up to the full map \\
 \addlinespace
-Solver setup, $\SC$ & What the solver builds once and keeps \\
-Solver query, $\eC$ & Everything that has to be done again for a new cooling pair, up to the full map \\
-\addlinespace
-Given apart & Search for the cheapest grid and settings of a query, for both methods \\
-Not counted & Reference maps for the final check, the final check itself, warm-up \\
+\multicolumn{2}{@{}l}{Reported separately (Sec.~\ref{sec:r-costs})} & Once & Search for the cheapest grid and settings of a query, for both methods \\
+\multicolumn{2}{@{}l}{Not counted} & -- & Reference maps for the final check, the final check itself, warm-up, and the work of people \\
 \bottomrule
 \end{tabularx}
 \end{table}

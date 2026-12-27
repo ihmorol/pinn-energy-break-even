@@ -1,26 +1,34 @@
-% Sources: references/winkler-stoll-2026-flow-surrogates.md (Table 4 of the paper), references/zhang-2026-breakeven-complexity.md
-% (App. A, Tables 2 and 5), references/sun-2020-surrogate-no-data.md, notes/traceability.md for DeepOHeat, w1-run for this work.
-\begin{table}[!tb]
-\caption{Solver time and break-even point in published studies and in this work. All counts are in time, and the studies used different computers.}\label{tab:other}
+\begin{table}[!b]
+\caption{Solver time and break-even point in published studies and in this work}\label{tab:other}
 \centering
-\footnotesize
+\scriptsize
 \setlength{\tabcolsep}{4pt}
-\renewcommand{\arraystretch}{1.15}
-\begin{tabularx}{\textwidth}{@{}LrrP{1.5cm}P{1.4cm}@{}}
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{@{}llrrrlc@{}}
 \toprule
-Study and problem & One solver run & Break-even & Learns from & Equal accuracy \\
+Study & Problem & Solver run & Training & $\Nstar$ & Learns from & Accuracy \\
 \midrule
-Winkler and Stoll~\cite{winkler2026}, film flow & 11.3\,h & about 70 & Solver data & No \\
-Winkler and Stoll~\cite{winkler2026}, wake flow & 0.77\,h & about 646 & Solver data & No \\
-Zhang et al.~\cite{zhang2026}, flow past obstacles & 137\,s$^{\dagger}$ & 3{,}068 & Solver data & Yes \\
-% Decision 2: Li et al. (preprint), chip cooling channels & 122.53\,s & about 108 & Physics & No \\
-DeepOHeat~\cite{liu2023deepoheat}, chip cooling & about 2\,min & about 60$^{*}$ & Physics & No \\
-Sun et al.~\cite{sun2020}, blood flow & about 40\,s & about 315$^{*}$ & Physics & No \\
-Zhang et al.~\cite{zhang2026}, 2D flow & 0.04\,s$^{\dagger}$ & 1.6 million & Solver data & Yes \\
-\midrule
-This work, W1, first run, 0.1\% target & 0.011\,s & None & Physics & Yes \\
-This work, W1, first run, 1\% target & 0.002\,s & None & Physics & Yes \\
+\rowgroup{7}{One solver run takes 3\,s or more}
+Winkler and Stoll~\cite{winkler2026} & film flow & 11.3\,h & 0.43\,h$^{\P}$ & about 70 & Data & \no \\
+Winkler and Stoll~\cite{winkler2026} & wake flow & 0.77\,h & 1.59, 1.69\,h$^{\P}$ & about 646 & Data & \no \\
+Zhang et al.~\cite{zhang2026} & flow past obstacles & 137\,s$^{\dagger}$ & 117\,h$^{\S}$ & 3{,}068 & Data & \yes \\
+Li et al.~\cite{li2026} & chip cooling channels & 123\,s & 3.7\,h & about 108 & Physics & \no \\
+DeepOHeat~\cite{liu2023deepoheat} & chip cooling & about 2\,min & 2\,h & about 60$^{*}$ & Physics & \no \\
+Sun et al.~\cite{sun2020} & blood flow & about 40\,s & 3.5\,h & about 315$^{*}$ & Physics & \no \\
+\textbf{This work} & step 1, 0.1\% target & 3.4\,s & 14\,min & \val{s-0.1-fine-n} & Physics & \yes$^{\ddagger}$ \\
+\textbf{This work} & step 1, 1\% target & 3.3\,s & 16\,s & \val{s-1-fine-n} & Physics & \yes$^{\ddagger}$ \\
+\addlinespace
+\rowgroup{7}{One solver run takes 0.04\,s or less}
+Zhang et al.~\cite{zhang2026} & 2D flow & 0.04\,s$^{\dagger}$ & 18\,h$^{\S}$ & 1.6 million & Data & \yes \\
+\textbf{This work} & step 2, 0.1\% target & 0.039\,s & 14\,min & \val{s-0.1-matched-n} & Physics & \yes \\
+\textbf{This work} & step 3, 0.1\% target & 0.006\,s & 14\,min & \val{s-0.1-solver-n} & Physics & \yes \\
+\textbf{This work} & step 4, 0.1\% target & 0.003\,s & 14\,min & \val{s-0.1-stored-n} & Physics & \yes \\
+\textbf{This work} & step 2, 1\% target & 0.002\,s & 16\,s & \val{s-1-matched-n} & Physics & \yes \\
+\textbf{This work} & step 5, 0.1\% target & 0.001\,s & 14\,min & none & Physics & \yes \\
+\textbf{This work} & step 3, 1\% target & 0.0009\,s & 16\,s & cannot tell & Physics & \yes \\
+\textbf{This work} & step 4, 1\% target & 0.0009\,s & 16\,s & none & Physics & \yes \\
+\textbf{This work} & step 5, 1\% target & 0.0007\,s & 16\,s & none & Physics & \yes \\
 \bottomrule
-\multicolumn{5}{@{}p{\textwidth}@{}}{$^{*}$ Our arithmetic: training time divided by the time of one solver run. $^{\dagger}$ The fine solver that makes the training data. The break-even point is against a cheaper solver with the same error as the network.}
-\end{tabularx}
+\multicolumn{7}{@{}p{0.98\textwidth}@{}}{$\Nstar$ is in time, in queries. Training: one training. Accuracy: \yes\ if both methods reach the same one. The studies used different computers. $^{*}$ Our arithmetic: training time divided by the time of one solver run. $^{\dagger}$ The fine solver that makes the training data. The break-even point is against a cheaper solver with the same average error as the network. With the same worst error, it is 28{,}074 and 2.1 million. $^{\S}$ Includes making the training data. $^{\P}$ Without making the training data. With it, the cost before the first query is 789\,h and 498\,h. $^{\ddagger}$ Both meet the target, but the solver is much more accurate than it needs to be.}
+\end{tabular}
 \end{table}
