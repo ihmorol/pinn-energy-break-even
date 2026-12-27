@@ -1,0 +1,28 @@
+item,value
+cpu,AMD Ryzen 7 7700 8-Core Processor
+gpu,NVIDIA GeForce RTX 3070
+gpu_driver,616.56
+gpu_power_limit_w,100.001
+memory,31.1 GiB
+os,Windows-11-10.0.26300-SP0
+python,3.13.7
+pytorch,2.15.0+cu134
+numpy,2.5.3
+scipy,1.18.1
+pyamg,5.4.1
+measurement_tool,"windows-energy-meter, nvml"
+chip size (mm),1x1x0.55
+layer borders in z (mm),0 0.1 0.15 0.55
+conductivity per layer (W/(m K)),20 1 1
+heat sources,10
+total heat (W),0.013
+cooling range of both faces (W/(m2 K)),333.33 to 1000
+validation pairs,12
+held-out pairs,20
+output grid points,101x101x56 = 571256
+accuracy targets,0.01 and 0.001
+gate rule,the worst of the 20 held-out pairs decides
+seeds,"0, 1, 2"
+trials per method and target,"2 trials of 10 blocks, in mirrored order"
+drift limit per block,0.01
+energy counters,CPU package and GPU board

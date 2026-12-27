@@ -1,0 +1,28 @@
+campaign,activity,runs,time_h,total_kj,total_kwh,runs_without_gpu_counter,runs_without_energy
+W0 pilot,Solver verification,4,0.000330493,0,0,0,4
+W0 pilot,Counter check,1,0.017257,2.6623,0.000739528,0,0
+W0 pilot,Reference solutions,1,0.000162742,0.0183436,5.09544e-06,1,0
+W0 pilot,PINN training,21,0.479256,87.0852,0.0241903,0,0
+W0 pilot,Search for query settings,1,0.000183279,0.0200095,5.5582e-06,1,0
+W0 pilot,Accuracy gates,4,5.11239e-05,0.00608241,1.68956e-06,4,0
+W0 pilot,Query trials,2,0.0328326,4.83489,0.00134303,0,0
+W1 estimate,PINN training,6,0.0835365,33.0627,0.0091841,0,0
+W1 estimate,Accuracy gates,2,1.83284e-05,0.00381132,1.0587e-06,2,0
+W1 estimate,Reference solutions,1,0.248983,57.0936,0.0158593,1,0
+W1 estimate,Search for query settings,1,0.383091,88.7087,0.0246413,1,0
+W1 first run,Solver verification,1,0.000108706,0,0,0,1
+W1 first run,Reference solutions,1,0.407974,69.7561,0.0193767,0,0
+W1 first run,Search for query settings,1,0.150313,24.3677,0.0067688,0,0
+W1 first run,Quick check,1,0.040772,17.5069,0.00486303,0,0
+W1 first run,PINN training,9,1.37847,606.313,0.16842,0,0
+W1 first run,Accuracy gates,8,0.00240841,0.703222,0.00019534,0,0
+W1 first run,Query trials,8,0.357531,106.134,0.0294818,0,0
+W1 first run,Analysis,2,4.30433e-05,0,0,0,2
+W1 rerun,Solver verification,1,0.000119429,0,0,0,1
+W1 rerun,Reference solutions,1,0.00364236,0.572195,0.000158943,0,0
+W1 rerun,Search for query settings,9,0.311539,49.0352,0.0136209,0,0
+W1 rerun,Quick check,4,0.0639317,17.4047,0.00483465,0,0
+W1 rerun,PINN training,6,0.714362,323.872,0.0899646,0,0
+W1 rerun,Accuracy gates,17,0.039495,6.22551,0.00172931,0,0
+W1 rerun,Query trials,26,1.1536,181.856,0.0505157,0,0
+W1 rerun,Analysis,11,0.000271593,0,0,0,11

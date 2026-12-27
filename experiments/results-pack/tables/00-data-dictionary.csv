@@ -1,0 +1,282 @@
+table,rows,what_it_shows,column,unit,meaning
+01-break-even-headline.csv,30,The main result: is there a break-even point against each of the five solver steps?,campaign,-,"W0 pilot, W1 estimate, W1 first run or W1 rerun"
+01-break-even-headline.csv,30,The main result: is there a break-even point against each of the five solver steps?,target,-,"Largest allowed relative L2 error (0.01 is 1%, 0.001 is 0.1%)"
+01-break-even-headline.csv,30,The main result: is there a break-even point against each of the five solver steps?,solver_step,-,"One of the five ways to run the classical solver, from the weakest (1) to the strongest (5)"
+01-break-even-headline.csv,30,The main result: is there a break-even point against each of the five solver steps?,cost_reading,-,Which costs are counted in S_P and S_C (see table 02 in the README)
+01-break-even-headline.csv,30,The main result: is there a break-even point against each of the five solver steps?,measure,-,energy_both_devices counts CPU package and GPU board for both methods; energy_own_devices leaves out the idle GPU for a method on the CPU; time is wall time
+01-break-even-headline.csv,30,The main result: is there a break-even point against each of the five solver steps?,unit,-,Unit of every cost in the row: J or s
+01-break-even-headline.csv,30,The main result: is there a break-even point against each of the five solver steps?,solver_cost_per_query,see unit,"e_C, mean of all counted blocks"
+01-break-even-headline.csv,30,The main result: is there a break-even point against each of the five solver steps?,pinn_cost_per_query,see unit,"e_P, mean of all counted blocks"
+01-break-even-headline.csv,30,The main result: is there a break-even point against each of the five solver steps?,pinn_over_solver_per_query,-,e_P / e_C; above 1 means a PINN query costs more
+01-break-even-headline.csv,30,The main result: is there a break-even point against each of the five solver steps?,pinn_setup_cost,see unit,"S_P: search, training attempts over the pass rate, validation references"
+01-break-even-headline.csv,30,The main result: is there a break-even point against each of the five solver steps?,solver_setup_cost,see unit,S_C
+01-break-even-headline.csv,30,The main result: is there a break-even point against each of the five solver steps?,pass_rate,-,Share of the trained seeds that passed the accuracy gate
+01-break-even-headline.csv,30,The main result: is there a break-even point against each of the five solver steps?,break_even_queries,queries,N* = (S_P - S_C) / (e_C - e_P); blank when there is none
+01-break-even-headline.csv,30,The main result: is there a break-even point against each of the five solver steps?,break_even_low,queries,Lower end of the bootstrap interval
+01-break-even-headline.csv,30,The main result: is there a break-even point against each of the five solver steps?,break_even_high,queries,Upper end of the bootstrap interval; blank when there is none
+01-break-even-headline.csv,30,The main result: is there a break-even point against each of the five solver steps?,outcome,-,Outcome class from analysis.json
+01-break-even-headline.csv,30,The main result: is there a break-even point against each of the five solver steps?,plain_answer,-,The outcome in plain words
+01-break-even-headline.csv,30,The main result: is there a break-even point against each of the five solver steps?,queries_measured,queries,Largest number of queries that both methods really ran in one trial
+01-break-even-headline.csv,30,The main result: is there a break-even point against each of the five solver steps?,largest_drift,per block,Largest drift of a trial; the limit is 0.01
+01-break-even-headline.csv,30,The main result: is there a break-even point against each of the five solver steps?,solver_setting,-,Grid and method that the solver used
+01-break-even-headline.csv,30,The main result: is there a break-even point against each of the five solver steps?,pinn_setting,-,"Grid, fill and device that the PINN query used"
+01-break-even-headline.csv,30,The main result: is there a break-even point against each of the five solver steps?,run_id,-,ID of the run; the record is experiments/records/<run_id>.json
+02-break-even-all-cost-readings.csv,118,"The same result with other choices of what counts as setup cost, and the first run",campaign,-,"W0 pilot, W1 estimate, W1 first run or W1 rerun"
+02-break-even-all-cost-readings.csv,118,"The same result with other choices of what counts as setup cost, and the first run",target,-,"Largest allowed relative L2 error (0.01 is 1%, 0.001 is 0.1%)"
+02-break-even-all-cost-readings.csv,118,"The same result with other choices of what counts as setup cost, and the first run",solver_step,-,"One of the five ways to run the classical solver, from the weakest (1) to the strongest (5)"
+02-break-even-all-cost-readings.csv,118,"The same result with other choices of what counts as setup cost, and the first run",cost_reading,-,Which costs are counted in S_P and S_C (see table 02 in the README)
+02-break-even-all-cost-readings.csv,118,"The same result with other choices of what counts as setup cost, and the first run",measure,-,energy_both_devices counts CPU package and GPU board for both methods; energy_own_devices leaves out the idle GPU for a method on the CPU; time is wall time
+02-break-even-all-cost-readings.csv,118,"The same result with other choices of what counts as setup cost, and the first run",unit,-,Unit of every cost in the row: J or s
+02-break-even-all-cost-readings.csv,118,"The same result with other choices of what counts as setup cost, and the first run",solver_cost_per_query,see unit,"e_C, mean of all counted blocks"
+02-break-even-all-cost-readings.csv,118,"The same result with other choices of what counts as setup cost, and the first run",pinn_cost_per_query,see unit,"e_P, mean of all counted blocks"
+02-break-even-all-cost-readings.csv,118,"The same result with other choices of what counts as setup cost, and the first run",pinn_over_solver_per_query,-,e_P / e_C; above 1 means a PINN query costs more
+02-break-even-all-cost-readings.csv,118,"The same result with other choices of what counts as setup cost, and the first run",pinn_setup_cost,see unit,"S_P: search, training attempts over the pass rate, validation references"
+02-break-even-all-cost-readings.csv,118,"The same result with other choices of what counts as setup cost, and the first run",solver_setup_cost,see unit,S_C
+02-break-even-all-cost-readings.csv,118,"The same result with other choices of what counts as setup cost, and the first run",pass_rate,-,Share of the trained seeds that passed the accuracy gate
+02-break-even-all-cost-readings.csv,118,"The same result with other choices of what counts as setup cost, and the first run",break_even_queries,queries,N* = (S_P - S_C) / (e_C - e_P); blank when there is none
+02-break-even-all-cost-readings.csv,118,"The same result with other choices of what counts as setup cost, and the first run",break_even_low,queries,Lower end of the bootstrap interval
+02-break-even-all-cost-readings.csv,118,"The same result with other choices of what counts as setup cost, and the first run",break_even_high,queries,Upper end of the bootstrap interval; blank when there is none
+02-break-even-all-cost-readings.csv,118,"The same result with other choices of what counts as setup cost, and the first run",outcome,-,Outcome class from analysis.json
+02-break-even-all-cost-readings.csv,118,"The same result with other choices of what counts as setup cost, and the first run",plain_answer,-,The outcome in plain words
+02-break-even-all-cost-readings.csv,118,"The same result with other choices of what counts as setup cost, and the first run",queries_measured,queries,Largest number of queries that both methods really ran in one trial
+02-break-even-all-cost-readings.csv,118,"The same result with other choices of what counts as setup cost, and the first run",largest_drift,per block,Largest drift of a trial; the limit is 0.01
+02-break-even-all-cost-readings.csv,118,"The same result with other choices of what counts as setup cost, and the first run",solver_setting,-,Grid and method that the solver used
+02-break-even-all-cost-readings.csv,118,"The same result with other choices of what counts as setup cost, and the first run",pinn_setting,-,"Grid, fill and device that the PINN query used"
+02-break-even-all-cost-readings.csv,118,"The same result with other choices of what counts as setup cost, and the first run",run_id,-,ID of the run; the record is experiments/records/<run_id>.json
+03-solver-ladder.csv,30,"Cost of one query at each solver step, beside the same PINN",target,-,"Largest allowed relative L2 error (0.01 is 1%, 0.001 is 0.1%)"
+03-solver-ladder.csv,30,"Cost of one query at each solver step, beside the same PINN",measure,-,energy_both_devices counts CPU package and GPU board for both methods; energy_own_devices leaves out the idle GPU for a method on the CPU; time is wall time
+03-solver-ladder.csv,30,"Cost of one query at each solver step, beside the same PINN",unit,-,Unit of every cost in the row: J or s
+03-solver-ladder.csv,30,"Cost of one query at each solver step, beside the same PINN",solver_step,-,"One of the five ways to run the classical solver, from the weakest (1) to the strongest (5)"
+03-solver-ladder.csv,30,"Cost of one query at each solver step, beside the same PINN",solver_setting,-,Grid and method that the solver used
+03-solver-ladder.csv,30,"Cost of one query at each solver step, beside the same PINN",solver_cost_per_query,see unit,"e_C, mean of all counted blocks"
+03-solver-ladder.csv,30,"Cost of one query at each solver step, beside the same PINN",pinn_cost_per_query,see unit,"e_P, mean of all counted blocks"
+03-solver-ladder.csv,30,"Cost of one query at each solver step, beside the same PINN",pinn_over_solver_per_query,-,e_P / e_C; above 1 means a PINN query costs more
+03-solver-ladder.csv,30,"Cost of one query at each solver step, beside the same PINN",measured_solver_gain,x,Cost of step 1 over the cost of this step
+04-total-cost-at-query-counts.csv,240,Total cost of both methods for 1 to 10 million queries (our arithmetic from table 01),target,-,"Largest allowed relative L2 error (0.01 is 1%, 0.001 is 0.1%)"
+04-total-cost-at-query-counts.csv,240,Total cost of both methods for 1 to 10 million queries (our arithmetic from table 01),measure,-,energy_both_devices counts CPU package and GPU board for both methods; energy_own_devices leaves out the idle GPU for a method on the CPU; time is wall time
+04-total-cost-at-query-counts.csv,240,Total cost of both methods for 1 to 10 million queries (our arithmetic from table 01),unit,-,Unit of every cost in the row: J or s
+04-total-cost-at-query-counts.csv,240,Total cost of both methods for 1 to 10 million queries (our arithmetic from table 01),solver_step,-,"One of the five ways to run the classical solver, from the weakest (1) to the strongest (5)"
+04-total-cost-at-query-counts.csv,240,Total cost of both methods for 1 to 10 million queries (our arithmetic from table 01),queries_asked,queries,Number of queries
+04-total-cost-at-query-counts.csv,240,Total cost of both methods for 1 to 10 million queries (our arithmetic from table 01),solver_total,see unit,S_C + queries x e_C
+04-total-cost-at-query-counts.csv,240,Total cost of both methods for 1 to 10 million queries (our arithmetic from table 01),pinn_total,see unit,S_P + queries x e_P
+04-total-cost-at-query-counts.csv,240,Total cost of both methods for 1 to 10 million queries (our arithmetic from table 01),cheaper,-,"The method with the lower total; it uses the mean costs, so it can name a winner where the measurement cannot tell"
+04-total-cost-at-query-counts.csv,240,Total cost of both methods for 1 to 10 million queries (our arithmetic from table 01),inside_measured_range,-,False when the row is an extrapolation of the straight line
+05-training-runs.csv,42,"Every PINN training: recipe, cost, best error and gate result",run_id,-,ID of the run; the record is experiments/records/<run_id>.json
+05-training-runs.csv,42,"Every PINN training: recipe, cost, best error and gate result",campaign,-,"W0 pilot, W1 estimate, W1 first run or W1 rerun"
+05-training-runs.csv,42,"Every PINN training: recipe, cost, best error and gate result",workload,-,"W0 is the simple chip with a known exact answer, W1 is the 3D chip with three layers and ten heat sources"
+05-training-runs.csv,42,"Every PINN training: recipe, cost, best error and gate result",recipe,-,Name of the PINN recipe
+05-training-runs.csv,42,"Every PINN training: recipe, cost, best error and gate result",seed,-,Training seed
+05-training-runs.csv,42,"Every PINN training: recipe, cost, best error and gate result",role,-,"search (seed 0 of a recipe), attempt (a seed that is judged), or check"
+05-training-runs.csv,42,"Every PINN training: recipe, cost, best error and gate result",target,-,"Largest allowed relative L2 error (0.01 is 1%, 0.001 is 0.1%)"
+05-training-runs.csv,42,"Every PINN training: recipe, cost, best error and gate result",loss_type,-,energy (minimum of the field energy) or residual (weighted equation residuals)
+05-training-runs.csv,42,"Every PINN training: recipe, cost, best error and gate result",network,-,single network or one network per layer
+05-training-runs.csv,42,"Every PINN training: recipe, cost, best error and gate result",width,-,Neurons per hidden layer
+05-training-runs.csv,42,"Every PINN training: recipe, cost, best error and gate result",depth,-,Hidden layers
+05-training-runs.csv,42,"Every PINN training: recipe, cost, best error and gate result",cosines,-,Cosine inputs per side direction
+05-training-runs.csv,42,"Every PINN training: recipe, cost, best error and gate result",precision,-,Number format in training
+05-training-runs.csv,42,"Every PINN training: recipe, cost, best error and gate result",device,-,cpu or cuda (GPU)
+05-training-runs.csv,42,"Every PINN training: recipe, cost, best error and gate result",adam_steps_planned,steps,Adam steps allowed by the recipe
+05-training-runs.csv,42,"Every PINN training: recipe, cost, best error and gate result",adam_steps_done,steps,Last Adam step at which the error was checked
+05-training-runs.csv,42,"Every PINN training: recipe, cost, best error and gate result",lbfgs_iterations,iterations,L-BFGS iterations allowed
+05-training-runs.csv,42,"Every PINN training: recipe, cost, best error and gate result",time_s,s,Wall time of the metered window
+05-training-runs.csv,42,"Every PINN training: recipe, cost, best error and gate result",cpu_energy_j,J,CPU package energy
+05-training-runs.csv,42,"Every PINN training: recipe, cost, best error and gate result",gpu_energy_j,J,GPU board energy
+05-training-runs.csv,42,"Every PINN training: recipe, cost, best error and gate result",total_energy_j,J,CPU package plus GPU board
+05-training-runs.csv,42,"Every PINN training: recipe, cost, best error and gate result",mean_power_w,W,total_energy_j / time_s
+05-training-runs.csv,42,"Every PINN training: recipe, cost, best error and gate result",energy_per_adam_step_j,J,"Energy of the Adam phase, with its validation checks, over the Adam steps done"
+05-training-runs.csv,42,"Every PINN training: recipe, cost, best error and gate result",time_per_adam_step_ms,ms,"Time of the Adam phase, with its validation checks, over the Adam steps done"
+05-training-runs.csv,42,"Every PINN training: recipe, cost, best error and gate result",best_val_error,-,Lowest worst-pair validation error of all checks
+05-training-runs.csv,42,"Every PINN training: recipe, cost, best error and gate result",best_at_step,steps,Step of that check
+05-training-runs.csv,42,"Every PINN training: recipe, cost, best error and gate result",kept_val_error,-,Validation error of the model that was kept
+05-training-runs.csv,42,"Every PINN training: recipe, cost, best error and gate result",stop_reason,-,budget_done (all steps used) or target_met (stopped early)
+05-training-runs.csv,42,"Every PINN training: recipe, cost, best error and gate result",gate_1pct,-,Held-out gate at 1%
+05-training-runs.csv,42,"Every PINN training: recipe, cost, best error and gate result",gate_0.1pct,-,Held-out gate at 0.1%
+05-training-runs.csv,42,"Every PINN training: recipe, cost, best error and gate result",value_source,-,"Where a number comes from, when it is not the run record"
+06-training-curves.csv,692,"Loss, error, time and energy at every validation check of the W1 trainings",run_id,-,ID of the run; the record is experiments/records/<run_id>.json
+06-training-curves.csv,692,"Loss, error, time and energy at every validation check of the W1 trainings",campaign,-,"W0 pilot, W1 estimate, W1 first run or W1 rerun"
+06-training-curves.csv,692,"Loss, error, time and energy at every validation check of the W1 trainings",recipe,-,Name of the PINN recipe
+06-training-curves.csv,692,"Loss, error, time and energy at every validation check of the W1 trainings",seed,-,Training seed
+06-training-curves.csv,692,"Loss, error, time and energy at every validation check of the W1 trainings",phase,-,adam or lbfgs
+06-training-curves.csv,692,"Loss, error, time and energy at every validation check of the W1 trainings",global_step,steps,"Adam step, plus the L-BFGS iteration in the second phase"
+06-training-curves.csv,692,"Loss, error, time and energy at every validation check of the W1 trainings",loss,-,Training loss; the energy loss can be negative and its minimum is not zero
+06-training-curves.csv,692,"Loss, error, time and energy at every validation check of the W1 trainings",largest_gradient,-,Largest absolute gradient of a weight
+06-training-curves.csv,692,"Loss, error, time and energy at every validation check of the W1 trainings",val_error_worst,-,Worst relative L2 error of the 12 validation pairs
+06-training-curves.csv,692,"Loss, error, time and energy at every validation check of the W1 trainings",val_error_mean,-,Mean relative L2 error of the 12 validation pairs
+06-training-curves.csv,692,"Loss, error, time and energy at every validation check of the W1 trainings",val_error_best_pair,-,Smallest relative L2 error of the 12 validation pairs
+06-training-curves.csv,692,"Loss, error, time and energy at every validation check of the W1 trainings",elapsed_s,s,Time since the training started
+06-training-curves.csv,692,"Loss, error, time and energy at every validation check of the W1 trainings",energy_so_far_j,J,CPU package plus GPU board since the training started
+07-training-milestones.csv,90,"How soon each W1 training reached 5%, 2%, 1%, 0.5%, 0.2% and 0.1%",run_id,-,ID of the run; the record is experiments/records/<run_id>.json
+07-training-milestones.csv,90,"How soon each W1 training reached 5%, 2%, 1%, 0.5%, 0.2% and 0.1%",campaign,-,"W0 pilot, W1 estimate, W1 first run or W1 rerun"
+07-training-milestones.csv,90,"How soon each W1 training reached 5%, 2%, 1%, 0.5%, 0.2% and 0.1%",recipe,-,Name of the PINN recipe
+07-training-milestones.csv,90,"How soon each W1 training reached 5%, 2%, 1%, 0.5%, 0.2% and 0.1%",seed,-,Training seed
+07-training-milestones.csv,90,"How soon each W1 training reached 5%, 2%, 1%, 0.5%, 0.2% and 0.1%",error_level,-,Worst validation error that has to be reached
+07-training-milestones.csv,90,"How soon each W1 training reached 5%, 2%, 1%, 0.5%, 0.2% and 0.1%",first_step,steps,First check at or below the level; blank when it was never reached
+07-training-milestones.csv,90,"How soon each W1 training reached 5%, 2%, 1%, 0.5%, 0.2% and 0.1%",first_time_s,s,Time at that check
+07-training-milestones.csv,90,"How soon each W1 training reached 5%, 2%, 1%, 0.5%, 0.2% and 0.1%",first_energy_j,J,Energy at that check
+07-training-milestones.csv,90,"How soon each W1 training reached 5%, 2%, 1%, 0.5%, 0.2% and 0.1%",share_of_training_energy,-,first_energy_j over the energy of the entire training
+08-training-errors-per-pair.csv,8304,Error of each of the 12 validation pairs at every check,run_id,-,ID of the run; the record is experiments/records/<run_id>.json
+08-training-errors-per-pair.csv,8304,Error of each of the 12 validation pairs at every check,campaign,-,"W0 pilot, W1 estimate, W1 first run or W1 rerun"
+08-training-errors-per-pair.csv,8304,Error of each of the 12 validation pairs at every check,recipe,-,Name of the PINN recipe
+08-training-errors-per-pair.csv,8304,Error of each of the 12 validation pairs at every check,seed,-,Training seed
+08-training-errors-per-pair.csv,8304,Error of each of the 12 validation pairs at every check,global_step,steps,"Adam step, plus the L-BFGS iteration in the second phase"
+08-training-errors-per-pair.csv,8304,Error of each of the 12 validation pairs at every check,pair,-,"Number of the cooling pair (0 to 19 held-out, 0 to 11 validation); held-out pairs 0 to 3 are the corners"
+08-training-errors-per-pair.csv,8304,Error of each of the 12 validation pairs at every check,error,-,Relative L2 error on the output grid against the reference
+09-training-cost-breakdown.csv,14,What the PINN setup cost S_P is made of; the parts add up to analysis.json,campaign,-,"W0 pilot, W1 estimate, W1 first run or W1 rerun"
+09-training-cost-breakdown.csv,14,What the PINN setup cost S_P is made of; the parts add up to analysis.json,target,-,"Largest allowed relative L2 error (0.01 is 1%, 0.001 is 0.1%)"
+09-training-cost-breakdown.csv,14,What the PINN setup cost S_P is made of; the parts add up to analysis.json,part,-,Part of S_P
+09-training-cost-breakdown.csv,14,What the PINN setup cost S_P is made of; the parts add up to analysis.json,energy_j,J,CPU package plus GPU board
+09-training-cost-breakdown.csv,14,What the PINN setup cost S_P is made of; the parts add up to analysis.json,share,%,Share of the total
+10-accuracy-gates.csv,31,Accuracy gate of every model and solver setting,run_id,-,ID of the run; the record is experiments/records/<run_id>.json
+10-accuracy-gates.csv,31,Accuracy gate of every model and solver setting,campaign,-,"W0 pilot, W1 estimate, W1 first run or W1 rerun"
+10-accuracy-gates.csv,31,Accuracy gate of every model and solver setting,workload,-,"W0 is the simple chip with a known exact answer, W1 is the 3D chip with three layers and ten heat sources"
+10-accuracy-gates.csv,31,Accuracy gate of every model and solver setting,target,-,"Largest allowed relative L2 error (0.01 is 1%, 0.001 is 0.1%)"
+10-accuracy-gates.csv,31,Accuracy gate of every model and solver setting,method,-,pinn or classical
+10-accuracy-gates.csv,31,Accuracy gate of every model and solver setting,solver_step,-,"One of the five ways to run the classical solver, from the weakest (1) to the strongest (5)"
+10-accuracy-gates.csv,31,Accuracy gate of every model and solver setting,seed,-,Training seed
+10-accuracy-gates.csv,31,Accuracy gate of every model and solver setting,worst_error,-,Largest error of the set; it decides the gate
+10-accuracy-gates.csv,31,Accuracy gate of every model and solver setting,second_largest_error,-,Second-largest error of the set
+10-accuracy-gates.csv,31,Accuracy gate of every model and solver setting,mean_error,-,Mean error of the set
+10-accuracy-gates.csv,31,Accuracy gate of every model and solver setting,margin,-,target / worst_error; above 1 passes
+10-accuracy-gates.csv,31,Accuracy gate of every model and solver setting,passes,-,Result of the gate or of the validation rule
+11-heldout-errors-per-pair.csv,500,Error of each of the 20 held-out cooling pairs in every W1 gate,run_id,-,ID of the run; the record is experiments/records/<run_id>.json
+11-heldout-errors-per-pair.csv,500,Error of each of the 20 held-out cooling pairs in every W1 gate,campaign,-,"W0 pilot, W1 estimate, W1 first run or W1 rerun"
+11-heldout-errors-per-pair.csv,500,Error of each of the 20 held-out cooling pairs in every W1 gate,workload,-,"W0 is the simple chip with a known exact answer, W1 is the 3D chip with three layers and ten heat sources"
+11-heldout-errors-per-pair.csv,500,Error of each of the 20 held-out cooling pairs in every W1 gate,target,-,"Largest allowed relative L2 error (0.01 is 1%, 0.001 is 0.1%)"
+11-heldout-errors-per-pair.csv,500,Error of each of the 20 held-out cooling pairs in every W1 gate,method,-,pinn or classical
+11-heldout-errors-per-pair.csv,500,Error of each of the 20 held-out cooling pairs in every W1 gate,solver_step,-,"One of the five ways to run the classical solver, from the weakest (1) to the strongest (5)"
+11-heldout-errors-per-pair.csv,500,Error of each of the 20 held-out cooling pairs in every W1 gate,seed,-,Training seed
+11-heldout-errors-per-pair.csv,500,Error of each of the 20 held-out cooling pairs in every W1 gate,pair,-,"Number of the cooling pair (0 to 19 held-out, 0 to 11 validation); held-out pairs 0 to 3 are the corners"
+11-heldout-errors-per-pair.csv,500,Error of each of the 20 held-out cooling pairs in every W1 gate,h_top,W/(m2 K),Cooling of the top face
+11-heldout-errors-per-pair.csv,500,Error of each of the 20 held-out cooling pairs in every W1 gate,h_bottom,W/(m2 K),Cooling of the bottom face
+11-heldout-errors-per-pair.csv,500,Error of each of the 20 held-out cooling pairs in every W1 gate,error,-,Relative L2 error on the output grid against the reference
+11-heldout-errors-per-pair.csv,500,Error of each of the 20 held-out cooling pairs in every W1 gate,meets_target,-,True when the error is at or below the target
+12-solver-settings-tried.csv,270,"Every classical setting that was tried, with its error and its cost",run_id,-,ID of the run; the record is experiments/records/<run_id>.json
+12-solver-settings-tried.csv,270,"Every classical setting that was tried, with its error and its cost",campaign,-,"W0 pilot, W1 estimate, W1 first run or W1 rerun"
+12-solver-settings-tried.csv,270,"Every classical setting that was tried, with its error and its cost",solver_step,-,"One of the five ways to run the classical solver, from the weakest (1) to the strongest (5)"
+12-solver-settings-tried.csv,270,"Every classical setting that was tried, with its error and its cost",candidate,-,Index of the setting in the sweep
+12-solver-settings-tried.csv,270,"Every classical setting that was tried, with its error and its cost",linear_solver,-,"lu, cg_amg, cg_ilu, cg_lu or transform"
+12-solver-settings-tried.csv,270,"Every classical setting that was tried, with its error and its cost",amg_reuse,-,fixed (built once) or per_query
+12-solver-settings-tried.csv,270,"Every classical setting that was tried, with its error and its cost",rtol,-,Relative tolerance of CG
+12-solver-settings-tried.csv,270,"Every classical setting that was tried, with its error and its cost",grid,cells,"Cells in x, y and z"
+12-solver-settings-tried.csv,270,"Every classical setting that was tried, with its error and its cost",n_cells,cells,Number of cells
+12-solver-settings-tried.csv,270,"Every classical setting that was tried, with its error and its cost",val_error_worst,-,Worst relative L2 error of the 12 validation pairs
+12-solver-settings-tried.csv,270,"Every classical setting that was tried, with its error and its cost",passes_1pct,-,Good enough at 1% on the validation set
+12-solver-settings-tried.csv,270,"Every classical setting that was tried, with its error and its cost",passes_0.1pct,-,Good enough at 0.1% on the validation set
+12-solver-settings-tried.csv,270,"Every classical setting that was tried, with its error and its cost",setup_s,s,Setup time of the setting
+12-solver-settings-tried.csv,270,"Every classical setting that was tried, with its error and its cost",setup_j,J,"Setup energy, CPU package plus GPU board"
+12-solver-settings-tried.csv,270,"Every classical setting that was tried, with its error and its cost",query_ms,ms,Time per query
+12-solver-settings-tried.csv,270,"Every classical setting that was tried, with its error and its cost",query_mj,mJ,"Energy per query, CPU package plus GPU board"
+12-solver-settings-tried.csv,270,"Every classical setting that was tried, with its error and its cost",mean_iterations,iterations,Mean CG iterations per query
+12-solver-settings-tried.csv,270,"Every classical setting that was tried, with its error and its cost",chosen_for,-,Targets for which this setting was the cheapest one that passed
+12-solver-settings-tried.csv,270,"Every classical setting that was tried, with its error and its cost",failure,-,Error text when a setting failed
+13-pinn-query-settings-tried.csv,120,Every PINN query grid that was tried; cost is blank where it was not timed,run_id,-,ID of the run; the record is experiments/records/<run_id>.json
+13-pinn-query-settings-tried.csv,120,Every PINN query grid that was tried; cost is blank where it was not timed,campaign,-,"W0 pilot, W1 estimate, W1 first run or W1 rerun"
+13-pinn-query-settings-tried.csv,120,Every PINN query grid that was tried; cost is blank where it was not timed,target,-,"Largest allowed relative L2 error (0.01 is 1%, 0.001 is 0.1%)"
+13-pinn-query-settings-tried.csv,120,Every PINN query grid that was tried; cost is blank where it was not timed,device,-,cpu or cuda (GPU)
+13-pinn-query-settings-tried.csv,120,Every PINN query grid that was tried; cost is blank where it was not timed,candidate,-,Index of the setting in the sweep
+13-pinn-query-settings-tried.csv,120,Every PINN query grid that was tried; cost is blank where it was not timed,grid,cells,"Cells in x, y and z"
+13-pinn-query-settings-tried.csv,120,Every PINN query grid that was tried; cost is blank where it was not timed,n_cells,cells,Number of cells
+13-pinn-query-settings-tried.csv,120,Every PINN query grid that was tried; cost is blank where it was not timed,fill,-,How the answer goes from the cells to the output grid
+13-pinn-query-settings-tried.csv,120,Every PINN query grid that was tried; cost is blank where it was not timed,fill_on,-,host (CPU) or device
+13-pinn-query-settings-tried.csv,120,Every PINN query grid that was tried; cost is blank where it was not timed,val_error_worst,-,Worst relative L2 error of the 12 validation pairs
+13-pinn-query-settings-tried.csv,120,Every PINN query grid that was tried; cost is blank where it was not timed,passes,-,Result of the gate or of the validation rule
+13-pinn-query-settings-tried.csv,120,Every PINN query grid that was tried; cost is blank where it was not timed,query_ms,ms,Time per query
+13-pinn-query-settings-tried.csv,120,Every PINN query grid that was tried; cost is blank where it was not timed,query_mj,mJ,"Energy per query, CPU package plus GPU board"
+13-pinn-query-settings-tried.csv,120,Every PINN query grid that was tried; cost is blank where it was not timed,chosen_for,-,Targets for which this setting was the cheapest one that passed
+14-query-trials-summary.csv,36,"Cost of one query in every trial, with its spread and its slowest queries",run_id,-,ID of the run; the record is experiments/records/<run_id>.json
+14-query-trials-summary.csv,36,"Cost of one query in every trial, with its spread and its slowest queries",campaign,-,"W0 pilot, W1 estimate, W1 first run or W1 rerun"
+14-query-trials-summary.csv,36,"Cost of one query in every trial, with its spread and its slowest queries",target,-,"Largest allowed relative L2 error (0.01 is 1%, 0.001 is 0.1%)"
+14-query-trials-summary.csv,36,"Cost of one query in every trial, with its spread and its slowest queries",method,-,pinn or classical
+14-query-trials-summary.csv,36,"Cost of one query in every trial, with its spread and its slowest queries",solver_step,-,"One of the five ways to run the classical solver, from the weakest (1) to the strongest (5)"
+14-query-trials-summary.csv,36,"Cost of one query in every trial, with its spread and its slowest queries",trial,-,1 or 2; the second one runs in mirrored order
+14-query-trials-summary.csv,36,"Cost of one query in every trial, with its spread and its slowest queries",queries,queries,Counted queries
+14-query-trials-summary.csv,36,"Cost of one query in every trial, with its spread and its slowest queries",query_ms,ms,Time per query
+14-query-trials-summary.csv,36,"Cost of one query in every trial, with its spread and its slowest queries",sd_query_ms,ms,Standard deviation between blocks
+14-query-trials-summary.csv,36,"Cost of one query in every trial, with its spread and its slowest queries",query_mj,mJ,"Energy per query, CPU package plus GPU board"
+14-query-trials-summary.csv,36,"Cost of one query in every trial, with its spread and its slowest queries",sd_query_mj,mJ,Standard deviation between blocks
+14-query-trials-summary.csv,36,"Cost of one query in every trial, with its spread and its slowest queries",cv_query_mj,%,sd_query_mj over the mean
+14-query-trials-summary.csv,36,"Cost of one query in every trial, with its spread and its slowest queries",query_own_mj,mJ,Energy per query of the devices that the method uses
+14-query-trials-summary.csv,36,"Cost of one query in every trial, with its spread and its slowest queries",power_w,W,CPU package plus GPU board power in the block
+14-query-trials-summary.csv,36,"Cost of one query in every trial, with its spread and its slowest queries",median_ms,ms,Median time of a single query
+14-query-trials-summary.csv,36,"Cost of one query in every trial, with its spread and its slowest queries",p95_ms,ms,95th percentile of a single query
+14-query-trials-summary.csv,36,"Cost of one query in every trial, with its spread and its slowest queries",p99_ms,ms,99th percentile of a single query
+14-query-trials-summary.csv,36,"Cost of one query in every trial, with its spread and its slowest queries",max_ms,ms,Slowest single query
+15-query-trials-blocks.csv,360,The same for each measured block,run_id,-,ID of the run; the record is experiments/records/<run_id>.json
+15-query-trials-blocks.csv,360,The same for each measured block,campaign,-,"W0 pilot, W1 estimate, W1 first run or W1 rerun"
+15-query-trials-blocks.csv,360,The same for each measured block,target,-,"Largest allowed relative L2 error (0.01 is 1%, 0.001 is 0.1%)"
+15-query-trials-blocks.csv,360,The same for each measured block,method,-,pinn or classical
+15-query-trials-blocks.csv,360,The same for each measured block,solver_step,-,"One of the five ways to run the classical solver, from the weakest (1) to the strongest (5)"
+15-query-trials-blocks.csv,360,The same for each measured block,trial,-,1 or 2; the second one runs in mirrored order
+15-query-trials-blocks.csv,360,The same for each measured block,block,-,Number of the block in the trial
+15-query-trials-blocks.csv,360,The same for each measured block,queries,queries,Counted queries
+15-query-trials-blocks.csv,360,The same for each measured block,query_ms,ms,Time per query
+15-query-trials-blocks.csv,360,The same for each measured block,query_cpu_mj,mJ,CPU package energy per query
+15-query-trials-blocks.csv,360,The same for each measured block,query_gpu_mj,mJ,GPU board energy per query
+15-query-trials-blocks.csv,360,The same for each measured block,query_mj,mJ,"Energy per query, CPU package plus GPU board"
+15-query-trials-blocks.csv,360,The same for each measured block,query_own_mj,mJ,Energy per query of the devices that the method uses
+15-query-trials-blocks.csv,360,The same for each measured block,power_w,W,CPU package plus GPU board power in the block
+16-quick-check-vs-measurement.csv,24,"What the quick check said before training, and what was measured",campaign,-,"W0 pilot, W1 estimate, W1 first run or W1 rerun"
+16-quick-check-vs-measurement.csv,24,"What the quick check said before training, and what was measured",target,-,"Largest allowed relative L2 error (0.01 is 1%, 0.001 is 0.1%)"
+16-quick-check-vs-measurement.csv,24,"What the quick check said before training, and what was measured",solver_step,-,"One of the five ways to run the classical solver, from the weakest (1) to the strongest (5)"
+16-quick-check-vs-measurement.csv,24,"What the quick check said before training, and what was measured",measure,-,energy_both_devices counts CPU package and GPU board for both methods; energy_own_devices leaves out the idle GPU for a method on the CPU; time is wall time
+16-quick-check-vs-measurement.csv,24,"What the quick check said before training, and what was measured",predicted_answer,-,Answer of the quick check before any training
+16-quick-check-vs-measurement.csv,24,"What the quick check said before training, and what was measured",measured_answer,-,Answer of the measurement
+16-quick-check-vs-measurement.csv,24,"What the quick check said before training, and what was measured",same_yes_or_no,-,True when both agree that there is or is not a break-even point; blank when one of them cannot tell
+16-quick-check-vs-measurement.csv,24,"What the quick check said before training, and what was measured",predicted_queries,queries,Predicted N* at pass rate 1
+16-quick-check-vs-measurement.csv,24,"What the quick check said before training, and what was measured",measured_queries,queries,Measured N*
+16-quick-check-vs-measurement.csv,24,"What the quick check said before training, and what was measured",predicted_over_measured,-,Ratio of the two
+16-quick-check-vs-measurement.csv,24,"What the quick check said before training, and what was measured",right_by_full_rule,-,Same answer and within a factor of 2; the rule was fixed before the run
+16-quick-check-vs-measurement.csv,24,"What the quick check said before training, and what was measured",predicted_over_measured_setup,-,Same ratio for S_P
+16-quick-check-vs-measurement.csv,24,"What the quick check said before training, and what was measured",predicted_over_measured_pinn_query,-,Same ratio for e_P
+16-quick-check-vs-measurement.csv,24,"What the quick check said before training, and what was measured",predicted_over_measured_solver_query,-,Same ratio for e_C
+16-quick-check-vs-measurement.csv,24,"What the quick check said before training, and what was measured",run_id,-,ID of the run; the record is experiments/records/<run_id>.json
+17-run-log.csv,150,"Every run of the study in order, failed ones included",run_id,-,ID of the run; the record is experiments/records/<run_id>.json
+17-run-log.csv,150,"Every run of the study in order, failed ones included",campaign,-,"W0 pilot, W1 estimate, W1 first run or W1 rerun"
+17-run-log.csv,150,"Every run of the study in order, failed ones included",workload,-,"W0 is the simple chip with a known exact answer, W1 is the 3D chip with three layers and ten heat sources"
+17-run-log.csv,150,"Every run of the study in order, failed ones included",step,-,Name of the step in the run script
+17-run-log.csv,150,"Every run of the study in order, failed ones included",run_kind,-,What the run was for
+17-run-log.csv,150,"Every run of the study in order, failed ones included",status,-,"completed, failed or stopped"
+17-run-log.csv,150,"Every run of the study in order, failed ones included",started_at_utc,UTC,Start time
+17-run-log.csv,150,"Every run of the study in order, failed ones included",ended_at_utc,UTC,End time
+17-run-log.csv,150,"Every run of the study in order, failed ones included",time_s,s,Wall time of the metered window
+17-run-log.csv,150,"Every run of the study in order, failed ones included",cpu_energy_j,J,CPU package energy
+17-run-log.csv,150,"Every run of the study in order, failed ones included",gpu_energy_j,J,GPU board energy
+17-run-log.csv,150,"Every run of the study in order, failed ones included",total_energy_j,J,CPU package plus GPU board
+17-run-log.csv,150,"Every run of the study in order, failed ones included",mean_power_w,W,total_energy_j / time_s
+17-run-log.csv,150,"Every run of the study in order, failed ones included",notes,-,Note of the record
+18-study-energy.csv,27,Electricity of the entire study by activity,campaign,-,"W0 pilot, W1 estimate, W1 first run or W1 rerun"
+18-study-energy.csv,27,Electricity of the entire study by activity,activity,-,Group of runs
+18-study-energy.csv,27,Electricity of the entire study by activity,runs,-,Number of runs
+18-study-energy.csv,27,Electricity of the entire study by activity,time_h,h,Sum of run times
+18-study-energy.csv,27,Electricity of the entire study by activity,total_kj,kJ,CPU package plus GPU board
+18-study-energy.csv,27,Electricity of the entire study by activity,total_kwh,kWh,The same in kWh
+18-study-energy.csv,27,Electricity of the entire study by activity,runs_without_gpu_counter,-,Runs of the group with no GPU reading; their energy is the CPU package only
+18-study-energy.csv,27,Electricity of the entire study by activity,runs_without_energy,-,Runs of the group that made no energy claim
+19-solver-verification.csv,50,Solver error against exact solutions on finer and finer grids,case,-,Verification case
+19-solver-verification.csv,50,Solver error against exact solutions on finer and finer grids,level,-,Refinement level
+19-solver-verification.csv,50,Solver error against exact solutions on finer and finer grids,grid,cells,"Cells in x, y and z"
+19-solver-verification.csv,50,Solver error against exact solutions on finer and finer grids,error,-,Relative L2 error on the output grid against the reference
+19-solver-verification.csv,50,Solver error against exact solutions on finer and finer grids,order,-,Observed order between this level and the one before; 2 is expected
+20-reference-check.csv,32,Estimated error of the reference solutions,set,-,validation or held-out
+20-reference-check.csv,32,Estimated error of the reference solutions,pair,-,"Number of the cooling pair (0 to 19 held-out, 0 to 11 validation); held-out pairs 0 to 3 are the corners"
+20-reference-check.csv,32,Estimated error of the reference solutions,error_estimate,-,Estimated error of the reference
+20-reference-check.csv,32,Estimated error of the reference solutions,observed_order,-,Observed order of the reference refinement
+21-setup-and-machine.csv,27,"The machine, the chip and the rules of the W1 rerun",item,-,Name of the setting
+21-setup-and-machine.csv,27,"The machine, the chip and the rules of the W1 rerun",value,-,Its value
+22-training-convergence.csv,15,Did each W1 training converge? Error and loss in the later quarters of the steps,run_id,-,ID of the run; the record is experiments/records/<run_id>.json
+22-training-convergence.csv,15,Did each W1 training converge? Error and loss in the later quarters of the steps,campaign,-,"W0 pilot, W1 estimate, W1 first run or W1 rerun"
+22-training-convergence.csv,15,Did each W1 training converge? Error and loss in the later quarters of the steps,recipe,-,Name of the PINN recipe
+22-training-convergence.csv,15,Did each W1 training converge? Error and loss in the later quarters of the steps,seed,-,Training seed
+22-training-convergence.csv,15,Did each W1 training converge? Error and loss in the later quarters of the steps,loss_type,-,energy (minimum of the field energy) or residual (weighted equation residuals)
+22-training-convergence.csv,15,Did each W1 training converge? Error and loss in the later quarters of the steps,steps_run,steps,Steps that the training did
+22-training-convergence.csv,15,Did each W1 training converge? Error and loss in the later quarters of the steps,error_quarter_2,-,Median worst validation error over the second quarter of the steps
+22-training-convergence.csv,15,Did each W1 training converge? Error and loss in the later quarters of the steps,error_quarter_3,-,The same over the third quarter
+22-training-convergence.csv,15,Did each W1 training converge? Error and loss in the later quarters of the steps,error_quarter_4,-,The same over the last quarter
+22-training-convergence.csv,15,Did each W1 training converge? Error and loss in the later quarters of the steps,change_last_quarter,%,error_quarter_4 against error_quarter_3; negative means the error still fell
+22-training-convergence.csv,15,Did each W1 training converge? Error and loss in the later quarters of the steps,lowest_error_quarter_4,-,Lowest worst validation error in the last quarter
+22-training-convergence.csv,15,Did each W1 training converge? Error and loss in the later quarters of the steps,highest_error_quarter_4,-,Highest worst validation error in the last quarter
+22-training-convergence.csv,15,Did each W1 training converge? Error and loss in the later quarters of the steps,loss_quarter_3,-,Median loss at the checks of the third quarter
+22-training-convergence.csv,15,Did each W1 training converge? Error and loss in the later quarters of the steps,loss_quarter_4,-,Median loss at the checks of the last quarter
+22-training-convergence.csv,15,Did each W1 training converge? Error and loss in the later quarters of the steps,best_val_error,-,Lowest worst-pair validation error of all checks
+22-training-convergence.csv,15,Did each W1 training converge? Error and loss in the later quarters of the steps,best_at_step,steps,Step of that check
+22-training-convergence.csv,15,Did each W1 training converge? Error and loss in the later quarters of the steps,convergence,-,Our reading by a fixed rule: above 5% error is not usable; a change of at most 15% in the last quarter is levelled off

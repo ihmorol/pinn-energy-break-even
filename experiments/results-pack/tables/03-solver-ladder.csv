@@ -1,0 +1,31 @@
+target,measure,unit,solver_step,solver_setting,solver_cost_per_query,pinn_cost_per_query,pinn_over_solver_per_query,measured_solver_gain
+0.01,energy_both_devices,J,1 Fine grid,"100x100x55, cg_amg per_query, rtol 1e-06",141.754,0.0389368,0.000274679,1
+0.01,energy_both_devices,J,2 Matched,"5x5x11, lu",0.0872585,0.0389368,0.446224,1624.53
+0.01,energy_both_devices,J,3 Reuse,"5x5x11, cg_lu, rtol 0.1",0.0385631,0.0389368,1.00969,3675.89
+0.01,energy_both_devices,J,4 Stored map,"5x5x11, cg_lu, rtol 0.01",0.0347882,0.0389368,1.11925,4074.76
+0.01,energy_both_devices,J,5 Direct,"5x5x11, transform",0.030837,0.0389368,1.26267,4596.88
+0.01,energy_own_devices,J,1 Fine grid,"100x100x55, cg_amg per_query, rtol 1e-06",105.414,0.028843,0.000273616,1
+0.01,energy_own_devices,J,2 Matched,"5x5x11, lu",0.064601,0.028843,0.44648,1631.77
+0.01,energy_own_devices,J,3 Reuse,"5x5x11, cg_lu, rtol 0.1",0.0288031,0.028843,1.00139,3659.82
+0.01,energy_own_devices,J,4 Stored map,"5x5x11, cg_lu, rtol 0.01",0.0260534,0.028843,1.10707,4046.08
+0.01,energy_own_devices,J,5 Direct,"5x5x11, transform",0.0231122,0.028843,1.24795,4560.96
+0.01,time,s,1 Fine grid,"100x100x55, cg_amg per_query, rtol 1e-06",3.34028,0.000939556,0.000281281,1
+0.01,time,s,2 Matched,"5x5x11, lu",0.00213717,0.000939556,0.439626,1562.95
+0.01,time,s,3 Reuse,"5x5x11, cg_lu, rtol 0.1",0.00094119,0.000939556,0.998263,3549
+0.01,time,s,4 Stored map,"5x5x11, cg_lu, rtol 0.1",0.000867415,0.000939556,1.08317,3850.84
+0.01,time,s,5 Direct,"5x5x11, transform",0.000746477,0.000939556,1.25865,4474.73
+0.001,energy_both_devices,J,1 Fine grid,"100x100x55, cg_amg per_query, rtol 1e-06",141.456,0.139767,0.000988065,1
+0.001,energy_both_devices,J,2 Matched,"20x20x22, cg_amg per_query, rtol 0.01",1.59036,0.139767,0.0878839,88.9455
+0.001,energy_both_devices,J,3 Reuse,"20x20x22, cg_lu, rtol 0.003",0.270021,0.139767,0.517616,523.868
+0.001,energy_both_devices,J,4 Stored map,"25x25x22, cg_amg fixed, rtol 0.003",0.112425,0.139767,1.24321,1258.22
+0.001,energy_both_devices,J,5 Direct,"20x20x22, transform",0.0466724,0.139767,2.99464,3030.82
+0.001,energy_own_devices,J,1 Fine grid,"100x100x55, cg_amg per_query, rtol 1e-06",105.591,0.139767,0.00132367,1
+0.001,energy_own_devices,J,2 Matched,"20x20x22, cg_amg per_query, rtol 0.01",1.16665,0.139767,0.119802,90.5073
+0.001,energy_own_devices,J,3 Reuse,"20x20x22, cg_lu, rtol 0.003",0.201058,0.139767,0.695158,525.174
+0.001,energy_own_devices,J,4 Stored map,"25x25x22, cg_amg fixed, rtol 0.003",0.0833321,0.139767,1.67723,1267.11
+0.001,energy_own_devices,J,5 Direct,"20x20x22, transform",0.0346082,0.139767,4.03856,3051.03
+0.001,time,s,1 Fine grid,"100x100x55, cg_amg per_query, rtol 1e-06",3.35231,0.00143021,0.000426634,1
+0.001,time,s,2 Matched,"20x20x22, cg_amg per_query, rtol 0.01",0.0385212,0.00143021,0.037128,87.0252
+0.001,time,s,3 Reuse,"20x20x22, cg_lu, rtol 0.003",0.00643801,0.00143021,0.222151,520.706
+0.001,time,s,4 Stored map,"25x25x22, cg_amg fixed, rtol 0.003",0.00273926,0.00143021,0.522116,1223.8
+0.001,time,s,5 Direct,"20x20x22, transform",0.00112882,0.00143021,1.267,2969.75

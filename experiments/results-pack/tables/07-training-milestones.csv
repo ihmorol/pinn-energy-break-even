@@ -1,0 +1,91 @@
+run_id,campaign,recipe,seed,error_level,first_step,first_time_s,first_energy_j,share_of_training_energy
+20261223T182108Z-train-pinn-seed-0,W1 first run,start,0,0.05,500,16.8674,2064.76,0.0568744
+20261223T182108Z-train-pinn-seed-0,W1 first run,start,0,0.02,500,16.8674,2064.76,0.0568744
+20261223T182108Z-train-pinn-seed-0,W1 first run,start,0,0.01,500,16.8674,2064.76,0.0568744
+20261223T182108Z-train-pinn-seed-0,W1 first run,start,0,0.005,500,16.8674,2064.76,0.0568744
+20261223T182108Z-train-pinn-seed-0,W1 first run,start,0,0.002,1500,44.9752,5618.83,0.154772
+20261223T182108Z-train-pinn-seed-0,W1 first run,start,0,0.001,,,,
+20261223T182611Z-train-pinn-seed-0,W1 first run,small,0,0.05,500,15.9099,1785.57,0.0558646
+20261223T182611Z-train-pinn-seed-0,W1 first run,small,0,0.02,500,15.9099,1785.57,0.0558646
+20261223T182611Z-train-pinn-seed-0,W1 first run,small,0,0.01,500,15.9099,1785.57,0.0558646
+20261223T182611Z-train-pinn-seed-0,W1 first run,small,0,0.005,500,15.9099,1785.57,0.0558646
+20261223T182611Z-train-pinn-seed-0,W1 first run,small,0,0.002,2000,55.9766,6488.97,0.203019
+20261223T182611Z-train-pinn-seed-0,W1 first run,small,0,0.001,,,,
+20261223T183052Z-train-pinn-seed-0,W1 first run,long,0,0.05,500,17.1634,2101.32,0.0190915
+20261223T183052Z-train-pinn-seed-0,W1 first run,long,0,0.02,500,17.1634,2101.32,0.0190915
+20261223T183052Z-train-pinn-seed-0,W1 first run,long,0,0.01,500,17.1634,2101.32,0.0190915
+20261223T183052Z-train-pinn-seed-0,W1 first run,long,0,0.005,500,17.1634,2101.32,0.0190915
+20261223T183052Z-train-pinn-seed-0,W1 first run,long,0,0.002,1500,46.6061,5805.47,0.0527454
+20261223T183052Z-train-pinn-seed-0,W1 first run,long,0,0.001,17000,497.345,62564.9,0.568432
+20261223T184542Z-train-pinn-seed-0,W1 first run,large,0,0.05,500,20.2744,2495.46,0.0272728
+20261223T184542Z-train-pinn-seed-0,W1 first run,large,0,0.02,500,20.2744,2495.46,0.0272728
+20261223T184542Z-train-pinn-seed-0,W1 first run,large,0,0.01,500,20.2744,2495.46,0.0272728
+20261223T184542Z-train-pinn-seed-0,W1 first run,large,0,0.005,1000,38.2925,4774.86,0.0521844
+20261223T184542Z-train-pinn-seed-0,W1 first run,large,0,0.002,1000,38.2925,4774.86,0.0521844
+20261223T184542Z-train-pinn-seed-0,W1 first run,large,0,0.001,15000,543.58,68628.3,0.750038
+20261223T185802Z-train-pinn-seed-0,W1 first run,residual,0,0.05,,,,
+20261223T185802Z-train-pinn-seed-0,W1 first run,residual,0,0.02,,,,
+20261223T185802Z-train-pinn-seed-0,W1 first run,residual,0,0.01,,,,
+20261223T185802Z-train-pinn-seed-0,W1 first run,residual,0,0.005,,,,
+20261223T185802Z-train-pinn-seed-0,W1 first run,residual,0,0.002,,,,
+20261223T185802Z-train-pinn-seed-0,W1 first run,residual,0,0.001,,,,
+20261223T191205Z-train-pinn-seed-1,W1 first run,small,1,0.05,0,2.30954,224.618,0.00715597
+20261223T191205Z-train-pinn-seed-1,W1 first run,small,1,0.02,500,15.7141,1785.2,0.0568734
+20261223T191205Z-train-pinn-seed-1,W1 first run,small,1,0.01,500,15.7141,1785.2,0.0568734
+20261223T191205Z-train-pinn-seed-1,W1 first run,small,1,0.005,500,15.7141,1785.2,0.0568734
+20261223T191205Z-train-pinn-seed-1,W1 first run,small,1,0.002,2000,54.9874,6458.21,0.205748
+20261223T191205Z-train-pinn-seed-1,W1 first run,small,1,0.001,,,,
+20261223T191643Z-train-pinn-seed-2,W1 first run,small,2,0.05,500,15.3121,1748.01,0.0558017
+20261223T191643Z-train-pinn-seed-2,W1 first run,small,2,0.02,500,15.3121,1748.01,0.0558017
+20261223T191643Z-train-pinn-seed-2,W1 first run,small,2,0.01,500,15.3121,1748.01,0.0558017
+20261223T191643Z-train-pinn-seed-2,W1 first run,small,2,0.005,500,15.3121,1748.01,0.0558017
+20261223T191643Z-train-pinn-seed-2,W1 first run,small,2,0.002,2000,54.2689,6375.61,0.203529
+20261223T191643Z-train-pinn-seed-2,W1 first run,small,2,0.001,,,,
+20261223T192123Z-train-pinn-seed-1,W1 first run,large,1,0.05,500,20.7377,2560.27,0.0279214
+20261223T192123Z-train-pinn-seed-1,W1 first run,large,1,0.02,500,20.7377,2560.27,0.0279214
+20261223T192123Z-train-pinn-seed-1,W1 first run,large,1,0.01,500,20.7377,2560.27,0.0279214
+20261223T192123Z-train-pinn-seed-1,W1 first run,large,1,0.005,1000,38.6426,4826,0.0526306
+20261223T192123Z-train-pinn-seed-1,W1 first run,large,1,0.002,1500,56.5669,7097.33,0.0774011
+20261223T192123Z-train-pinn-seed-1,W1 first run,large,1,0.001,16000,579.164,73386,0.800322
+20261223T193343Z-train-pinn-seed-2,W1 first run,large,2,0.05,500,20.5077,2531.66,0.0275901
+20261223T193343Z-train-pinn-seed-2,W1 first run,large,2,0.02,500,20.5077,2531.66,0.0275901
+20261223T193343Z-train-pinn-seed-2,W1 first run,large,2,0.01,500,20.5077,2531.66,0.0275901
+20261223T193343Z-train-pinn-seed-2,W1 first run,large,2,0.005,500,20.5077,2531.66,0.0275901
+20261223T193343Z-train-pinn-seed-2,W1 first run,large,2,0.002,1000,38.5143,4815.03,0.0524743
+20261223T193343Z-train-pinn-seed-2,W1 first run,large,2,0.001,12500,453.364,57378.7,0.625314
+20261224T184919Z-train-pinn-seed-0,W1 rerun,small,0,0.05,100,4.75846,485.684,0.292105
+20261224T184919Z-train-pinn-seed-0,W1 rerun,small,0,0.02,100,4.75846,485.684,0.292105
+20261224T184919Z-train-pinn-seed-0,W1 rerun,small,0,0.01,300,9.92454,1062,0.638721
+20261224T184919Z-train-pinn-seed-0,W1 rerun,small,0,0.005,400,12.5364,1350.38,0.812156
+20261224T184919Z-train-pinn-seed-0,W1 rerun,small,0,0.002,,,,
+20261224T184919Z-train-pinn-seed-0,W1 rerun,small,0,0.001,,,,
+20261224T184953Z-train-pinn-seed-1,W1 rerun,small,1,0.05,0,2.06321,189.687,0.135861
+20261224T184953Z-train-pinn-seed-1,W1 rerun,small,1,0.02,100,4.89649,491.373,0.351939
+20261224T184953Z-train-pinn-seed-1,W1 rerun,small,1,0.01,200,7.49562,781.644,0.559841
+20261224T184953Z-train-pinn-seed-1,W1 rerun,small,1,0.005,400,12.763,1370.67,0.981727
+20261224T184953Z-train-pinn-seed-1,W1 rerun,small,1,0.002,,,,
+20261224T184953Z-train-pinn-seed-1,W1 rerun,small,1,0.001,,,,
+20261224T185024Z-train-pinn-seed-2,W1 rerun,small,2,0.05,100,4.88068,496.509,0.289858
+20261224T185024Z-train-pinn-seed-2,W1 rerun,small,2,0.02,100,4.88068,496.509,0.289858
+20261224T185024Z-train-pinn-seed-2,W1 rerun,small,2,0.01,300,10.1704,1090.95,0.636889
+20261224T185024Z-train-pinn-seed-2,W1 rerun,small,2,0.005,500,15.4588,1688.94,0.985994
+20261224T185024Z-train-pinn-seed-2,W1 rerun,small,2,0.002,,,,
+20261224T185024Z-train-pinn-seed-2,W1 rerun,small,2,0.001,,,,
+20261224T185058Z-train-pinn-seed-0,W1 rerun,long,0,0.05,250,9.39073,1099.49,0.0103597
+20261224T185058Z-train-pinn-seed-0,W1 rerun,long,0,0.02,250,9.39073,1099.49,0.0103597
+20261224T185058Z-train-pinn-seed-0,W1 rerun,long,0,0.01,250,9.39073,1099.49,0.0103597
+20261224T185058Z-train-pinn-seed-0,W1 rerun,long,0,0.005,500,16.3808,1978.93,0.018646
+20261224T185058Z-train-pinn-seed-0,W1 rerun,long,0,0.002,1500,43.8396,5430.11,0.0511638
+20261224T185058Z-train-pinn-seed-0,W1 rerun,long,0,0.001,17000,478.024,60338.4,0.568524
+20261224T190519Z-train-pinn-seed-1,W1 rerun,long,1,0.05,250,9.44253,1118.97,0.0105082
+20261224T190519Z-train-pinn-seed-1,W1 rerun,long,1,0.02,250,9.44253,1118.97,0.0105082
+20261224T190519Z-train-pinn-seed-1,W1 rerun,long,1,0.01,250,9.44253,1118.97,0.0105082
+20261224T190519Z-train-pinn-seed-1,W1 rerun,long,1,0.005,500,16.4957,1998.25,0.0187655
+20261224T190519Z-train-pinn-seed-1,W1 rerun,long,1,0.002,1250,37.4235,4651.32,0.0436803
+20261224T190519Z-train-pinn-seed-1,W1 rerun,long,1,0.001,16000,451.729,57010.9,0.535387
+20261224T191941Z-train-pinn-seed-2,W1 rerun,long,2,0.05,250,9.29517,1098.99,0.010364
+20261224T191941Z-train-pinn-seed-2,W1 rerun,long,2,0.02,250,9.29517,1098.99,0.010364
+20261224T191941Z-train-pinn-seed-2,W1 rerun,long,2,0.01,250,9.29517,1098.99,0.010364
+20261224T191941Z-train-pinn-seed-2,W1 rerun,long,2,0.005,500,16.2284,1980.64,0.0186785
+20261224T191941Z-train-pinn-seed-2,W1 rerun,long,2,0.002,1500,43.8351,5477.21,0.051653
+20261224T191941Z-train-pinn-seed-2,W1 rerun,long,2,0.001,14250,401.395,50708.7,0.47821
