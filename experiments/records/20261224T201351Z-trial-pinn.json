@@ -1,0 +1,264 @@
+{
+  "schema_version": 2,
+  "is_template": false,
+  "run_id": "20261224T201351Z-trial-pinn",
+  "status": "completed",
+  "task_url": null,
+  "purpose": null,
+  "operator": null,
+  "started_at_utc": "2026-12-24T20:13:51Z",
+  "ended_at_utc": "2026-12-24T20:16:26Z",
+  "git_commit": "4fe9eb106fb6dce4480065d4e804bd4a2dd7b4e6",
+  "working_tree_dirty": false,
+  "uncommitted_changes_path": null,
+  "config_path": "configs/w1-rerun-trial-0.01-group-1-pinn-cpu-3-2.toml",
+  "config_sha256": "984a63b74240217f887ac5634b5628a567129430b7cc70eac235f5f3b656f70d",
+  "workload_id": "W1",
+  "run_kind": "trial",
+  "device_placement": "cpu",
+  "protocol": {
+    "path": "docs/research-plan.md",
+    "commit": "cf5e63cd91050973ba5c50d7df4636dc1b5d5526",
+    "stage": "1",
+    "approval_reference": "docs/research-plan.md Sec. 8, W1 rerun",
+    "compute_budget": "at most 5 h and 1800 kJ, and 1 h for one training attempt",
+    "retry_policy": "seeds 0, 1 and 2, no retries; only a run that was cut off is started again"
+  },
+  "environment": {
+    "hardware_id": null,
+    "cpu": "AMD Ryzen 7 7700 8-Core Processor",
+    "gpu": "NVIDIA GeForce RTX 3070",
+    "memory": "31.1 GiB",
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.13.7",
+    "pytorch": "2.15.0+cu134",
+    "scipy": "1.18.1",
+    "numpy": "2.5.3",
+    "pyamg": "5.4.1",
+    "nvidia_ml_py": "13.615.71",
+    "gpu_driver": "616.56",
+    "gpu_power_limit_w": 100.001,
+    "power_plan": "Power Scheme GUID: a1841308-3541-4fab-bc81-f71556f20b4a  (Power saver)",
+    "measurement_tool": "windows-energy-meter, nvml",
+    "measurement_tool_version": null,
+    "device": "cpu",
+    "thread_count": 1,
+    "threads": {
+      "OMP_NUM_THREADS": 1,
+      "OPENBLAS_NUM_THREADS": 1,
+      "MKL_NUM_THREADS": 1,
+      "torch": 1
+    }
+  },
+  "method": "pinn",
+  "training_seed": null,
+  "query_seed": 2,
+  "repetition": null,
+  "parameter_set_path": null,
+  "parameter_set_sha256": "90266ee1a3b940a244ea85a40fe48282cff620175651c7872243eaf3b54355be",
+  "output_grid_path": null,
+  "output_grid_sha256": "13e61428be135b0a2b2ab94c64927764a03fa0930c13acf4ff454611aa8382ce",
+  "problem_sha256": "31d968828e674d4dd3135116d551fe7e41980777b2e2a3d0df78480a96b18271",
+  "classical_reuse": null,
+  "model_path": "outputs/20261224T184953Z-train-pinn-seed-1/model.pt",
+  "model_sha256": "2a64cdf5fc59dc5fe945c70c3e424a1332fea0ab4fbe3e0fec873b817aa8c8b1",
+  "query_batch_size": 1,
+  "warmup_policy": "one block of 10720 queries before the counted blocks, not counted",
+  "gpu_synchronization": "measure.Meter synchronizes the GPU when each window opens and closes",
+  "accuracy": {
+    "target_relative_l2": 0.01,
+    "acceptance_rule": null,
+    "reference_path": null,
+    "reference_error_allowance": null,
+    "errors_path": null,
+    "passes": null
+  },
+  "measurement": {
+    "boundary": [
+      "package-0",
+      "core",
+      "gpu-0"
+    ],
+    "counters": [],
+    "sampling_interval_s": 1.0,
+    "power_trace_path": "outputs/20261224T201351Z-trial-pinn/power.csv",
+    "power_trace_sha256": "eb8a53caa14a0e6a055929a2a8b3fb417d64f6112382239b2be7e42168814797",
+    "background_energy_policy": "idle power per counter is in outputs/20261224T201351Z-trial-pinn/trials.json, read once in this run and not subtracted; active devices are ['package-0'], the whole boundary is every counter",
+    "setup": {
+      "energy_j": {
+        "package-0": 1.29177,
+        "core": 0.062055,
+        "gpu-0": 0.0
+      },
+      "elapsed_s": 0.042567200027406216,
+      "source_kind": "counter",
+      "notes": null
+    },
+    "training": {
+      "energy_j": null,
+      "elapsed_s": null,
+      "source_kind": null,
+      "notes": null
+    },
+    "query_block": {
+      "query_count": 107200,
+      "energy_j": {
+        "package-0": 3075.801962,
+        "core": 155.05254,
+        "gpu-0": 1042.108
+      },
+      "elapsed_s": 100.39716599974781,
+      "source_kind": "counter",
+      "notes": "sum of the counted blocks; the warm-up block is left out"
+    },
+    "query_blocks": [
+      {
+        "index": 0,
+        "query_count": 10720,
+        "energy_j": {
+          "package-0": 311.157015,
+          "core": 15.310395,
+          "gpu-0": 107.997
+        },
+        "elapsed_s": 10.183129400014877,
+        "source_kind": "counter"
+      },
+      {
+        "index": 1,
+        "query_count": 10720,
+        "energy_j": {
+          "package-0": 310.932405,
+          "core": 15.45603,
+          "gpu-0": 105.149
+        },
+        "elapsed_s": 10.191334299976006,
+        "source_kind": "counter"
+      },
+      {
+        "index": 2,
+        "query_count": 10720,
+        "energy_j": {
+          "package-0": 308.684025,
+          "core": 15.29583,
+          "gpu-0": 103.11
+        },
+        "elapsed_s": 10.10236719995737,
+        "source_kind": "counter"
+      },
+      {
+        "index": 3,
+        "query_count": 10720,
+        "energy_j": {
+          "package-0": 302.8257,
+          "core": 15.358155,
+          "gpu-0": 102.417
+        },
+        "elapsed_s": 9.910517199896276,
+        "source_kind": "counter"
+      },
+      {
+        "index": 4,
+        "query_count": 10720,
+        "energy_j": {
+          "package-0": 304.823686,
+          "core": 15.17838,
+          "gpu-0": 105.157
+        },
+        "elapsed_s": 9.992960499948822,
+        "source_kind": "counter"
+      },
+      {
+        "index": 5,
+        "query_count": 10720,
+        "energy_j": {
+          "package-0": 307.557855,
+          "core": 15.31302,
+          "gpu-0": 105.623
+        },
+        "elapsed_s": 10.024182299966924,
+        "source_kind": "counter"
+      },
+      {
+        "index": 6,
+        "query_count": 10720,
+        "energy_j": {
+          "package-0": 301.683435,
+          "core": 15.39855,
+          "gpu-0": 105.859
+        },
+        "elapsed_s": 9.835821699933149,
+        "source_kind": "counter"
+      },
+      {
+        "index": 7,
+        "query_count": 10720,
+        "energy_j": {
+          "package-0": 305.916541,
+          "core": 15.460785,
+          "gpu-0": 105.717
+        },
+        "elapsed_s": 9.975619299919344,
+        "source_kind": "counter"
+      },
+      {
+        "index": 8,
+        "query_count": 10720,
+        "energy_j": {
+          "package-0": 309.919995,
+          "core": 15.777375,
+          "gpu-0": 100.398
+        },
+        "elapsed_s": 10.054257700103335,
+        "source_kind": "counter"
+      },
+      {
+        "index": 9,
+        "query_count": 10720,
+        "energy_j": {
+          "package-0": 312.301305,
+          "core": 16.50402,
+          "gpu-0": 100.681
+        },
+        "elapsed_s": 10.126976400031708,
+        "source_kind": "counter"
+      }
+    ],
+    "run": {
+      "energy_j": {
+        "package-0": 4362.956865,
+        "core": 181.818855,
+        "gpu-0": 1562.09
+      },
+      "elapsed_s": 149.8445711999666,
+      "source_kind": "counter",
+      "notes": null
+    },
+    "overlap_notes": null
+  },
+  "phases": {},
+  "training": {
+    "stop_reason": null,
+    "phase_times_s": {},
+    "history_path": null
+  },
+  "solver": {
+    "method": null,
+    "rtol": null,
+    "iteration_counts": []
+  },
+  "deployment_cost_policy": null,
+  "study_energy_entry_ids": [
+    "20261224T201351Z-trial-pinn-1",
+    "20261224T201351Z-trial-pinn-2",
+    "20261224T201351Z-trial-pinn-3"
+  ],
+  "raw_artifacts": [
+    {
+      "path": "outputs/20261224T201351Z-trial-pinn/trials.json",
+      "sha256": "fead2b81364db4bff6c6c043f2e307adc522461e7bd58ef3c56b03f8b726f18c"
+    }
+  ],
+  "failure_or_stop_reason": null,
+  "warnings": [],
+  "notes": null
+}
