@@ -10,6 +10,8 @@ We will measure when a physics-trained neural PDE solver (a PINN trained from th
 
 The break-even formula and decision rules for choosing a solver already exist in earlier work. What is missing is a measurement of them in energy, for physics-trained models, under a full cost ledger. The [gap analysis](docs/literature/gap-analysis.md) gives the evidence.
 
+**Results in short:** the [slides](docs/results-deck/results-deck.pdf) show the question, the method and all results in 17 slides and 2 backup slides. The [PowerPoint file](docs/results-deck/results-deck.pptx) has the same slides with animations and speaker notes.
+
 ## Start here
 
 1. [Research plan](docs/research-plan.md): goal, contributions, questions, scope, stages, and open decisions.
