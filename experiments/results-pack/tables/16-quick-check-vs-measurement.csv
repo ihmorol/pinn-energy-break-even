@@ -1,0 +1,25 @@
+campaign,target,solver_step,measure,predicted_answer,measured_answer,same_yes_or_no,predicted_queries,measured_queries,predicted_over_measured,right_by_full_rule,predicted_over_measured_setup,predicted_over_measured_pinn_query,predicted_over_measured_solver_query,run_id
+W1 first run,0.01,First-run solver,energy_both_devices,No break-even point: a PINN query costs more,Not quoted: the measurement drifted above the limit,,,,,,0.982002,1.02902,0.934732,20261223T201100Z-analyze
+W1 first run,0.01,First-run solver,time,No break-even point: a PINN query costs more,No break-even point: a PINN query costs more,True,,,,True,0.986358,1.03115,1.00738,20261223T201100Z-analyze
+W1 first run,0.001,First-run solver,energy_both_devices,No break-even point: a PINN query costs more,Not quoted: the measurement drifted above the limit,,,,,,0.98649,0.981909,0.886521,20261223T201109Z-analyze
+W1 first run,0.001,First-run solver,time,No break-even point: a PINN query costs more,No break-even point: a PINN query costs more,True,,,,True,0.990477,0.979066,0.983679,20261223T201109Z-analyze
+W1 rerun,0.01,1 Fine grid,energy_both_devices,Break-even point,"Break-even point, inside the measured number of queries",True,452.499,13.2223,34.2225,False,35.3862,0.938226,1.03485,20261224T210026Z-analyze
+W1 rerun,0.01,1 Fine grid,time,Break-even point,"Break-even point, inside the measured number of queries",True,176.836,6.17496,28.6376,False,28.3571,0.920282,0.992341,20261224T210026Z-analyze
+W1 rerun,0.01,2 Matched,energy_both_devices,Break-even point,"Break-even point, inside the measured number of queries",True,1.20653e+06,38786.3,31.1071,False,35.3862,0.938226,1.04901,20261224T210036Z-analyze
+W1 rerun,0.01,2 Matched,time,Break-even point,"Break-even point, inside the measured number of queries",True,437185,17229.2,25.3746,False,28.3571,0.920282,1.03176,20261224T210036Z-analyze
+W1 rerun,0.01,3 Reuse,energy_both_devices,Too close to call,Cannot tell: the two query costs are too close,,,,,,35.3862,0.938226,0.989984,20261224T210046Z-analyze
+W1 rerun,0.01,3 Reuse,time,Break-even point,Cannot tell: the two query costs are too close,,9.94047e+06,,,,28.3571,0.920282,0.981318,20261224T210046Z-analyze
+W1 rerun,0.01,4 Stored map,energy_both_devices,Too close to call,No break-even point: a PINN query costs more,,,,,,35.3862,0.938226,1.00152,20261224T210055Z-analyze
+W1 rerun,0.01,4 Stored map,time,Too close to call,No break-even point: a PINN query costs more,,,,,,28.3571,0.920282,0.971343,20261224T210105Z-analyze
+W1 rerun,0.01,5 Direct,energy_both_devices,No break-even point: a PINN query costs more,No break-even point: a PINN query costs more,True,,,,True,35.3862,0.938226,0.96573,20261224T210114Z-analyze
+W1 rerun,0.01,5 Direct,time,No break-even point: a PINN query costs more,No break-even point: a PINN query costs more,True,,,,True,28.3571,0.920282,0.965387,20261224T210114Z-analyze
+W1 rerun,0.001,1 Fine grid,energy_both_devices,Break-even point,"Break-even point, beyond the measured number of queries",True,1327.38,753.859,1.76078,True,1.82593,1.07066,1.03703,20261224T210123Z-analyze
+W1 rerun,0.001,1 Fine grid,time,Break-even point,"Break-even point, beyond the measured number of queries",True,471.79,252.717,1.86687,True,1.84585,1.03542,0.988779,20261224T210123Z-analyze
+W1 rerun,0.001,2 Matched,energy_both_devices,Break-even point,"Break-even point, beyond the measured number of queries",True,137972,73440.3,1.8787,True,1.82593,1.07066,0.980594,20261224T210133Z-analyze
+W1 rerun,0.001,2 Matched,time,Break-even point,"Break-even point, beyond the measured number of queries",True,43041.9,22831,1.88524,True,1.84585,1.03542,0.981218,20261224T210133Z-analyze
+W1 rerun,0.001,3 Reuse,energy_both_devices,Break-even point,"Break-even point, beyond the measured number of queries",True,1.32783e+06,817794,1.62368,True,1.82593,1.07066,1.09669,20261224T210142Z-analyze
+W1 rerun,0.001,3 Reuse,time,Break-even point,"Break-even point, beyond the measured number of queries",True,277444,169048,1.64121,True,1.84585,1.03542,1.105,20261224T210142Z-analyze
+W1 rerun,0.001,4 Stored map,energy_both_devices,No break-even point: a PINN query costs more,No break-even point: a PINN query costs more,True,,,,True,1.82593,1.07066,1.04212,20261224T210152Z-analyze
+W1 rerun,0.001,4 Stored map,time,Break-even point,"Break-even point, beyond the measured number of queries",True,1.14686e+06,646289,1.77453,True,1.84585,1.03542,1.03794,20261224T210152Z-analyze
+W1 rerun,0.001,5 Direct,energy_both_devices,No break-even point: a PINN query costs more,No break-even point: a PINN query costs more,True,,,,True,1.82593,1.07066,0.978279,20261224T210201Z-analyze
+W1 rerun,0.001,5 Direct,time,No break-even point: a PINN query costs more,No break-even point: a PINN query costs more,True,,,,True,1.84585,1.03542,0.977438,20261224T210201Z-analyze

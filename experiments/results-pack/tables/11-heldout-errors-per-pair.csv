@@ -1,0 +1,501 @@
+run_id,campaign,workload,target,method,solver_step,seed,pair,h_top,h_bottom,error,meets_target
+20261223T194603Z-gate-pinn,W1 first run,W1,0.01,pinn,,0,0,333.33,333.33,0.00037483,True
+20261223T194603Z-gate-pinn,W1 first run,W1,0.01,pinn,,0,1,333.33,1000,0.000652598,True
+20261223T194603Z-gate-pinn,W1 first run,W1,0.01,pinn,,0,2,1000,333.33,0.000633369,True
+20261223T194603Z-gate-pinn,W1 first run,W1,0.01,pinn,,0,3,1000,1000,0.00123586,True
+20261223T194603Z-gate-pinn,W1 first run,W1,0.01,pinn,,0,4,986.102,995.566,0.00120694,True
+20261223T194603Z-gate-pinn,W1 first run,W1,0.01,pinn,,0,5,542.286,378.481,0.000393519,True
+20261223T194603Z-gate-pinn,W1 first run,W1,0.01,pinn,,0,6,463.671,704.796,0.000513572,True
+20261223T194603Z-gate-pinn,W1 first run,W1,0.01,pinn,,0,7,730.714,587.869,0.000553942,True
+20261223T194603Z-gate-pinn,W1 first run,W1,0.01,pinn,,0,8,763.24,775.409,0.000698204,True
+20261223T194603Z-gate-pinn,W1 first run,W1,0.01,pinn,,0,9,373.71,517.856,0.000449836,True
+20261223T194603Z-gate-pinn,W1 first run,W1,0.01,pinn,,0,10,618.982,898.86,0.000655919,True
+20261223T194603Z-gate-pinn,W1 first run,W1,0.01,pinn,,0,11,851.932,474.484,0.000585883,True
+20261223T194603Z-gate-pinn,W1 first run,W1,0.01,pinn,,0,12,891.197,720.978,0.00080325,True
+20261223T194603Z-gate-pinn,W1 first run,W1,0.01,pinn,,0,13,658.004,655.612,0.000543531,True
+20261223T194603Z-gate-pinn,W1 first run,W1,0.01,pinn,,0,14,413.056,927.607,0.000609259,True
+20261223T194603Z-gate-pinn,W1 first run,W1,0.01,pinn,,0,15,802.181,362.394,0.000482742,True
+20261223T194603Z-gate-pinn,W1 first run,W1,0.01,pinn,,0,16,691.447,842.03,0.000675708,True
+20261223T194603Z-gate-pinn,W1 first run,W1,0.01,pinn,,0,17,424.649,448.693,0.000418813,True
+20261223T194603Z-gate-pinn,W1 first run,W1,0.01,pinn,,0,18,502.937,801.417,0.00055715,True
+20261223T194603Z-gate-pinn,W1 first run,W1,0.01,pinn,,0,19,947.162,574.593,0.000755476,True
+20261223T194618Z-gate-pinn,W1 first run,W1,0.01,pinn,,1,0,333.33,333.33,0.00030671,True
+20261223T194618Z-gate-pinn,W1 first run,W1,0.01,pinn,,1,1,333.33,1000,0.000568422,True
+20261223T194618Z-gate-pinn,W1 first run,W1,0.01,pinn,,1,2,1000,333.33,0.000693752,True
+20261223T194618Z-gate-pinn,W1 first run,W1,0.01,pinn,,1,3,1000,1000,0.00137632,True
+20261223T194618Z-gate-pinn,W1 first run,W1,0.01,pinn,,1,4,986.102,995.566,0.00134377,True
+20261223T194618Z-gate-pinn,W1 first run,W1,0.01,pinn,,1,5,542.286,378.481,0.000334427,True
+20261223T194618Z-gate-pinn,W1 first run,W1,0.01,pinn,,1,6,463.671,704.796,0.000441773,True
+20261223T194618Z-gate-pinn,W1 first run,W1,0.01,pinn,,1,7,730.714,587.869,0.0005619,True
+20261223T194618Z-gate-pinn,W1 first run,W1,0.01,pinn,,1,8,763.24,775.409,0.000741519,True
+20261223T194618Z-gate-pinn,W1 first run,W1,0.01,pinn,,1,9,373.71,517.856,0.000366129,True
+20261223T194618Z-gate-pinn,W1 first run,W1,0.01,pinn,,1,10,618.982,898.86,0.000662302,True
+20261223T194618Z-gate-pinn,W1 first run,W1,0.01,pinn,,1,11,851.932,474.484,0.000619981,True
+20261223T194618Z-gate-pinn,W1 first run,W1,0.01,pinn,,1,12,891.197,720.978,0.000877576,True
+20261223T194618Z-gate-pinn,W1 first run,W1,0.01,pinn,,1,13,658.004,655.612,0.000533029,True
+20261223T194618Z-gate-pinn,W1 first run,W1,0.01,pinn,,1,14,413.056,927.607,0.000539343,True
+20261223T194618Z-gate-pinn,W1 first run,W1,0.01,pinn,,1,15,802.181,362.394,0.000495009,True
+20261223T194618Z-gate-pinn,W1 first run,W1,0.01,pinn,,1,16,691.447,842.03,0.00070274,True
+20261223T194618Z-gate-pinn,W1 first run,W1,0.01,pinn,,1,17,424.649,448.693,0.000340974,True
+20261223T194618Z-gate-pinn,W1 first run,W1,0.01,pinn,,1,18,502.937,801.417,0.000504652,True
+20261223T194618Z-gate-pinn,W1 first run,W1,0.01,pinn,,1,19,947.162,574.593,0.000825068,True
+20261223T194632Z-gate-pinn,W1 first run,W1,0.01,pinn,,2,0,333.33,333.33,0.000424277,True
+20261223T194632Z-gate-pinn,W1 first run,W1,0.01,pinn,,2,1,333.33,1000,0.000698707,True
+20261223T194632Z-gate-pinn,W1 first run,W1,0.01,pinn,,2,2,1000,333.33,0.000621157,True
+20261223T194632Z-gate-pinn,W1 first run,W1,0.01,pinn,,2,3,1000,1000,0.00116852,True
+20261223T194632Z-gate-pinn,W1 first run,W1,0.01,pinn,,2,4,986.102,995.566,0.00114152,True
+20261223T194632Z-gate-pinn,W1 first run,W1,0.01,pinn,,2,5,542.286,378.481,0.000441212,True
+20261223T194632Z-gate-pinn,W1 first run,W1,0.01,pinn,,2,6,463.671,704.796,0.000559206,True
+20261223T194632Z-gate-pinn,W1 first run,W1,0.01,pinn,,2,7,730.714,587.869,0.000565575,True
+20261223T194632Z-gate-pinn,W1 first run,W1,0.01,pinn,,2,8,763.24,775.409,0.000687096,True
+20261223T194632Z-gate-pinn,W1 first run,W1,0.01,pinn,,2,9,373.71,517.856,0.000502852,True
+20261223T194632Z-gate-pinn,W1 first run,W1,0.01,pinn,,2,10,618.982,898.86,0.000661403,True
+20261223T194632Z-gate-pinn,W1 first run,W1,0.01,pinn,,2,11,851.932,474.484,0.000585691,True
+20261223T194632Z-gate-pinn,W1 first run,W1,0.01,pinn,,2,12,891.197,720.978,0.000775895,True
+20261223T194632Z-gate-pinn,W1 first run,W1,0.01,pinn,,2,13,658.004,655.612,0.000562981,True
+20261223T194632Z-gate-pinn,W1 first run,W1,0.01,pinn,,2,14,413.056,927.607,0.000650029,True
+20261223T194632Z-gate-pinn,W1 first run,W1,0.01,pinn,,2,15,802.181,362.394,0.000498601,True
+20261223T194632Z-gate-pinn,W1 first run,W1,0.01,pinn,,2,16,691.447,842.03,0.000671895,True
+20261223T194632Z-gate-pinn,W1 first run,W1,0.01,pinn,,2,17,424.649,448.693,0.000470832,True
+20261223T194632Z-gate-pinn,W1 first run,W1,0.01,pinn,,2,18,502.937,801.417,0.000592732,True
+20261223T194632Z-gate-pinn,W1 first run,W1,0.01,pinn,,2,19,947.162,574.593,0.000732834,True
+20261223T194644Z-gate-classical,W1 first run,W1,0.01,classical,,,0,333.33,333.33,0.00136594,True
+20261223T194644Z-gate-classical,W1 first run,W1,0.01,classical,,,1,333.33,1000,0.00278296,True
+20261223T194644Z-gate-classical,W1 first run,W1,0.01,classical,,,2,1000,333.33,0.00241897,True
+20261223T194644Z-gate-classical,W1 first run,W1,0.01,classical,,,3,1000,1000,0.00392455,True
+20261223T194644Z-gate-classical,W1 first run,W1,0.01,classical,,,4,986.102,995.566,0.00389428,True
+20261223T194644Z-gate-classical,W1 first run,W1,0.01,classical,,,5,542.286,378.481,0.00183108,True
+20261223T194644Z-gate-classical,W1 first run,W1,0.01,classical,,,6,463.671,704.796,0.00240339,True
+20261223T194644Z-gate-classical,W1 first run,W1,0.01,classical,,,7,730.714,587.869,0.00259919,True
+20261223T194644Z-gate-classical,W1 first run,W1,0.01,classical,,,8,763.24,775.409,0.00306532,True
+20261223T194644Z-gate-classical,W1 first run,W1,0.01,classical,,,9,373.71,517.856,0.00183715,True
+20261223T194644Z-gate-classical,W1 first run,W1,0.01,classical,,,10,618.982,898.86,0.00309706,True
+20261223T194644Z-gate-classical,W1 first run,W1,0.01,classical,,,11,851.932,474.484,0.00253051,True
+20261223T194644Z-gate-classical,W1 first run,W1,0.01,classical,,,12,891.197,720.978,0.00314106,True
+20261223T194644Z-gate-classical,W1 first run,W1,0.01,classical,,,13,658.004,655.612,0.00263169,True
+20261223T194644Z-gate-classical,W1 first run,W1,0.01,classical,,,14,413.056,927.607,0.00278562,True
+20261223T194644Z-gate-classical,W1 first run,W1,0.01,classical,,,15,802.181,362.394,0.00220476,True
+20261223T194644Z-gate-classical,W1 first run,W1,0.01,classical,,,16,691.447,842.03,0.00309545,True
+20261223T194644Z-gate-classical,W1 first run,W1,0.01,classical,,,17,424.649,448.693,0.0017807,True
+20261223T194644Z-gate-classical,W1 first run,W1,0.01,classical,,,18,502.937,801.417,0.00268218,True
+20261223T194644Z-gate-classical,W1 first run,W1,0.01,classical,,,19,947.162,574.593,0.00289397,True
+20261223T194657Z-gate-pinn,W1 first run,W1,0.001,pinn,,0,0,333.33,333.33,0.000289693,True
+20261223T194657Z-gate-pinn,W1 first run,W1,0.001,pinn,,0,1,333.33,1000,0.000387592,True
+20261223T194657Z-gate-pinn,W1 first run,W1,0.001,pinn,,0,2,1000,333.33,0.000495439,True
+20261223T194657Z-gate-pinn,W1 first run,W1,0.001,pinn,,0,3,1000,1000,0.00103029,False
+20261223T194657Z-gate-pinn,W1 first run,W1,0.001,pinn,,0,4,986.102,995.566,0.000998889,True
+20261223T194657Z-gate-pinn,W1 first run,W1,0.001,pinn,,0,5,542.286,378.481,0.000243629,True
+20261223T194657Z-gate-pinn,W1 first run,W1,0.001,pinn,,0,6,463.671,704.796,0.000293711,True
+20261223T194657Z-gate-pinn,W1 first run,W1,0.001,pinn,,0,7,730.714,587.869,0.000342601,True
+20261223T194657Z-gate-pinn,W1 first run,W1,0.001,pinn,,0,8,763.24,775.409,0.000460739,True
+20261223T194657Z-gate-pinn,W1 first run,W1,0.001,pinn,,0,9,373.71,517.856,0.00031686,True
+20261223T194657Z-gate-pinn,W1 first run,W1,0.001,pinn,,0,10,618.982,898.86,0.000360063,True
+20261223T194657Z-gate-pinn,W1 first run,W1,0.001,pinn,,0,11,851.932,474.484,0.000412867,True
+20261223T194657Z-gate-pinn,W1 first run,W1,0.001,pinn,,0,12,891.197,720.978,0.000605733,True
+20261223T194657Z-gate-pinn,W1 first run,W1,0.001,pinn,,0,13,658.004,655.612,0.000308593,True
+20261223T194657Z-gate-pinn,W1 first run,W1,0.001,pinn,,0,14,413.056,927.607,0.000333019,True
+20261223T194657Z-gate-pinn,W1 first run,W1,0.001,pinn,,0,15,802.181,362.394,0.000317406,True
+20261223T194657Z-gate-pinn,W1 first run,W1,0.001,pinn,,0,16,691.447,842.03,0.000407664,True
+20261223T194657Z-gate-pinn,W1 first run,W1,0.001,pinn,,0,17,424.649,448.693,0.000286648,True
+20261223T194657Z-gate-pinn,W1 first run,W1,0.001,pinn,,0,18,502.937,801.417,0.000292146,True
+20261223T194657Z-gate-pinn,W1 first run,W1,0.001,pinn,,0,19,947.162,574.593,0.000587146,True
+20261223T194711Z-gate-pinn,W1 first run,W1,0.001,pinn,,1,0,333.33,333.33,0.000304563,True
+20261223T194711Z-gate-pinn,W1 first run,W1,0.001,pinn,,1,1,333.33,1000,0.000395129,True
+20261223T194711Z-gate-pinn,W1 first run,W1,0.001,pinn,,1,2,1000,333.33,0.00045238,True
+20261223T194711Z-gate-pinn,W1 first run,W1,0.001,pinn,,1,3,1000,1000,0.000934723,True
+20261223T194711Z-gate-pinn,W1 first run,W1,0.001,pinn,,1,4,986.102,995.566,0.000903868,True
+20261223T194711Z-gate-pinn,W1 first run,W1,0.001,pinn,,1,5,542.286,378.481,0.000250623,True
+20261223T194711Z-gate-pinn,W1 first run,W1,0.001,pinn,,1,6,463.671,704.796,0.000288194,True
+20261223T194711Z-gate-pinn,W1 first run,W1,0.001,pinn,,1,7,730.714,587.869,0.000292993,True
+20261223T194711Z-gate-pinn,W1 first run,W1,0.001,pinn,,1,8,763.24,775.409,0.000387628,True
+20261223T194711Z-gate-pinn,W1 first run,W1,0.001,pinn,,1,9,373.71,517.856,0.00032824,True
+20261223T194711Z-gate-pinn,W1 first run,W1,0.001,pinn,,1,10,618.982,898.86,0.000293938,True
+20261223T194711Z-gate-pinn,W1 first run,W1,0.001,pinn,,1,11,851.932,474.484,0.000364422,True
+20261223T194711Z-gate-pinn,W1 first run,W1,0.001,pinn,,1,12,891.197,720.978,0.00053078,True
+20261223T194711Z-gate-pinn,W1 first run,W1,0.001,pinn,,1,13,658.004,655.612,0.000262186,True
+20261223T194711Z-gate-pinn,W1 first run,W1,0.001,pinn,,1,14,413.056,927.607,0.000325792,True
+20261223T194711Z-gate-pinn,W1 first run,W1,0.001,pinn,,1,15,802.181,362.394,0.000288431,True
+20261223T194711Z-gate-pinn,W1 first run,W1,0.001,pinn,,1,16,691.447,842.03,0.000335189,True
+20261223T194711Z-gate-pinn,W1 first run,W1,0.001,pinn,,1,17,424.649,448.693,0.000298035,True
+20261223T194711Z-gate-pinn,W1 first run,W1,0.001,pinn,,1,18,502.937,801.417,0.000269147,True
+20261223T194711Z-gate-pinn,W1 first run,W1,0.001,pinn,,1,19,947.162,574.593,0.00052254,True
+20261223T194726Z-gate-pinn,W1 first run,W1,0.001,pinn,,2,0,333.33,333.33,0.0002472,True
+20261223T194726Z-gate-pinn,W1 first run,W1,0.001,pinn,,2,1,333.33,1000,0.000462331,True
+20261223T194726Z-gate-pinn,W1 first run,W1,0.001,pinn,,2,2,1000,333.33,0.000653097,True
+20261223T194726Z-gate-pinn,W1 first run,W1,0.001,pinn,,2,3,1000,1000,0.00136358,False
+20261223T194726Z-gate-pinn,W1 first run,W1,0.001,pinn,,2,4,986.102,995.566,0.00133012,False
+20261223T194726Z-gate-pinn,W1 first run,W1,0.001,pinn,,2,5,542.286,378.481,0.000269521,True
+20261223T194726Z-gate-pinn,W1 first run,W1,0.001,pinn,,2,6,463.671,704.796,0.000357792,True
+20261223T194726Z-gate-pinn,W1 first run,W1,0.001,pinn,,2,7,730.714,587.869,0.000512171,True
+20261223T194726Z-gate-pinn,W1 first run,W1,0.001,pinn,,2,8,763.24,775.409,0.000701464,True
+20261223T194726Z-gate-pinn,W1 first run,W1,0.001,pinn,,2,9,373.71,517.856,0.000286205,True
+20261223T194726Z-gate-pinn,W1 first run,W1,0.001,pinn,,2,10,618.982,898.86,0.000607732,True
+20261223T194726Z-gate-pinn,W1 first run,W1,0.001,pinn,,2,11,851.932,474.484,0.000577837,True
+20261223T194726Z-gate-pinn,W1 first run,W1,0.001,pinn,,2,12,891.197,720.978,0.000846905,True
+20261223T194726Z-gate-pinn,W1 first run,W1,0.001,pinn,,2,13,658.004,655.612,0.000476166,True
+20261223T194726Z-gate-pinn,W1 first run,W1,0.001,pinn,,2,14,413.056,927.607,0.000447693,True
+20261223T194726Z-gate-pinn,W1 first run,W1,0.001,pinn,,2,15,802.181,362.394,0.000446573,True
+20261223T194726Z-gate-pinn,W1 first run,W1,0.001,pinn,,2,16,691.447,842.03,0.000656584,True
+20261223T194726Z-gate-pinn,W1 first run,W1,0.001,pinn,,2,17,424.649,448.693,0.000267991,True
+20261223T194726Z-gate-pinn,W1 first run,W1,0.001,pinn,,2,18,502.937,801.417,0.000426796,True
+20261223T194726Z-gate-pinn,W1 first run,W1,0.001,pinn,,2,19,947.162,574.593,0.000792504,True
+20261223T194738Z-gate-classical,W1 first run,W1,0.001,classical,,,0,333.33,333.33,0.000347174,True
+20261223T194738Z-gate-classical,W1 first run,W1,0.001,classical,,,1,333.33,1000,0.000698948,True
+20261223T194738Z-gate-classical,W1 first run,W1,0.001,classical,,,2,1000,333.33,0.000599293,True
+20261223T194738Z-gate-classical,W1 first run,W1,0.001,classical,,,3,1000,1000,0.000973605,True
+20261223T194738Z-gate-classical,W1 first run,W1,0.001,classical,,,4,986.102,995.566,0.000966081,True
+20261223T194738Z-gate-classical,W1 first run,W1,0.001,classical,,,5,542.286,378.481,0.000459974,True
+20261223T194738Z-gate-classical,W1 first run,W1,0.001,classical,,,6,463.671,704.796,0.000604071,True
+20261223T194738Z-gate-classical,W1 first run,W1,0.001,classical,,,7,730.714,587.869,0.000647254,True
+20261223T194738Z-gate-classical,W1 first run,W1,0.001,classical,,,8,763.24,775.409,0.000759004,True
+20261223T194738Z-gate-classical,W1 first run,W1,0.001,classical,,,9,373.71,517.856,0.000465744,True
+20261223T194738Z-gate-classical,W1 first run,W1,0.001,classical,,,10,618.982,898.86,0.000771099,True
+20261223T194738Z-gate-classical,W1 first run,W1,0.001,classical,,,11,851.932,474.484,0.00062874,True
+20261223T194738Z-gate-classical,W1 first run,W1,0.001,classical,,,12,891.197,720.978,0.000775735,True
+20261223T194738Z-gate-classical,W1 first run,W1,0.001,classical,,,13,658.004,655.612,0.000656223,True
+20261223T194738Z-gate-classical,W1 first run,W1,0.001,classical,,,14,413.056,927.607,0.000697722,True
+20261223T194738Z-gate-classical,W1 first run,W1,0.001,classical,,,15,802.181,362.394,0.000547642,True
+20261223T194738Z-gate-classical,W1 first run,W1,0.001,classical,,,16,691.447,842.03,0.000768118,True
+20261223T194738Z-gate-classical,W1 first run,W1,0.001,classical,,,17,424.649,448.693,0.000450009,True
+20261223T194738Z-gate-classical,W1 first run,W1,0.001,classical,,,18,502.937,801.417,0.000670766,True
+20261223T194738Z-gate-classical,W1 first run,W1,0.001,classical,,,19,947.162,574.593,0.000717978,True
+20261224T193546Z-gate-classical,W1 rerun,W1,0.01,classical,1 Fine grid,,0,333.33,333.33,1.96569e-05,True
+20261224T193546Z-gate-classical,W1 rerun,W1,0.01,classical,1 Fine grid,,1,333.33,1000,4.00538e-05,True
+20261224T193546Z-gate-classical,W1 rerun,W1,0.01,classical,1 Fine grid,,2,1000,333.33,3.48591e-05,True
+20261224T193546Z-gate-classical,W1 rerun,W1,0.01,classical,1 Fine grid,,3,1000,1000,5.67676e-05,True
+20261224T193546Z-gate-classical,W1 rerun,W1,0.01,classical,1 Fine grid,,4,986.102,995.566,5.6339e-05,True
+20261224T193546Z-gate-classical,W1 rerun,W1,0.01,classical,1 Fine grid,,5,542.286,378.481,2.64129e-05,True
+20261224T193546Z-gate-classical,W1 rerun,W1,0.01,classical,1 Fine grid,,6,463.671,704.796,3.46063e-05,True
+20261224T193546Z-gate-classical,W1 rerun,W1,0.01,classical,1 Fine grid,,7,730.714,587.869,3.75625e-05,True
+20261224T193546Z-gate-classical,W1 rerun,W1,0.01,classical,1 Fine grid,,8,763.24,775.409,4.42775e-05,True
+20261224T193546Z-gate-classical,W1 rerun,W1,0.01,classical,1 Fine grid,,9,373.71,517.856,2.64738e-05,True
+20261224T193546Z-gate-classical,W1 rerun,W1,0.01,classical,1 Fine grid,,10,618.982,898.86,4.47411e-05,True
+20261224T193546Z-gate-classical,W1 rerun,W1,0.01,classical,1 Fine grid,,11,851.932,474.484,3.65064e-05,True
+20261224T193546Z-gate-classical,W1 rerun,W1,0.01,classical,1 Fine grid,,12,891.197,720.978,4.5407e-05,True
+20261224T193546Z-gate-classical,W1 rerun,W1,0.01,classical,1 Fine grid,,13,658.004,655.612,3.79754e-05,True
+20261224T193546Z-gate-classical,W1 rerun,W1,0.01,classical,1 Fine grid,,14,413.056,927.607,4.01301e-05,True
+20261224T193546Z-gate-classical,W1 rerun,W1,0.01,classical,1 Fine grid,,15,802.181,362.394,3.17999e-05,True
+20261224T193546Z-gate-classical,W1 rerun,W1,0.01,classical,1 Fine grid,,16,691.447,842.03,4.46951e-05,True
+20261224T193546Z-gate-classical,W1 rerun,W1,0.01,classical,1 Fine grid,,17,424.649,448.693,2.56702e-05,True
+20261224T193546Z-gate-classical,W1 rerun,W1,0.01,classical,1 Fine grid,,18,502.937,801.417,3.86416e-05,True
+20261224T193546Z-gate-classical,W1 rerun,W1,0.01,classical,1 Fine grid,,19,947.162,574.593,4.17788e-05,True
+20261224T193710Z-gate-pinn,W1 rerun,W1,0.01,pinn,,0,0,333.33,333.33,0.00227426,True
+20261224T193710Z-gate-pinn,W1 rerun,W1,0.01,pinn,,0,1,333.33,1000,0.0045274,True
+20261224T193710Z-gate-pinn,W1 rerun,W1,0.01,pinn,,0,2,1000,333.33,0.0038766,True
+20261224T193710Z-gate-pinn,W1 rerun,W1,0.01,pinn,,0,3,1000,1000,0.00621438,True
+20261224T193710Z-gate-pinn,W1 rerun,W1,0.01,pinn,,0,4,986.102,995.566,0.00616621,True
+20261224T193710Z-gate-pinn,W1 rerun,W1,0.01,pinn,,0,5,542.286,378.481,0.00298024,True
+20261224T193710Z-gate-pinn,W1 rerun,W1,0.01,pinn,,0,6,463.671,704.796,0.00386825,True
+20261224T193710Z-gate-pinn,W1 rerun,W1,0.01,pinn,,0,7,730.714,587.869,0.00413921,True
+20261224T193710Z-gate-pinn,W1 rerun,W1,0.01,pinn,,0,8,763.24,775.409,0.00486458,True
+20261224T193710Z-gate-pinn,W1 rerun,W1,0.01,pinn,,0,9,373.71,517.856,0.00299842,True
+20261224T193710Z-gate-pinn,W1 rerun,W1,0.01,pinn,,0,10,618.982,898.86,0.0049328,True
+20261224T193710Z-gate-pinn,W1 rerun,W1,0.01,pinn,,0,11,851.932,474.484,0.00402757,True
+20261224T193710Z-gate-pinn,W1 rerun,W1,0.01,pinn,,0,12,891.197,720.978,0.00497197,True
+20261224T193710Z-gate-pinn,W1 rerun,W1,0.01,pinn,,0,13,658.004,655.612,0.00419682,True
+20261224T193710Z-gate-pinn,W1 rerun,W1,0.01,pinn,,0,14,413.056,927.607,0.00448638,True
+20261224T193710Z-gate-pinn,W1 rerun,W1,0.01,pinn,,0,15,802.181,362.394,0.00354631,True
+20261224T193710Z-gate-pinn,W1 rerun,W1,0.01,pinn,,0,16,691.447,842.03,0.00492038,True
+20261224T193710Z-gate-pinn,W1 rerun,W1,0.01,pinn,,0,17,424.649,448.693,0.00290343,True
+20261224T193710Z-gate-pinn,W1 rerun,W1,0.01,pinn,,0,18,502.937,801.417,0.00429897,True
+20261224T193710Z-gate-pinn,W1 rerun,W1,0.01,pinn,,0,19,947.162,574.593,0.00458109,True
+20261224T193728Z-gate-pinn,W1 rerun,W1,0.01,pinn,,1,0,333.33,333.33,0.00223627,True
+20261224T193728Z-gate-pinn,W1 rerun,W1,0.01,pinn,,1,1,333.33,1000,0.00452599,True
+20261224T193728Z-gate-pinn,W1 rerun,W1,0.01,pinn,,1,2,1000,333.33,0.00382893,True
+20261224T193728Z-gate-pinn,W1 rerun,W1,0.01,pinn,,1,3,1000,1000,0.00624244,True
+20261224T193728Z-gate-pinn,W1 rerun,W1,0.01,pinn,,1,4,986.102,995.566,0.00619404,True
+20261224T193728Z-gate-pinn,W1 rerun,W1,0.01,pinn,,1,5,542.286,378.481,0.00294415,True
+20261224T193728Z-gate-pinn,W1 rerun,W1,0.01,pinn,,1,6,463.671,704.796,0.00387384,True
+20261224T193728Z-gate-pinn,W1 rerun,W1,0.01,pinn,,1,7,730.714,587.869,0.00413748,True
+20261224T193728Z-gate-pinn,W1 rerun,W1,0.01,pinn,,1,8,763.24,775.409,0.00487965,True
+20261224T193728Z-gate-pinn,W1 rerun,W1,0.01,pinn,,1,9,373.71,517.856,0.00298436,True
+20261224T193728Z-gate-pinn,W1 rerun,W1,0.01,pinn,,1,10,618.982,898.86,0.00495333,True
+20261224T193728Z-gate-pinn,W1 rerun,W1,0.01,pinn,,1,11,851.932,474.484,0.00401215,True
+20261224T193728Z-gate-pinn,W1 rerun,W1,0.01,pinn,,1,12,891.197,720.978,0.00498523,True
+20261224T193728Z-gate-pinn,W1 rerun,W1,0.01,pinn,,1,13,658.004,655.612,0.00420104,True
+20261224T193728Z-gate-pinn,W1 rerun,W1,0.01,pinn,,1,14,413.056,927.607,0.00450125,True
+20261224T193728Z-gate-pinn,W1 rerun,W1,0.01,pinn,,1,15,802.181,362.394,0.0035052,True
+20261224T193728Z-gate-pinn,W1 rerun,W1,0.01,pinn,,1,16,691.447,842.03,0.00493866,True
+20261224T193728Z-gate-pinn,W1 rerun,W1,0.01,pinn,,1,17,424.649,448.693,0.00288184,True
+20261224T193728Z-gate-pinn,W1 rerun,W1,0.01,pinn,,1,18,502.937,801.417,0.00431214,True
+20261224T193728Z-gate-pinn,W1 rerun,W1,0.01,pinn,,1,19,947.162,574.593,0.00458196,True
+20261224T193746Z-gate-pinn,W1 rerun,W1,0.01,pinn,,2,0,333.33,333.33,0.00232862,True
+20261224T193746Z-gate-pinn,W1 rerun,W1,0.01,pinn,,2,1,333.33,1000,0.00478702,True
+20261224T193746Z-gate-pinn,W1 rerun,W1,0.01,pinn,,2,2,1000,333.33,0.00417324,True
+20261224T193746Z-gate-pinn,W1 rerun,W1,0.01,pinn,,2,3,1000,1000,0.00674519,True
+20261224T193746Z-gate-pinn,W1 rerun,W1,0.01,pinn,,2,4,986.102,995.566,0.00668672,True
+20261224T193746Z-gate-pinn,W1 rerun,W1,0.01,pinn,,2,5,542.286,378.481,0.00307324,True
+20261224T193746Z-gate-pinn,W1 rerun,W1,0.01,pinn,,2,6,463.671,704.796,0.00403449,True
+20261224T193746Z-gate-pinn,W1 rerun,W1,0.01,pinn,,2,7,730.714,587.869,0.00435568,True
+20261224T193746Z-gate-pinn,W1 rerun,W1,0.01,pinn,,2,8,763.24,775.409,0.00516804,True
+20261224T193746Z-gate-pinn,W1 rerun,W1,0.01,pinn,,2,9,373.71,517.856,0.00309461,True
+20261224T193746Z-gate-pinn,W1 rerun,W1,0.01,pinn,,2,10,618.982,898.86,0.00521918,True
+20261224T193746Z-gate-pinn,W1 rerun,W1,0.01,pinn,,2,11,851.932,474.484,0.00426268,True
+20261224T193746Z-gate-pinn,W1 rerun,W1,0.01,pinn,,2,12,891.197,720.978,0.00531752,True
+20261224T193746Z-gate-pinn,W1 rerun,W1,0.01,pinn,,2,13,658.004,655.612,0.00440714,True
+20261224T193746Z-gate-pinn,W1 rerun,W1,0.01,pinn,,2,14,413.056,927.607,0.00472296,True
+20261224T193746Z-gate-pinn,W1 rerun,W1,0.01,pinn,,2,15,802.181,362.394,0.00374036,True
+20261224T193746Z-gate-pinn,W1 rerun,W1,0.01,pinn,,2,16,691.447,842.03,0.00521649,True
+20261224T193746Z-gate-pinn,W1 rerun,W1,0.01,pinn,,2,17,424.649,448.693,0.00298432,True
+20261224T193746Z-gate-pinn,W1 rerun,W1,0.01,pinn,,2,18,502.937,801.417,0.00450843,True
+20261224T193746Z-gate-pinn,W1 rerun,W1,0.01,pinn,,2,19,947.162,574.593,0.00489628,True
+20261224T193801Z-gate-classical,W1 rerun,W1,0.01,classical,2 Matched,,0,333.33,333.33,0.00315605,True
+20261224T193801Z-gate-classical,W1 rerun,W1,0.01,classical,2 Matched,,1,333.33,1000,0.00643196,True
+20261224T193801Z-gate-classical,W1 rerun,W1,0.01,classical,2 Matched,,2,1000,333.33,0.00560521,True
+20261224T193801Z-gate-classical,W1 rerun,W1,0.01,classical,2 Matched,,3,1000,1000,0.00912573,True
+20261224T193801Z-gate-classical,W1 rerun,W1,0.01,classical,2 Matched,,4,986.102,995.566,0.00905474,True
+20261224T193801Z-gate-classical,W1 rerun,W1,0.01,classical,2 Matched,,5,542.286,378.481,0.00424,True
+20261224T193801Z-gate-classical,W1 rerun,W1,0.01,classical,2 Matched,,6,463.671,704.796,0.00556732,True
+20261224T193801Z-gate-classical,W1 rerun,W1,0.01,classical,2 Matched,,7,730.714,587.869,0.00603064,True
+20261224T193801Z-gate-classical,W1 rerun,W1,0.01,classical,2 Matched,,8,763.24,775.409,0.00711739,True
+20261224T193801Z-gate-classical,W1 rerun,W1,0.01,classical,2 Matched,,9,373.71,517.856,0.00424989,True
+20261224T193801Z-gate-classical,W1 rerun,W1,0.01,classical,2 Matched,,10,618.982,898.86,0.00718478,True
+20261224T193801Z-gate-classical,W1 rerun,W1,0.01,classical,2 Matched,,11,851.932,474.484,0.00586982,True
+20261224T193801Z-gate-classical,W1 rerun,W1,0.01,classical,2 Matched,,12,891.197,720.978,0.00729611,True
+20261224T193801Z-gate-classical,W1 rerun,W1,0.01,classical,2 Matched,,13,658.004,655.612,0.00610525,True
+20261224T193801Z-gate-classical,W1 rerun,W1,0.01,classical,2 Matched,,14,413.056,927.607,0.00644758,True
+20261224T193801Z-gate-classical,W1 rerun,W1,0.01,classical,2 Matched,,15,802.181,362.394,0.00510963,True
+20261224T193801Z-gate-classical,W1 rerun,W1,0.01,classical,2 Matched,,16,691.447,842.03,0.00718494,True
+20261224T193801Z-gate-classical,W1 rerun,W1,0.01,classical,2 Matched,,17,424.649,448.693,0.00412077,True
+20261224T193801Z-gate-classical,W1 rerun,W1,0.01,classical,2 Matched,,18,502.937,801.417,0.00621588,True
+20261224T193801Z-gate-classical,W1 rerun,W1,0.01,classical,2 Matched,,19,947.162,574.593,0.00671835,True
+20261224T193816Z-gate-classical,W1 rerun,W1,0.01,classical,3 Reuse,,0,333.33,333.33,0.00316594,True
+20261224T193816Z-gate-classical,W1 rerun,W1,0.01,classical,3 Reuse,,1,333.33,1000,0.00644609,True
+20261224T193816Z-gate-classical,W1 rerun,W1,0.01,classical,3 Reuse,,2,1000,333.33,0.00561655,True
+20261224T193816Z-gate-classical,W1 rerun,W1,0.01,classical,3 Reuse,,3,1000,1000,0.00916389,True
+20261224T193816Z-gate-classical,W1 rerun,W1,0.01,classical,3 Reuse,,4,986.102,995.566,0.00909045,True
+20261224T193816Z-gate-classical,W1 rerun,W1,0.01,classical,3 Reuse,,5,542.286,378.481,0.00424083,True
+20261224T193816Z-gate-classical,W1 rerun,W1,0.01,classical,3 Reuse,,6,463.671,704.796,0.00557095,True
+20261224T193816Z-gate-classical,W1 rerun,W1,0.01,classical,3 Reuse,,7,730.714,587.869,0.00603125,True
+20261224T193816Z-gate-classical,W1 rerun,W1,0.01,classical,3 Reuse,,8,763.24,775.409,0.00712194,True
+20261224T193816Z-gate-classical,W1 rerun,W1,0.01,classical,3 Reuse,,9,373.71,517.856,0.00425816,True
+20261224T193816Z-gate-classical,W1 rerun,W1,0.01,classical,3 Reuse,,10,618.982,898.86,0.00718681,True
+20261224T193816Z-gate-classical,W1 rerun,W1,0.01,classical,3 Reuse,,11,851.932,474.484,0.00587402,True
+20261224T193816Z-gate-classical,W1 rerun,W1,0.01,classical,3 Reuse,,12,891.197,720.978,0.00730833,True
+20261224T193816Z-gate-classical,W1 rerun,W1,0.01,classical,3 Reuse,,13,658.004,655.612,0.00610507,True
+20261224T193816Z-gate-classical,W1 rerun,W1,0.01,classical,3 Reuse,,14,413.056,927.607,0.00645511,True
+20261224T193816Z-gate-classical,W1 rerun,W1,0.01,classical,3 Reuse,,15,802.181,362.394,0.00511067,True
+20261224T193816Z-gate-classical,W1 rerun,W1,0.01,classical,3 Reuse,,16,691.447,842.03,0.00718766,True
+20261224T193816Z-gate-classical,W1 rerun,W1,0.01,classical,3 Reuse,,17,424.649,448.693,0.00412608,True
+20261224T193816Z-gate-classical,W1 rerun,W1,0.01,classical,3 Reuse,,18,502.937,801.417,0.00621834,True
+20261224T193816Z-gate-classical,W1 rerun,W1,0.01,classical,3 Reuse,,19,947.162,574.593,0.00673132,True
+20261224T193831Z-gate-classical,W1 rerun,W1,0.01,classical,4 Stored map,,0,333.33,333.33,0.00316914,True
+20261224T193831Z-gate-classical,W1 rerun,W1,0.01,classical,4 Stored map,,1,333.33,1000,0.00644482,True
+20261224T193831Z-gate-classical,W1 rerun,W1,0.01,classical,4 Stored map,,2,1000,333.33,0.00561614,True
+20261224T193831Z-gate-classical,W1 rerun,W1,0.01,classical,4 Stored map,,3,1000,1000,0.00917021,True
+20261224T193831Z-gate-classical,W1 rerun,W1,0.01,classical,4 Stored map,,4,986.102,995.566,0.00909638,True
+20261224T193831Z-gate-classical,W1 rerun,W1,0.01,classical,4 Stored map,,5,542.286,378.481,0.00424256,True
+20261224T193831Z-gate-classical,W1 rerun,W1,0.01,classical,4 Stored map,,6,463.671,704.796,0.00557117,True
+20261224T193831Z-gate-classical,W1 rerun,W1,0.01,classical,4 Stored map,,7,730.714,587.869,0.00603129,True
+20261224T193831Z-gate-classical,W1 rerun,W1,0.01,classical,4 Stored map,,8,763.24,775.409,0.00712229,True
+20261224T193831Z-gate-classical,W1 rerun,W1,0.01,classical,4 Stored map,,9,373.71,517.856,0.00426003,True
+20261224T193831Z-gate-classical,W1 rerun,W1,0.01,classical,4 Stored map,,10,618.982,898.86,0.00718683,True
+20261224T193831Z-gate-classical,W1 rerun,W1,0.01,classical,4 Stored map,,11,851.932,474.484,0.00587394,True
+20261224T193831Z-gate-classical,W1 rerun,W1,0.01,classical,4 Stored map,,12,891.197,720.978,0.00730903,True
+20261224T193831Z-gate-classical,W1 rerun,W1,0.01,classical,4 Stored map,,13,658.004,655.612,0.00610509,True
+20261224T193831Z-gate-classical,W1 rerun,W1,0.01,classical,4 Stored map,,14,413.056,927.607,0.00645433,True
+20261224T193831Z-gate-classical,W1 rerun,W1,0.01,classical,4 Stored map,,15,802.181,362.394,0.005111,True
+20261224T193831Z-gate-classical,W1 rerun,W1,0.01,classical,4 Stored map,,16,691.447,842.03,0.00718791,True
+20261224T193831Z-gate-classical,W1 rerun,W1,0.01,classical,4 Stored map,,17,424.649,448.693,0.0041281,True
+20261224T193831Z-gate-classical,W1 rerun,W1,0.01,classical,4 Stored map,,18,502.937,801.417,0.00621807,True
+20261224T193831Z-gate-classical,W1 rerun,W1,0.01,classical,4 Stored map,,19,947.162,574.593,0.00673139,True
+20261224T193847Z-gate-classical,W1 rerun,W1,0.01,classical,4 Stored map,,0,333.33,333.33,0.00316914,True
+20261224T193847Z-gate-classical,W1 rerun,W1,0.01,classical,4 Stored map,,1,333.33,1000,0.00644482,True
+20261224T193847Z-gate-classical,W1 rerun,W1,0.01,classical,4 Stored map,,2,1000,333.33,0.00561614,True
+20261224T193847Z-gate-classical,W1 rerun,W1,0.01,classical,4 Stored map,,3,1000,1000,0.00917021,True
+20261224T193847Z-gate-classical,W1 rerun,W1,0.01,classical,4 Stored map,,4,986.102,995.566,0.00909638,True
+20261224T193847Z-gate-classical,W1 rerun,W1,0.01,classical,4 Stored map,,5,542.286,378.481,0.00424256,True
+20261224T193847Z-gate-classical,W1 rerun,W1,0.01,classical,4 Stored map,,6,463.671,704.796,0.00557117,True
+20261224T193847Z-gate-classical,W1 rerun,W1,0.01,classical,4 Stored map,,7,730.714,587.869,0.00603129,True
+20261224T193847Z-gate-classical,W1 rerun,W1,0.01,classical,4 Stored map,,8,763.24,775.409,0.00712229,True
+20261224T193847Z-gate-classical,W1 rerun,W1,0.01,classical,4 Stored map,,9,373.71,517.856,0.00426003,True
+20261224T193847Z-gate-classical,W1 rerun,W1,0.01,classical,4 Stored map,,10,618.982,898.86,0.00718683,True
+20261224T193847Z-gate-classical,W1 rerun,W1,0.01,classical,4 Stored map,,11,851.932,474.484,0.00587394,True
+20261224T193847Z-gate-classical,W1 rerun,W1,0.01,classical,4 Stored map,,12,891.197,720.978,0.00730903,True
+20261224T193847Z-gate-classical,W1 rerun,W1,0.01,classical,4 Stored map,,13,658.004,655.612,0.00610509,True
+20261224T193847Z-gate-classical,W1 rerun,W1,0.01,classical,4 Stored map,,14,413.056,927.607,0.00645433,True
+20261224T193847Z-gate-classical,W1 rerun,W1,0.01,classical,4 Stored map,,15,802.181,362.394,0.005111,True
+20261224T193847Z-gate-classical,W1 rerun,W1,0.01,classical,4 Stored map,,16,691.447,842.03,0.00718791,True
+20261224T193847Z-gate-classical,W1 rerun,W1,0.01,classical,4 Stored map,,17,424.649,448.693,0.0041281,True
+20261224T193847Z-gate-classical,W1 rerun,W1,0.01,classical,4 Stored map,,18,502.937,801.417,0.00621807,True
+20261224T193847Z-gate-classical,W1 rerun,W1,0.01,classical,4 Stored map,,19,947.162,574.593,0.00673139,True
+20261224T193902Z-gate-classical,W1 rerun,W1,0.01,classical,5 Direct,,0,333.33,333.33,0.00315605,True
+20261224T193902Z-gate-classical,W1 rerun,W1,0.01,classical,5 Direct,,1,333.33,1000,0.00643196,True
+20261224T193902Z-gate-classical,W1 rerun,W1,0.01,classical,5 Direct,,2,1000,333.33,0.00560521,True
+20261224T193902Z-gate-classical,W1 rerun,W1,0.01,classical,5 Direct,,3,1000,1000,0.00912573,True
+20261224T193902Z-gate-classical,W1 rerun,W1,0.01,classical,5 Direct,,4,986.102,995.566,0.00905474,True
+20261224T193902Z-gate-classical,W1 rerun,W1,0.01,classical,5 Direct,,5,542.286,378.481,0.00424,True
+20261224T193902Z-gate-classical,W1 rerun,W1,0.01,classical,5 Direct,,6,463.671,704.796,0.00556732,True
+20261224T193902Z-gate-classical,W1 rerun,W1,0.01,classical,5 Direct,,7,730.714,587.869,0.00603064,True
+20261224T193902Z-gate-classical,W1 rerun,W1,0.01,classical,5 Direct,,8,763.24,775.409,0.00711739,True
+20261224T193902Z-gate-classical,W1 rerun,W1,0.01,classical,5 Direct,,9,373.71,517.856,0.00424989,True
+20261224T193902Z-gate-classical,W1 rerun,W1,0.01,classical,5 Direct,,10,618.982,898.86,0.00718478,True
+20261224T193902Z-gate-classical,W1 rerun,W1,0.01,classical,5 Direct,,11,851.932,474.484,0.00586982,True
+20261224T193902Z-gate-classical,W1 rerun,W1,0.01,classical,5 Direct,,12,891.197,720.978,0.00729611,True
+20261224T193902Z-gate-classical,W1 rerun,W1,0.01,classical,5 Direct,,13,658.004,655.612,0.00610525,True
+20261224T193902Z-gate-classical,W1 rerun,W1,0.01,classical,5 Direct,,14,413.056,927.607,0.00644758,True
+20261224T193902Z-gate-classical,W1 rerun,W1,0.01,classical,5 Direct,,15,802.181,362.394,0.00510963,True
+20261224T193902Z-gate-classical,W1 rerun,W1,0.01,classical,5 Direct,,16,691.447,842.03,0.00718494,True
+20261224T193902Z-gate-classical,W1 rerun,W1,0.01,classical,5 Direct,,17,424.649,448.693,0.00412077,True
+20261224T193902Z-gate-classical,W1 rerun,W1,0.01,classical,5 Direct,,18,502.937,801.417,0.00621588,True
+20261224T193902Z-gate-classical,W1 rerun,W1,0.01,classical,5 Direct,,19,947.162,574.593,0.00671835,True
+20261224T202134Z-gate-classical,W1 rerun,W1,0.001,classical,1 Fine grid,,0,333.33,333.33,1.96569e-05,True
+20261224T202134Z-gate-classical,W1 rerun,W1,0.001,classical,1 Fine grid,,1,333.33,1000,4.00538e-05,True
+20261224T202134Z-gate-classical,W1 rerun,W1,0.001,classical,1 Fine grid,,2,1000,333.33,3.48591e-05,True
+20261224T202134Z-gate-classical,W1 rerun,W1,0.001,classical,1 Fine grid,,3,1000,1000,5.67676e-05,True
+20261224T202134Z-gate-classical,W1 rerun,W1,0.001,classical,1 Fine grid,,4,986.102,995.566,5.6339e-05,True
+20261224T202134Z-gate-classical,W1 rerun,W1,0.001,classical,1 Fine grid,,5,542.286,378.481,2.64129e-05,True
+20261224T202134Z-gate-classical,W1 rerun,W1,0.001,classical,1 Fine grid,,6,463.671,704.796,3.46063e-05,True
+20261224T202134Z-gate-classical,W1 rerun,W1,0.001,classical,1 Fine grid,,7,730.714,587.869,3.75625e-05,True
+20261224T202134Z-gate-classical,W1 rerun,W1,0.001,classical,1 Fine grid,,8,763.24,775.409,4.42775e-05,True
+20261224T202134Z-gate-classical,W1 rerun,W1,0.001,classical,1 Fine grid,,9,373.71,517.856,2.64738e-05,True
+20261224T202134Z-gate-classical,W1 rerun,W1,0.001,classical,1 Fine grid,,10,618.982,898.86,4.47411e-05,True
+20261224T202134Z-gate-classical,W1 rerun,W1,0.001,classical,1 Fine grid,,11,851.932,474.484,3.65064e-05,True
+20261224T202134Z-gate-classical,W1 rerun,W1,0.001,classical,1 Fine grid,,12,891.197,720.978,4.5407e-05,True
+20261224T202134Z-gate-classical,W1 rerun,W1,0.001,classical,1 Fine grid,,13,658.004,655.612,3.79754e-05,True
+20261224T202134Z-gate-classical,W1 rerun,W1,0.001,classical,1 Fine grid,,14,413.056,927.607,4.01301e-05,True
+20261224T202134Z-gate-classical,W1 rerun,W1,0.001,classical,1 Fine grid,,15,802.181,362.394,3.17999e-05,True
+20261224T202134Z-gate-classical,W1 rerun,W1,0.001,classical,1 Fine grid,,16,691.447,842.03,4.46951e-05,True
+20261224T202134Z-gate-classical,W1 rerun,W1,0.001,classical,1 Fine grid,,17,424.649,448.693,2.56702e-05,True
+20261224T202134Z-gate-classical,W1 rerun,W1,0.001,classical,1 Fine grid,,18,502.937,801.417,3.86416e-05,True
+20261224T202134Z-gate-classical,W1 rerun,W1,0.001,classical,1 Fine grid,,19,947.162,574.593,4.17788e-05,True
+20261224T202258Z-gate-pinn,W1 rerun,W1,0.001,pinn,,0,0,333.33,333.33,0.000412818,True
+20261224T202258Z-gate-pinn,W1 rerun,W1,0.001,pinn,,0,1,333.33,1000,0.000600853,True
+20261224T202258Z-gate-pinn,W1 rerun,W1,0.001,pinn,,0,2,1000,333.33,0.000502044,True
+20261224T202258Z-gate-pinn,W1 rerun,W1,0.001,pinn,,0,3,1000,1000,0.000876578,True
+20261224T202258Z-gate-pinn,W1 rerun,W1,0.001,pinn,,0,4,986.102,995.566,0.000850243,True
+20261224T202258Z-gate-pinn,W1 rerun,W1,0.001,pinn,,0,5,542.286,378.481,0.000393064,True
+20261224T202258Z-gate-pinn,W1 rerun,W1,0.001,pinn,,0,6,463.671,704.796,0.000475204,True
+20261224T202258Z-gate-pinn,W1 rerun,W1,0.001,pinn,,0,7,730.714,587.869,0.000419015,True
+20261224T202258Z-gate-pinn,W1 rerun,W1,0.001,pinn,,0,8,763.24,775.409,0.000472397,True
+20261224T202258Z-gate-pinn,W1 rerun,W1,0.001,pinn,,0,9,373.71,517.856,0.000474074,True
+20261224T202258Z-gate-pinn,W1 rerun,W1,0.001,pinn,,0,10,618.982,898.86,0.000449452,True
+20261224T202258Z-gate-pinn,W1 rerun,W1,0.001,pinn,,0,11,851.932,474.484,0.000446905,True
+20261224T202258Z-gate-pinn,W1 rerun,W1,0.001,pinn,,0,12,891.197,720.978,0.000560996,True
+20261224T202258Z-gate-pinn,W1 rerun,W1,0.001,pinn,,0,13,658.004,655.612,0.000417888,True
+20261224T202258Z-gate-pinn,W1 rerun,W1,0.001,pinn,,0,14,413.056,927.607,0.000532572,True
+20261224T202258Z-gate-pinn,W1 rerun,W1,0.001,pinn,,0,15,802.181,362.394,0.00039653,True
+20261224T202258Z-gate-pinn,W1 rerun,W1,0.001,pinn,,0,16,691.447,842.03,0.000453067,True
+20261224T202258Z-gate-pinn,W1 rerun,W1,0.001,pinn,,0,17,424.649,448.693,0.000439026,True
+20261224T202258Z-gate-pinn,W1 rerun,W1,0.001,pinn,,0,18,502.937,801.417,0.000467563,True
+20261224T202258Z-gate-pinn,W1 rerun,W1,0.001,pinn,,0,19,947.162,574.593,0.000555546,True
+20261224T202317Z-gate-pinn,W1 rerun,W1,0.001,pinn,,1,0,333.33,333.33,0.000410308,True
+20261224T202317Z-gate-pinn,W1 rerun,W1,0.001,pinn,,1,1,333.33,1000,0.000581828,True
+20261224T202317Z-gate-pinn,W1 rerun,W1,0.001,pinn,,1,2,1000,333.33,0.000499942,True
+20261224T202317Z-gate-pinn,W1 rerun,W1,0.001,pinn,,1,3,1000,1000,0.00085893,True
+20261224T202317Z-gate-pinn,W1 rerun,W1,0.001,pinn,,1,4,986.102,995.566,0.000832311,True
+20261224T202317Z-gate-pinn,W1 rerun,W1,0.001,pinn,,1,5,542.286,378.481,0.000388834,True
+20261224T202317Z-gate-pinn,W1 rerun,W1,0.001,pinn,,1,6,463.671,704.796,0.000466239,True
+20261224T202317Z-gate-pinn,W1 rerun,W1,0.001,pinn,,1,7,730.714,587.869,0.00041131,True
+20261224T202317Z-gate-pinn,W1 rerun,W1,0.001,pinn,,1,8,763.24,775.409,0.000457683,True
+20261224T202317Z-gate-pinn,W1 rerun,W1,0.001,pinn,,1,9,373.71,517.856,0.000470601,True
+20261224T202317Z-gate-pinn,W1 rerun,W1,0.001,pinn,,1,10,618.982,898.86,0.000426923,True
+20261224T202317Z-gate-pinn,W1 rerun,W1,0.001,pinn,,1,11,851.932,474.484,0.000442565,True
+20261224T202317Z-gate-pinn,W1 rerun,W1,0.001,pinn,,1,12,891.197,720.978,0.000551007,True
+20261224T202317Z-gate-pinn,W1 rerun,W1,0.001,pinn,,1,13,658.004,655.612,0.000407915,True
+20261224T202317Z-gate-pinn,W1 rerun,W1,0.001,pinn,,1,14,413.056,927.607,0.000514848,True
+20261224T202317Z-gate-pinn,W1 rerun,W1,0.001,pinn,,1,15,802.181,362.394,0.000392244,True
+20261224T202317Z-gate-pinn,W1 rerun,W1,0.001,pinn,,1,16,691.447,842.03,0.000433959,True
+20261224T202317Z-gate-pinn,W1 rerun,W1,0.001,pinn,,1,17,424.649,448.693,0.000435652,True
+20261224T202317Z-gate-pinn,W1 rerun,W1,0.001,pinn,,1,18,502.937,801.417,0.000453616,True
+20261224T202317Z-gate-pinn,W1 rerun,W1,0.001,pinn,,1,19,947.162,574.593,0.000550678,True
+20261224T202336Z-gate-pinn,W1 rerun,W1,0.001,pinn,,2,0,333.33,333.33,0.000436208,True
+20261224T202336Z-gate-pinn,W1 rerun,W1,0.001,pinn,,2,1,333.33,1000,0.000627582,True
+20261224T202336Z-gate-pinn,W1 rerun,W1,0.001,pinn,,2,2,1000,333.33,0.000519433,True
+20261224T202336Z-gate-pinn,W1 rerun,W1,0.001,pinn,,2,3,1000,1000,0.000849179,True
+20261224T202336Z-gate-pinn,W1 rerun,W1,0.001,pinn,,2,4,986.102,995.566,0.000824924,True
+20261224T202336Z-gate-pinn,W1 rerun,W1,0.001,pinn,,2,5,542.286,378.481,0.000432521,True
+20261224T202336Z-gate-pinn,W1 rerun,W1,0.001,pinn,,2,6,463.671,704.796,0.000516771,True
+20261224T202336Z-gate-pinn,W1 rerun,W1,0.001,pinn,,2,7,730.714,587.869,0.000460586,True
+20261224T202336Z-gate-pinn,W1 rerun,W1,0.001,pinn,,2,8,763.24,775.409,0.000501728,True
+20261224T202336Z-gate-pinn,W1 rerun,W1,0.001,pinn,,2,9,373.71,517.856,0.000505301,True
+20261224T202336Z-gate-pinn,W1 rerun,W1,0.001,pinn,,2,10,618.982,898.86,0.000487656,True
+20261224T202336Z-gate-pinn,W1 rerun,W1,0.001,pinn,,2,11,851.932,474.484,0.000478628,True
+20261224T202336Z-gate-pinn,W1 rerun,W1,0.001,pinn,,2,12,891.197,720.978,0.000575052,True
+20261224T202336Z-gate-pinn,W1 rerun,W1,0.001,pinn,,2,13,658.004,655.612,0.000463073,True
+20261224T202336Z-gate-pinn,W1 rerun,W1,0.001,pinn,,2,14,413.056,927.607,0.000568458,True
+20261224T202336Z-gate-pinn,W1 rerun,W1,0.001,pinn,,2,15,802.181,362.394,0.000433098,True
+20261224T202336Z-gate-pinn,W1 rerun,W1,0.001,pinn,,2,16,691.447,842.03,0.000487484,True
+20261224T202336Z-gate-pinn,W1 rerun,W1,0.001,pinn,,2,17,424.649,448.693,0.000473072,True
+20261224T202336Z-gate-pinn,W1 rerun,W1,0.001,pinn,,2,18,502.937,801.417,0.000511061,True
+20261224T202336Z-gate-pinn,W1 rerun,W1,0.001,pinn,,2,19,947.162,574.593,0.000571494,True
+20261224T202352Z-gate-classical,W1 rerun,W1,0.001,classical,2 Matched,,0,333.33,333.33,0.000309207,True
+20261224T202352Z-gate-classical,W1 rerun,W1,0.001,classical,2 Matched,,1,333.33,1000,0.000629174,True
+20261224T202352Z-gate-classical,W1 rerun,W1,0.001,classical,2 Matched,,2,1000,333.33,0.000547932,True
+20261224T202352Z-gate-classical,W1 rerun,W1,0.001,classical,2 Matched,,3,1000,1000,0.000890956,True
+20261224T202352Z-gate-classical,W1 rerun,W1,0.001,classical,2 Matched,,4,986.102,995.566,0.000884027,True
+20261224T202352Z-gate-classical,W1 rerun,W1,0.001,classical,2 Matched,,5,542.286,378.481,0.00041501,True
+20261224T202352Z-gate-classical,W1 rerun,W1,0.001,classical,2 Matched,,6,463.671,704.796,0.000544614,True
+20261224T202352Z-gate-classical,W1 rerun,W1,0.001,classical,2 Matched,,7,730.714,587.869,0.0005896,True
+20261224T202352Z-gate-classical,W1 rerun,W1,0.001,classical,2 Matched,,8,763.24,775.409,0.00069552,True
+20261224T202352Z-gate-classical,W1 rerun,W1,0.001,classical,2 Matched,,9,373.71,517.856,0.000416069,True
+20261224T202352Z-gate-classical,W1 rerun,W1,0.001,classical,2 Matched,,10,618.982,898.86,0.000702258,True
+20261224T202352Z-gate-classical,W1 rerun,W1,0.001,classical,2 Matched,,11,851.932,474.484,0.000573834,True
+20261224T202352Z-gate-classical,W1 rerun,W1,0.001,classical,2 Matched,,12,891.197,720.978,0.000712903,True
+20261224T202352Z-gate-classical,W1 rerun,W1,0.001,classical,2 Matched,,13,658.004,655.612,0.000596901,True
+20261224T202352Z-gate-classical,W1 rerun,W1,0.001,classical,2 Matched,,14,413.056,927.607,0.000630609,True
+20261224T202352Z-gate-classical,W1 rerun,W1,0.001,classical,2 Matched,,15,802.181,362.394,0.000499696,True
+20261224T202352Z-gate-classical,W1 rerun,W1,0.001,classical,2 Matched,,16,691.447,842.03,0.000702159,True
+20261224T202352Z-gate-classical,W1 rerun,W1,0.001,classical,2 Matched,,17,424.649,448.693,0.000403415,True
+20261224T202352Z-gate-classical,W1 rerun,W1,0.001,classical,2 Matched,,18,502.937,801.417,0.000607864,True
+20261224T202352Z-gate-classical,W1 rerun,W1,0.001,classical,2 Matched,,19,947.162,574.593,0.000656513,True
+20261224T202408Z-gate-classical,W1 rerun,W1,0.001,classical,3 Reuse,,0,333.33,333.33,0.000306541,True
+20261224T202408Z-gate-classical,W1 rerun,W1,0.001,classical,3 Reuse,,1,333.33,1000,0.000623916,True
+20261224T202408Z-gate-classical,W1 rerun,W1,0.001,classical,3 Reuse,,2,1000,333.33,0.000543887,True
+20261224T202408Z-gate-classical,W1 rerun,W1,0.001,classical,3 Reuse,,3,1000,1000,0.000886301,True
+20261224T202408Z-gate-classical,W1 rerun,W1,0.001,classical,3 Reuse,,4,986.102,995.566,0.000879384,True
+20261224T202408Z-gate-classical,W1 rerun,W1,0.001,classical,3 Reuse,,5,542.286,378.481,0.000411735,True
+20261224T202408Z-gate-classical,W1 rerun,W1,0.001,classical,3 Reuse,,6,463.671,704.796,0.000590351,True
+20261224T202408Z-gate-classical,W1 rerun,W1,0.001,classical,3 Reuse,,7,730.714,587.869,0.000591082,True
+20261224T202408Z-gate-classical,W1 rerun,W1,0.001,classical,3 Reuse,,8,763.24,775.409,0.000722479,True
+20261224T202408Z-gate-classical,W1 rerun,W1,0.001,classical,3 Reuse,,9,373.71,517.856,0.000514877,True
+20261224T202408Z-gate-classical,W1 rerun,W1,0.001,classical,3 Reuse,,10,618.982,898.86,0.000708326,True
+20261224T202408Z-gate-classical,W1 rerun,W1,0.001,classical,3 Reuse,,11,851.932,474.484,0.000607328,True
+20261224T202408Z-gate-classical,W1 rerun,W1,0.001,classical,3 Reuse,,12,891.197,720.978,0.000805363,True
+20261224T202408Z-gate-classical,W1 rerun,W1,0.001,classical,3 Reuse,,13,658.004,655.612,0.000592407,True
+20261224T202408Z-gate-classical,W1 rerun,W1,0.001,classical,3 Reuse,,14,413.056,927.607,0.000625642,True
+20261224T202408Z-gate-classical,W1 rerun,W1,0.001,classical,3 Reuse,,15,802.181,362.394,0.00049605,True
+20261224T202408Z-gate-classical,W1 rerun,W1,0.001,classical,3 Reuse,,16,691.447,842.03,0.000712831,True
+20261224T202408Z-gate-classical,W1 rerun,W1,0.001,classical,3 Reuse,,17,424.649,448.693,0.000400202,True
+20261224T202408Z-gate-classical,W1 rerun,W1,0.001,classical,3 Reuse,,18,502.937,801.417,0.00063394,True
+20261224T202408Z-gate-classical,W1 rerun,W1,0.001,classical,3 Reuse,,19,947.162,574.593,0.000758726,True
+20261224T202424Z-gate-classical,W1 rerun,W1,0.001,classical,4 Stored map,,0,333.33,333.33,0.00022727,True
+20261224T202424Z-gate-classical,W1 rerun,W1,0.001,classical,4 Stored map,,1,333.33,1000,0.000459072,True
+20261224T202424Z-gate-classical,W1 rerun,W1,0.001,classical,4 Stored map,,2,1000,333.33,0.000397916,True
+20261224T202424Z-gate-classical,W1 rerun,W1,0.001,classical,4 Stored map,,3,1000,1000,0.000656209,True
+20261224T202424Z-gate-classical,W1 rerun,W1,0.001,classical,4 Stored map,,4,986.102,995.566,0.00065049,True
+20261224T202424Z-gate-classical,W1 rerun,W1,0.001,classical,4 Stored map,,5,542.286,378.481,0.000301612,True
+20261224T202424Z-gate-classical,W1 rerun,W1,0.001,classical,4 Stored map,,6,463.671,704.796,0.000475817,True
+20261224T202424Z-gate-classical,W1 rerun,W1,0.001,classical,4 Stored map,,7,730.714,587.869,0.000431206,True
+20261224T202424Z-gate-classical,W1 rerun,W1,0.001,classical,4 Stored map,,8,763.24,775.409,0.000540827,True
+20261224T202424Z-gate-classical,W1 rerun,W1,0.001,classical,4 Stored map,,9,373.71,517.856,0.000456112,True
+20261224T202424Z-gate-classical,W1 rerun,W1,0.001,classical,4 Stored map,,10,618.982,898.86,0.000527121,True
+20261224T202424Z-gate-classical,W1 rerun,W1,0.001,classical,4 Stored map,,11,851.932,474.484,0.000454372,True
+20261224T202424Z-gate-classical,W1 rerun,W1,0.001,classical,4 Stored map,,12,891.197,720.978,0.000631995,True
+20261224T202424Z-gate-classical,W1 rerun,W1,0.001,classical,4 Stored map,,13,658.004,655.612,0.000433516,True
+20261224T202424Z-gate-classical,W1 rerun,W1,0.001,classical,4 Stored map,,14,413.056,927.607,0.000459083,True
+20261224T202424Z-gate-classical,W1 rerun,W1,0.001,classical,4 Stored map,,15,802.181,362.394,0.000363753,True
+20261224T202424Z-gate-classical,W1 rerun,W1,0.001,classical,4 Stored map,,16,691.447,842.03,0.000528821,True
+20261224T202424Z-gate-classical,W1 rerun,W1,0.001,classical,4 Stored map,,17,424.649,448.693,0.000294587,True
+20261224T202424Z-gate-classical,W1 rerun,W1,0.001,classical,4 Stored map,,18,502.937,801.417,0.000491435,True
+20261224T202424Z-gate-classical,W1 rerun,W1,0.001,classical,4 Stored map,,19,947.162,574.593,0.000596756,True
+20261224T202441Z-gate-classical,W1 rerun,W1,0.001,classical,5 Direct,,0,333.33,333.33,0.000306497,True
+20261224T202441Z-gate-classical,W1 rerun,W1,0.001,classical,5 Direct,,1,333.33,1000,0.000624543,True
+20261224T202441Z-gate-classical,W1 rerun,W1,0.001,classical,5 Direct,,2,1000,333.33,0.000544358,True
+20261224T202441Z-gate-classical,W1 rerun,W1,0.001,classical,5 Direct,,3,1000,1000,0.000886141,True
+20261224T202441Z-gate-classical,W1 rerun,W1,0.001,classical,5 Direct,,4,986.102,995.566,0.000879249,True
+20261224T202441Z-gate-classical,W1 rerun,W1,0.001,classical,5 Direct,,5,542.286,378.481,0.000411761,True
+20261224T202441Z-gate-classical,W1 rerun,W1,0.001,classical,5 Direct,,6,463.671,704.796,0.000540622,True
+20261224T202441Z-gate-classical,W1 rerun,W1,0.001,classical,5 Direct,,7,730.714,587.869,0.000585635,True
+20261224T202441Z-gate-classical,W1 rerun,W1,0.001,classical,5 Direct,,8,763.24,775.409,0.000691144,True
+20261224T202441Z-gate-classical,W1 rerun,W1,0.001,classical,5 Direct,,9,373.71,517.856,0.000412706,True
+20261224T202441Z-gate-classical,W1 rerun,W1,0.001,classical,5 Direct,,10,618.982,898.86,0.000697664,True
+20261224T202441Z-gate-classical,W1 rerun,W1,0.001,classical,5 Direct,,11,851.932,474.484,0.000570034,True
+20261224T202441Z-gate-classical,W1 rerun,W1,0.001,classical,5 Direct,,12,891.197,720.978,0.000708511,True
+20261224T202441Z-gate-classical,W1 rerun,W1,0.001,classical,5 Direct,,13,658.004,655.612,0.000592871,True
+20261224T202441Z-gate-classical,W1 rerun,W1,0.001,classical,5 Direct,,14,413.056,927.607,0.00062607,True
+20261224T202441Z-gate-classical,W1 rerun,W1,0.001,classical,5 Direct,,15,802.181,362.394,0.000496221,True
+20261224T202441Z-gate-classical,W1 rerun,W1,0.001,classical,5 Direct,,16,691.447,842.03,0.00069769,True
+20261224T202441Z-gate-classical,W1 rerun,W1,0.001,classical,5 Direct,,17,424.649,448.693,0.000400173,True
+20261224T202441Z-gate-classical,W1 rerun,W1,0.001,classical,5 Direct,,18,502.937,801.417,0.00060359,True
+20261224T202441Z-gate-classical,W1 rerun,W1,0.001,classical,5 Direct,,19,947.162,574.593,0.000652427,True
