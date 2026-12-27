@@ -1,17 +1,22 @@
-\begin{table}[!tb]
-\caption{The gaps and what we do about them.}\label{tab:gaps}
+\begin{table}[!htb]
+\caption{Gaps in earlier work and what this paper does}\label{tab:gaps}
 \centering
-\footnotesize
-\setlength{\tabcolsep}{4pt}
-\renewcommand{\arraystretch}{1.2}
-\begin{tabularx}{\textwidth}{@{}P{2.2cm}LLL@{}}
+\scriptsize
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}LP{2.35cm}P{2.75cm}P{2.75cm}@{}}
 \toprule
-Gap & Past work & Why it matters & What we do \\
+Earlier work & Effect & Gap & This paper \\
 \midrule
-Effect of the solver on the break-even point & Weak solvers studied for speed~\cite{mcgreivy2024}; one matched solver per network~\cite{zhang2026} & We cannot tell if the network or the solver makes the number & Same networks, five ways to run the solver \\
-Energy of both methods & Time only~\cite{markidis2021,grossmann2024,zhang2026} & A faster method can still use more energy & Measure joules for both \\
-Full training cost & Tuning and failed runs left out~\cite{winkler2026,eshaghi2026,zhang2026} & The network looks cheaper than it is & Count every attempt \\
-Answer before training & A formula or a count, but no tested prediction for a PINN~\cite{mcgreivy2024,winkler2026} & A short check could save an entire training & Predict first, then measure \\
+Weak solver in 79\% of the flow articles that claimed to beat a standard method. In nine of ten repeated studies, a stronger one was at least 100 times faster~\cite{mcgreivy2024} & Any network looks better & Same trained network, solver made stronger step by step & One solver run in five ways, from simple to fast \\
+\addlinespace
+Costs given in time~\cite{markidis2021,grossmann2024,winkler2026,zhang2026,li2026}. One carbon estimate was 88 times the measured value~\cite{patterson2022} & A faster method can still use more energy & Energy measured for both methods & CPU and GPU counters, energy beside time \\
+\addlinespace
+Failed runs of up to 64\,h not added~\cite{chuang2022}. Tuning left out~\cite{winkler2026,eshaghi2026,zhang2026} & The network looks cheaper than it is & Tuning and failed trainings counted & Both counted, in four ways \\
+\addlinespace
+Training covered after 108 designs, with an error of 5.6\% to 8.1\% against the solver~\cite{li2026} & The solver does extra work that is not needed & Equal accuracy for a network trained from physics alone & Same target for both, worst of the 20 held-out pairs \\
+\addlinespace
+Break-even point calculated after the training~\cite{winkler2026,zhang2026,li2026} & An early answer could save the entire training & Tested prediction for a PINN & Short check before the training, then compared \\
 \bottomrule
 \end{tabularx}
 \end{table}

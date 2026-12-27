@@ -64,3 +64,14 @@ Full version: commit `56e9c2c`.
 - Section 4 stays in the paper as a short note that it will be written later. To bring the full text back, replace that file with the one in `later/`, append the W1 results, and restore the three sentences in the introduction and conclusion that point to them. The figure and table files did not move.
 - Numbers in `traceability.md` refer to the full version.
 - The introduction was shortened from about 1,500 to about 1,000 words. The longer text is `sections/1-introduction.tex` at `56e9c2c`.
+
+## Taken out on 2026-12-25, when the paper was restructured
+
+The owner asked for the final solution and not for the way to it. The version before is in `outputs/paper-draft/before-restructure-2026-12-25/` on the owner's PC (not in Git).
+
+- Section 5.2 on the first W1 run with its table (`tables/w1-first.tex`). What stays: the cost of that run, the check that said "never", and the seeds that missed 0.1%.
+- Section 4.3, "The Two W1 Runs", with the choices that had made both methods too expensive.
+- The training curves of the first run. `figures/w1-training.pdf` now shows the six trainings of the final run.
+- The W0 bound of 5.1 million queries. Table 8 shows the effect of the counted trainings with W1 instead.
+- The worked example under Eq. 4.
+- The table of limits (Table 11, `tables/threats.tex`), on the wish of the teacher (2026-12-25). Its points are now the last paragraph of Section 6.3, or were already in Sections 3.1, 4.1, 5.3 and 6.3.

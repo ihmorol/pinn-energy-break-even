@@ -3,6 +3,11 @@
 \providecommand{\urlprefix}{URL }
 \providecommand{\doi}[1]{https://doi.org/#1}
 
+\bibitem{buzbee1970}
+Buzbee, B.L., Golub, G.H., Nielson, C.W.: On direct methods for solving
+  {Poisson's} equations. SIAM Journal on Numerical Analysis  \textbf{7}(4),
+  627--656 (1970). \doi{10.1137/0707049}
+
 \bibitem{chuang2022}
 Chuang, P.Y., Barba, L.A.: Experience report of physics-informed neural
   networks in fluid simulations: pitfalls and frustration. In: Proceedings of
@@ -41,6 +46,11 @@ Henderson, P., Hu, J., Romoff, J., Brunskill, E., Jurafsky, D., Pineau, J.:
   machine learning. Journal of Machine Learning Research  \textbf{21}(248),
   1--43 (2020)
 
+\bibitem{hestenes1952}
+Hestenes, M.R., Stiefel, E.: Methods of conjugate gradients for solving linear
+  systems. Journal of Research of the National Bureau of Standards
+  \textbf{49}(6),  409--436 (1952). \doi{10.6028/jres.049.044}
+
 \bibitem{jay2023}
 Jay, M., Ostapenco, V., Lef{\`e}vre, L., Trystram, D., Orgerie, A.C., Fichel,
   B.: An experimental comparison of software-based power meters: focus on {CPU}
@@ -54,11 +64,26 @@ Khan, K.N., Hirki, M., Niemi, T., Nurminen, J.K., Ou, Z.: {RAPL} in action:
   Modeling and Performance Evaluation of Computing Systems  \textbf{3}(2),
   1--26 (2018). \doi{10.1145/3177754}
 
+\bibitem{kingma2015}
+Kingma, D.P., Ba, J.: {Adam}: A method for stochastic optimization. In: 3rd
+  International Conference on Learning Representations (ICLR 2015) (2015),
+  \url{https://arxiv.org/abs/1412.6980}
+
 \bibitem{krishnapriyan2021}
 Krishnapriyan, A.S., Gholami, A., Zhe, S., Kirby, R.M., Mahoney, M.W.:
   Characterizing possible failure modes in physics-informed neural networks.
   In: Advances in Neural Information Processing Systems 34 (NeurIPS 2021). pp.
   26548--26560 (2021)
+
+\bibitem{li2026}
+Li, W., Jiang, Z., Song, B.: Parameterized physics-informed neural networks for
+  efficient simulation of embedded microfluidic chip cooling. arXiv preprint
+  arXiv:2611.10666 (2026). \doi{10.48550/arXiv.2611.10666}
+
+\bibitem{liu1989}
+Liu, D.C., Nocedal, J.: On the limited memory {BFGS} method for large scale
+  optimization. Mathematical Programming  \textbf{45}(1--3),  503--528 (1989).
+  \doi{10.1007/BF01589116}
 
 \bibitem{liu2023deepoheat}
 Liu, Z., Li, Y., Hu, J., Yu, X., Shiau, S., Ai, X., Zeng, Z., Zhang, Z.:
@@ -89,6 +114,12 @@ Raissi, M., Perdikaris, P., Karniadakis, G.E.: Physics-informed neural
   involving nonlinear partial differential equations. Journal of Computational
   Physics  \textbf{378},  686--707 (2019). \doi{10.1016/j.jcp.2018.10.045}
 
+\bibitem{schoene2021}
+Sch{\"o}ne, R., Ilsche, T., Bielert, M., Velten, M., Schmidl, M., Hackenberg,
+  D.: Energy efficiency aspects of the {AMD} {Zen} 2 architecture. In: 2021
+  IEEE International Conference on Cluster Computing (CLUSTER). pp. 562--571
+  (2021). \doi{10.1109/Cluster48925.2021.00087}
+
 \bibitem{sukumar2022}
 Sukumar, N., Srivastava, A.: Exact imposition of boundary conditions with
   distance functions in physics-informed deep neural networks. Computer Methods
@@ -106,6 +137,11 @@ Urb{\'a}n, J.F., Stefanou, P., Pons, J.A.: Unveiling the optimization process
   of physics informed neural networks: How accurate and competitive can {PINNs}
   be? Journal of Computational Physics  \textbf{523},  113656 (2025).
   \doi{10.1016/j.jcp.2024.113656}
+
+\bibitem{vanek1996}
+Van{\v{e}}k, P., Mandel, J., Brezina, M.: Algebraic multigrid by smoothed
+  aggregation for second and fourth order elliptic problems. Computing
+  \textbf{56}(3),  179--196 (1996). \doi{10.1007/BF02238511}
 
 \bibitem{wang2021deeponet}
 Wang, S., Wang, H., Perdikaris, P.: Learning the solution operator of
@@ -133,8 +169,8 @@ Yu, X., Liu, Z., Li, H., Li, Y., Ai, X., Zeng, Z., Young, I., Zhang, Z.:
 
 \bibitem{zhang2026}
 Zhang, Y., Roberts, N., Marwah, T., Khodak, M.: Breakeven complexity: A new
-  perspective on neural partial differential equation solvers. In: Advances in
-  Neural Information Processing Systems 39 (NeurIPS 2026) (2026),
-  \url{https://neurips.cc/virtual/2026/oral/148645}
+  perspective on neural partial differential equation solvers. In: The Fortieth
+  Annual Conference on Neural Information Processing Systems (NeurIPS 2026)
+  (2026), \url{https://openreview.net/forum?id=wBeG0ytI2l}
 
 \end{thebibliography}

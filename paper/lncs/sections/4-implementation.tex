@@ -1,19 +1,104 @@
 \section{Implementation}\label{sec:impl}
 
-\subsection{Computer and Energy Counters}\label{sec:i-pc}
+\FloatBarrier
+\subsection{Hardware and Energy Measurement}\label{sec:i-pc}
 
-All study runs use one PC with an AMD Ryzen~7 7700 CPU, an NVIDIA RTX~3070 GPU and Windows~11. The GPU was limited to 100\,W, and Windows used its ``Power saver'' plan. We read the CPU package with the Windows Energy Meter and the GPU board with the NVIDIA library NVML. The memory of the PC is not included, and we have no meter at the wall. On this processor the package value comes from a model inside the chip~\cite{jay2023}. At rest, the package draws about 29\,W and the GPU board about 14\,W.
+All of the study runs are conducted with a single PC with an AMD Ryzen~7 7700 CPU, an NVIDIA RTX~3070 GPU and Windows~11. The GPU is capped at 100\,W and Windows is running on its ``Power saver'' plan. We used the Windows Energy Meter to read the CPU package, and the NVIDIA Management Library to read the GPU board. For AMD Zen~2 processors, the package value is not measured, but based on a model inside the chip~\cite{schoene2021}. We assume that the same applies to our processor. The package consumes approximately 29\,W at idle and the GPU board approximately 14\,W at idle.
 
-The code is written in Python. The solver uses SciPy and PyAMG and runs on one CPU thread. The PINN uses PyTorch. The W0 networks were trained on the CPU, and the W1 networks on the GPU. Every run writes a record with its settings, its energy, its time and the version of the code. A failed run gets a record too. The analysis reads only these records.
+The code is implemented in Python using SciPy and PyAMG for the solver, and PyTorch for the PINN. Both methods respond to one query at a time and on the CPU, both use one thread. One query is not long enough to get an energy reading. So we execute a block of many queries, read the counters before and after and divide by the number of queries~\cite{chung2025}. For W1 a block lasts at least 5\,s, due to the unreliability of the power sensor of the GPU for short durations~\cite{yang2024}. We measure all methods twice, once forward and once backward, such as solver, PINN, PINN, solver. This way, a slow and steady change of the PC adds approximately the same to each. Even if it fails, every run writes a record with its settings, its energy, its time and the version of the code. The analysis is limited to these records. The code and the records are at \url{https://github.com/ihmorol/pinn-energy-break-even}.
 
-\subsection{Settings}\label{sec:i-settings}
+\FloatBarrier
+\subsection{Finite-Difference Solver}\label{sec:i-solver}
+
+The solver divides the chip into cells and writes one heat balance for each cell $i$. The balance is provided in Eq.~(\ref{eq:cells}) where $\theta_i$ is the temperature rise of the cell and $P_i$ the heat made in it.
+\begin{equation}
+\sum_{j} G_{ij}\,(\theta_i-\theta_j) + G_i^{\mathrm{cool}}(h)\,\theta_i = P_i ,\quad
+G_{ij} = \frac{A}{\frac{d_i}{2k_i}+\frac{d_j}{2k_j}},\quad
+G_i^{\mathrm{cool}} = \frac{A}{\frac{d_i}{2k_i}+\frac{1}{h}} .
+\label{eq:cells}
+\end{equation}
+The sum is across the neighbours $j$ of the cell. The area of the shared face is $A$ and the size of a cell across this face is $d$. The term $G_i^{\mathrm{cool}}$ is only in the top and bottom cells. Therefore, a new cooling pair affects only a small portion of the system $A(h)\,\theta=b$, and this is used in steps 3 to 5.
+
+All five steps are given in Algorithm~\ref{alg:solver}. Steps 1 to 4 solve the system using the CG method or directly with a lower-upper (LU) factorization (only on a very small grid). CG requires a preconditioner, a rough copy of the problem that aids CG to complete it in a few rounds. We construct it either by algebraic multigrid (AMG)~\cite{vanek1996} or LU. CG begins with the average rise at each height, $\bar\theta(z;h)$, for which a formula is known for this chip. The pattern of one stored map is added to this start in step 4.
+
+There is no iteration in step 5. Cosine waves in $x$ and $y$ divide the system~\cite{buzbee1970} since the sides are insulated and all layers are even. Each wave provides one small system in $z$. If a new cooling pair is used, only the first and the last entry in each small system are changed. The setup thus solves each small system three times in advance. One solution is for the heat sources and two are for one unit of heat in the bottom or top cell. Then a query solves two equations for each wave, combines the three solutions and transforms the result back. This will yield the same result as the entire system, except for rounding errors.
+
+\begin{algorithm}[!htb]
+\caption{Classical solver, steps 1 to 5}\label{alg:solver}
+\small
+\begin{algorithmic}[1]
+\Require chip, grid, step $s$, tolerance $\tau$, cooling pairs $h_1,\dots,h_N$, centre $h_c$ of their range
+\Ensure one map for each cooling pair
+\Statex \textbf{Setup, paid once}
+\State $W \gets$ weights that fill in the output points from the cells
+\If{$s\in\{3,4\}$}
+  \State $A_0,b \gets$ all terms of Eq.~(\ref{eq:cells}) without the cooling; $M \gets$ preconditioner of $A(h_c)$
+\EndIf
+\State $r \gets 0$; \ \textbf{if} $s=4$ \textbf{then} $r \gets$ solution at $h_c$ minus its average $\bar\theta(h_c)$
+\OneIf{$s=5$}{solve the small system of every cosine wave for three right-hand sides}
+\Statex \textbf{Query, paid for every cooling pair}
+\For{$h = h_1,\dots,h_N$}
+  \OneIf{$s\in\{1,2\}$}{build $A_0$, $b$ and $M$ again, with $M$ for $A(h)$}
+  \If{$s\le 4$}
+    \State $A \gets A_0 + \mathrm{diag}(G^{\mathrm{cool}}(h))$
+    \State $\theta \gets$ CG on $A\theta=b$ with $M$, from $\bar\theta(h)+r$, until $\lVert b-A\theta\rVert\le\tau\lVert b\rVert$ (or LU)
+  \Else
+    \State solve two equations per cosine wave and combine the three stored solutions
+    \State $\theta \gets$ inverse cosine transform
+  \EndIf
+  \State \textbf{output} $W\theta$
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+The missing points between the cells are filled in using cubic curves in $x$ and $y$ and the known average at each height. We tested the solver on problems for which solutions are known. As would be expected, when the cells are half the size, its error is about four times smaller. The reference maps are from the same scheme, on grids of up to $200\times200\times176$ cells. Their error is estimated from three grids and is at least ten times less than the smaller target. They are consistent with a separate series solution, that does not share any code with the solver.
+
+A search selects the grid, method and tolerance in steps 2 to 5. It takes the cheapest setting that has a worst error of at most 0.9 times the target on the 12 validation pairs. The remainder is a margin for new cooling pairs. For W0 the same solver is executed on a single column, 11, 22 or 44 cells high.
+
+\FloatBarrier
+\subsection{PINN Architecture and Training}\label{sec:i-pinn}
+
+The networks have three hidden layers with tanh units, and are small~\cite{urban2025}. In W0 the input is the height and the cooling pair. The heat of W0 starts suddenly at the two edges of a thin layer. So there are three networks, one below, one inside and one above this layer. The loss of W0 is given in Eq.~(\ref{eq:w0loss}).
+\begin{equation}
+L = \overline{r_{\mathrm{heat}}^2} + 1000\,\bigl(\overline{r_{\mathrm{top}}^2} + \overline{r_{\mathrm{bottom}}^2} + \overline{r_{\mathrm{join}}^2}\bigr) .
+\label{eq:w0loss}
+\end{equation}
+Each $r$ is a residual, and the bar represents the average over the random points. The heat balance of Eq.~(\ref{eq:heat}) yields $r_{\mathrm{heat}}$ and the cooling on the two faces yields $r_{\mathrm{top}}$ and $r_{\mathrm{bottom}}$. The last one, $r_{\mathrm{join}}$, makes the temperature and the heat flow agree where two networks meet. The training algorithm consists of 2{,}000 steps of Adam~\cite{kingma2015} with new points and then 2{,}000 steps of limited-memory Broyden-Fletcher-Goldfarb-Shanno (L-BFGS)~\cite{liu1989} on fixed points. Both of these are standard ways of updating the weights of a network.
+
+In W1, there is one network that spans the chip. The variables $x$ and $y$ are put in as cosine waves that are flat at the insulated sides. For the network to bend where the material changes, we provide the height once per layer. The network only learns the remainder after subtracting the average $\bar\theta(z;h)$. Both methods are given this help, as the solver uses the same formula.
+
+\begin{algorithm}[!htb]
+\caption{Training of one PINN for W1}\label{alg:pinn}
+\small
+\begin{algorithmic}[1]
+\Require target $\varepsilon^{*}$, random seed, planned steps $n$, check interval $m$, 12 validation pairs
+\Ensure the network with the lowest validation error
+\State start with random weights $\omega$ (Glorot); learning rate $\eta \gets 0.003$
+\For{$i = 0,\dots,n-1$}
+  \State draw random points, each with its own random cooling pair: 8{,}192 in each layer,
+  \Statex \hspace{\algorithmicindent}512 in each source, as many at the same heights across the chip, 4{,}096 on each cooled face
+  \State $L \gets$ $E(\theta_\omega)$ of Eq.~(\ref{eq:energy}), with the integrals estimated from these points
+  \If{$i$ is a multiple of $m$}
+    \State $\varepsilon \gets$ worst error of $\bar\theta+\theta_\omega$ on the validation pairs; keep $\omega$ if it is the best one so far
+    \OneIf{$\varepsilon \le 0.7\,\varepsilon^{*}$ in two checks in a row}{stop}
+  \EndIf
+  \State $\omega \gets$ Adam step with $\nabla_\omega L$, clipped to length 10
+  \State $\eta \gets 0.003\cdot 0.01^{(i+1)/n}$
+\EndFor
+\State \Return the best $\omega$
+\end{algorithmic}
+\end{algorithm}
+
+The training for W1 is given in Algorithm~\ref{alg:pinn}. Each step draws new points, thus there is no fixed set of points that the network will learn. A training stops if the error is safely below the target, which is fair as the solver is matched with its target as well. A set of network and training settings is called a recipe. For each target we train the recipes in a fixed order with seed 0 and choose the first one that reaches 0.85 times the target. We then train seeds 1 and 2 of it. The first recipe worked for both targets.
+
+A query first evaluates the network at the coarse grid's cells. Then it fills in the map with the same function as the solver, but this time with cubic curves in $z$ as well. The part of the first layer which relies on the position only is computed only once. The device and the grid are selected during a search on the validation pairs, as for the solver. The outcome of this is the CPU for the 1\% target and the GPU for the 0.1\% target.
+
+\FloatBarrier
+\subsection{Experimental Settings and Runs}\label{sec:i-settings}
+
+The final networks were set up as listed in Table~\ref{tab:config}. All rules for W1 were written beforehand in a plan and one script automatically implements the plan without any manual decision making. There are \val{rerun-steps} jobs in the run, including trainings, accuracy checks and measurements, and none of these jobs failed. It required \val{rerun-hours}\,h and \val{rerun-kj}\,kJ and all our energy trials remained within our drift limit. The recipes, margins and stopping rule are from an earlier W1 run on the same chip, which required 2.3\,h and 825\,kJ. The break-even point with and without the trainings of that run is provided in Section~\ref{sec:r-costs}.
+
 
 \input{tables/config}
 
-Table~\ref{tab:config} lists the main settings. In W0 we tried the recipes one after another by hand. For W1 we wrote the rules for choosing recipes, for the accuracy check and for the measurement into a plan before each run started. One script follows this plan, without a decision by hand.
-
-\subsection{Why W1 Has Two Runs}\label{sec:i-runs}
-
-The first W1 run was made on 23 and 24 December 2026. It has 31 steps, and none of them failed. It took 2.3\,h and 825\,kJ. When we checked its records, we found that some of our own choices had made both methods more expensive than needed. The trainings went on long after the 1\% target was met. The PINN calculated all 571{,}256 points of the map, while the solver answered from 1{,}100 or 13{,}750 cells and filled in the rest. The solver was at step 3, and faster ways existed. Also, other programs used the GPU for some time and disturbed the energy reading.
-
-So we planned a second run. Now a training stops at its target, both methods may fill in the map from a coarse grid with the same function, and the solver runs in all five ways. We planned it after we had seen the first result, and it uses the same held-out pairs. This is a weakness, and this is why we report both runs.
+\FloatBarrier

@@ -1,39 +1,34 @@
-% Literature comparison. Cells come from docs/literature/evidence-table.csv and references/*.md (full-text reads, with
-% page or table locations). The two DeepOHeat rows were checked on 2026-12-22 against arXiv 2302.12949v1 (Secs. V-A, V-B)
-% and arXiv 2504.03955v2 (Secs. VI-A to VI-C, Tables I to III).
-% "No" in a cost column: the reported cost or speedup does not include it, also when the paper does not mention it.
-\begin{sidewaystable}
-\caption{What published comparisons of neural and classical PDE solvers report.}\label{tab:lit}
+\begin{table}[p]
+\caption{Earlier comparisons of neural and classical solvers}\label{tab:lit}
 \centering
 \scriptsize
-\setlength{\tabcolsep}{3pt}
-\renewcommand{\arraystretch}{1.25}
-\begin{tabularx}{\textheight}{@{}P{2.3cm}LP{2.0cm}P{2.1cm}P{1.65cm}P{1.05cm}P{1.05cm}P{1.05cm}P{1.05cm}P{1.05cm}P{1.5cm}@{}}
+\setlength{\tabcolsep}{1.7pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\textwidth}{@{}P{1.72cm}LP{1.5cm}P{1.62cm}P{1.2cm}ccccc@{\hspace{6pt}}P{1.36cm}@{}}
 \toprule
- & & & & & & & \multicolumn{2}{c}{Counted in the cost} & & \\
-\cmidrule(lr){8-9}
-Study & Problem & Neural model & Classical solver & Training time & Same hardware & Equal accuracy & Training & Tuning, failures & Energy reported & Break-even \\
+Study & Problem & Network & Classical solver & Training time & \up{Same hardware} & \up{Equal accuracy} & \up{Training} & \up{Tuning} & \up{Energy} & $\Nstar$ \\
 \midrule
-\multicolumn{11}{@{}l}{\textit{Direct comparisons, trained on physics}} \\
-Markidis 2021~\cite{markidis2021} & 2D Poisson & PINN & CG (PETSc) & 6{,}380\,s & Yes & No & Partly & No & No & No \\
-Chuang, Barba 2022~\cite{chuang2022} & 2D Navier--Stokes & PINN & Finite differences & About 32\,h & No & Partly & Yes & No & No & No \\
-Grossmann et al.\ 2024~\cite{grossmann2024} & Poisson, Allen--Cahn, Schr\"odinger & PINN & Finite elements & Varies by case & No & Partly & Yes & No & No & No \\
-Hao et al.\ 2024~\cite{hao2024} & 22 PDE tasks & PINN variants & None timed & Varies by task & -- & -- & Yes & No & No & No \\
+\rowgroup{11}{Direct comparisons, trained on physics}
+Markidis 2021~\cite{markidis2021} & 2D Poisson & PINN & CG (PETSc) & 6{,}380\,s & \yes & \no & \partly & \no & \no & \no \\
+Chuang, Barba 2022~\cite{chuang2022} & 2D Navier--Stokes & PINN & Finite differences & About 32\,h & \no & \partly & \yes & \no & \no & \no \\
+Grossmann et al.\ 2024~\cite{grossmann2024} & Poisson, Allen--Cahn, Schr\"odinger & PINN & Finite elements & Varies by case & \no & \partly & \yes & \no & \no & \no \\
+Hao et al.\ 2024~\cite{hao2024} & 22 PDE tasks & PINN variants & None timed & Varies by task & -- & -- & \yes & \no & \no & \no \\
 \addlinespace
-\multicolumn{11}{@{}l}{\textit{Parametric models, trained on physics}} \\
-Sun et al.\ 2020~\cite{sun2020} & Pipe and vessel flows & Parametric PINN & Finite volumes & About 3.5\,h & Partly & No & No & No & No & No \\
-Wang et al.\ 2021~\cite{wang2021deeponet} & Burgers, diffusion--reaction, Eikonal & DeepONet & Spectral (Burgers) & 0.15 to 9.25\,h & Not stated & No & No & No & No & No \\
-Liu et al.\ 2023~\cite{liu2023deepoheat} & 3D-chip heat & DeepONet & Celsius 3D & 2\,h and 10\,h (two cases) & Partly & No & No & No & No & No \\
-Yu et al.\ 2026~\cite{yu2026deepoheatv1} & 3D-chip heat & DeepONet, then GMRES & GMRES with multigrid & 30\,s to 0.52\,h & Not stated & No & No & No & No & No \\
+\rowgroup{11}{Parametric models, trained on physics}
+Sun et al.\ 2020~\cite{sun2020} & Pipe and vessel flows & Parametric PINN & Finite volumes & About 3.5\,h & \partly & \no & \no & \no & \no & \no \\
+Wang et al.\ 2021~\cite{wang2021deeponet} & Burgers, diffusion--reaction, Eikonal & DeepONet & Spectral (Burgers) & 0.38 to 9.25\,h & n.s. & \no & \no & \no & \no & \no \\
+Liu et al.\ 2023~\cite{liu2023deepoheat} & 3D-chip heat & DeepONet & Celsius 3D & 2\,h, 10\,h (two cases) & \partly & \no & \no & \no & \no & \no \\
+Yu et al.\ 2026~\cite{yu2026deepoheatv1} & 3D-chip heat & DeepONet, then GMRES & GMRES with multigrid & 30\,s to 0.52\,h & n.s. & \no & \no & \no & \no & \no \\
 \addlinespace
-\multicolumn{11}{@{}l}{\textit{Break-even and warm start}} \\
-McGreivy, Hakim 2024~\cite{mcgreivy2024} & Review of 82 articles & Several & Several & -- & -- & Advised & Advised & -- & No & Formula \\
-Winkler, Stoll 2027~\cite{winkler2026} & 3D film flow, 2D wake flow & DeepONet; data & Finite elements & 0.43 to 1.69\,h & No & No & Yes & No & No & 70 and 646 queries \\
-Zhang et al.\ 2026~\cite{zhang2026} & Flows and pattern equations & Eight networks; data & Same solver, coarser & Up to 117\,h$^{\dagger}$ & Yes & Yes & Yes & No & No & 3{,}068 to 1.6 million queries, or none$^{\dagger}$ \\
-Eshaghi et al.\ 2026~\cite{eshaghi2026} & Poisson, Darcy, three others & Warm start; data and physics & CG without multigrid & 0.14 to 7.35\,h (Poisson) & Not stated & Yes & Yes & No & No & 14 to 434 solves$^{*}$ \\
+\rowgroup{11}{Break-even and warm start}
+McGreivy, Hakim 2024~\cite{mcgreivy2024} & Review of 82 articles & Several & Several & -- & -- & adv. & adv. & -- & \no & Formula \\
+Winkler, Stoll 2027~\cite{winkler2026} & 3D film flow, 2D wake flow & DeepONet (data) & Finite elements & 0.43 to 1.69\,h & \no & \no & \yes & \no & \no & 70 and 646 \\
+Li et al.\ 2026~\cite{li2026}, preprint & 3D cooling channels of a chip & Parametric PINN (physics) & Finite elements (COMSOL) & 3.7\,h & \no & \no & \yes & \no & \no & 108 designs \\
+Zhang et al.\ 2026~\cite{zhang2026} & Flows and pattern equations & Eight networks (data) & Same solver, coarser & Up to 117\,h$^{\dagger}$ & \yes & \yes & \yes & \no & \no & 3{,}068 to 1.6~million, or none$^{\dagger}$ \\
+Eshaghi et al.\ 2026~\cite{eshaghi2026} & Poisson, Darcy, three others & Warm start (data and physics) & CG without multigrid & 0.14 to 7.35\,h (Poisson) & n.s. & \yes & \yes & \no & \no & 14 to 434 solves$^{*}$ \\
 \midrule
-\textbf{This work} & 3D-chip heat & Parametric PINN & Finite differences, run in five ways & 1.4\,h (W1, first run, 9 trainings) & Yes & Yes & Yes & Yes & Yes & In energy and in time \\
+\textbf{This work} & 3D-chip heat & Parametric PINN & Finite differences, run in five ways & About 16\,s, 14\,min (two targets) & \yes & \yes & \yes & \yes & \yes & In energy and in time \\
 \bottomrule
-\multicolumn{11}{@{}l}{$^{*}$ Poisson and Darcy at the same resolution, in time. $^{\dagger}$ Examples from the paper: one network on two problems; the time includes making the training data. --: does not apply.}
+\multicolumn{11}{@{}p{\textwidth}@{}}{\yes\ yes, \partly\ partly, \no\ no, n.s.\ not stated, adv.\ advised by the review, -- does not apply. Tuning also stands for failed trainings. PDE: partial differential equation. GMRES: generalized minimal residual method. $\Nstar$: break-even point in queries, for earlier studies in time. $^{*}$ As reported, for Poisson and Darcy at the same resolution. $^{\dagger}$ Examples from the paper: one network on two problems, at equal average error. The time includes making the training data.}
 \end{tabularx}
-\end{sidewaystable}
+\end{table}

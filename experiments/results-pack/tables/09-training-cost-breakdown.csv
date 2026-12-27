@@ -1,0 +1,15 @@
+campaign,target,part,energy_j,share
+W1 rerun,0.01,mean of three training attempts,1649.8,87.9692
+W1 rerun,0.01,validation references,225.629,12.0308
+W1 first run,0.01,mean of three training attempts,31629.3,7.75197
+W1 first run,0.01,extra cost of seeds that missed the gate,0,0
+W1 first run,0.01,search of the other recipes,327776,80.334
+W1 first run,0.01,W0 recipe check,22518.7,5.51908
+W1 first run,0.01,validation references,26092.3,6.39493
+W1 rerun,0.001,mean of three training attempts,106308,99.7882
+W1 rerun,0.001,validation references,225.629,0.211792
+W1 first run,0.001,mean of three training attempts,91748.1,15.4964
+W1 first run,0.001,extra cost of seeds that missed the gate,183496,30.9929
+W1 first run,0.001,search of the other recipes,268204,45.3002
+W1 first run,0.001,W0 recipe check,22518.7,3.80346
+W1 first run,0.001,validation references,26092.3,4.40705

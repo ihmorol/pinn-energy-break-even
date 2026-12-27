@@ -1,0 +1,22 @@
+\begin{table}[!htb]
+\caption{Break-even point in energy for four ways to count the training}\label{tab:counted}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.15}
+\newcommand{\countrow}[3]{#3 & \val{x-kj-1-#2} & \val{J-1-fine-n#1} & \val{J-1-matched-n#1} & \val{J-1-transform-n#1} & \val{x-kj-0.1-#2} & \val{J-0.1-fine-n#1} & \val{J-0.1-matched-n#1} & \val{J-0.1-solver-n#1} & \val{J-0.1-transform-n#1} \\}
+\begin{tabular}{@{}lrrrrrrrrr@{}}
+\toprule
+ & \multicolumn{4}{c}{1\% target} & \multicolumn{5}{c}{0.1\% target} \\
+\cmidrule(lr){2-5}\cmidrule(l){6-10}
+What is counted & $\SP$ (kJ) & Step 1 & Step 2 & Step 5 & $\SP$ (kJ) & Step 1 & Step 2 & Step 3 & Step 5 \\
+\midrule
+\countrow{-attempts}{one}{One training}
+\countrow{}{ref}{+ reference maps}
+\countrow{-seeds}{seeds}{+ all three seeds in full}
+\countrow{-earlier}{earlier}{+ earlier run$^{*}$}
+\bottomrule
+\multicolumn{10}{@{}l}{In queries, own devices. In every row, step 4 is ``never'', and step 3 is ``cannot tell'' at the 1\% target.} \\
+\multicolumn{10}{@{}l}{$^{*}$ All trainings of the earlier run, added to the second row, with two W0 trainings that tested a recipe.}
+\end{tabular}
+\end{table}

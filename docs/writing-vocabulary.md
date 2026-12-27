@@ -103,3 +103,12 @@ Keep technical terms such as finite differences, held-out, bootstrap interval an
 4. Use the owner's common words first. If none fits, use the word a Bangladeshi reader with school English would pick.
 5. Keep the narrative, the claims and the technical terms. Change only the hard everyday words.
 6. No em dashes, no AI buzzwords (see writing-style.md).
+
+## Recount of 2026-12-25
+
+Source: the owner's own prompts in all Claude Code sessions on this machine, from 2026-06-27 to 2026-12-25. Long pasted texts, code and messages of tools were left out as far as a filter can find them, so a few may still be inside. Kept: 1,419 prompts, about 73,000 words.
+
+- The connectors are the same as before: and (3,340), so (780), "so that" (305), but (283), also (273), then (249), "based on" (109), because (100). However (9) and therefore (10) are still rare.
+- Phrases used most: make sure (150), "and also" (145), the entire (105), "so that we can" (58), a lot of (46), "based on that" (43).
+- For explaining, the owner asks for simple words, a flow from start to end, what a thing means and why it is there.
+- For the rules on sentences, see [easy-reading-rules.md](../paper/lncs/notes/easy-reading-rules.md).

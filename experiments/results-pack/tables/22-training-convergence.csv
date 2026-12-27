@@ -1,0 +1,16 @@
+run_id,campaign,recipe,seed,loss_type,steps_run,error_quarter_2,error_quarter_3,error_quarter_4,change_last_quarter,lowest_error_quarter_4,highest_error_quarter_4,loss_quarter_3,loss_quarter_4,best_val_error,best_at_step,convergence
+20261223T182108Z-train-pinn-seed-0,W1 first run,start,0,energy,10000,0.00151313,0.00122291,0.00126953,3.81243,0.00102222,0.00130143,-0.0301486,-0.0303975,0.00102222,10000,Error levelled off
+20261223T182611Z-train-pinn-seed-0,W1 first run,small,0,energy,10000,0.00155971,0.00128729,0.00131015,1.77537,0.00112775,0.00137814,-0.0300452,-0.0301964,0.00112775,9500,Error levelled off
+20261223T183052Z-train-pinn-seed-0,W1 first run,long,0,energy,30000,0.00166976,0.00122345,0.00114856,-6.12076,0.000751793,0.00150953,-0.0309609,-0.0304458,0.000751793,24500,Error levelled off
+20261223T184542Z-train-pinn-seed-0,W1 first run,large,0,energy,20000,0.0016264,0.00146069,0.00106611,-27.0131,0.000933687,0.0016526,-0.0312721,-0.0309024,0.000933687,20000,Error still fell slowly at the end
+20261223T185802Z-train-pinn-seed-0,W1 first run,residual,0,residual,20000,0.462491,0.453805,0.391725,-13.6798,0.375171,0.412751,3.67983,1.38304,0.375171,20000,Did not reach a usable solution
+20261223T191205Z-train-pinn-seed-1,W1 first run,small,1,energy,10000,0.00139059,0.00130561,0.00116663,-10.6451,0.0011313,0.00128282,-0.0302622,-0.0299188,0.0011313,8500,Error levelled off
+20261223T191643Z-train-pinn-seed-2,W1 first run,small,2,energy,10000,0.00160922,0.00126343,0.00125869,-0.375231,0.00108239,0.00127799,-0.0308455,-0.0301993,0.00108239,10000,Error levelled off
+20261223T192123Z-train-pinn-seed-1,W1 first run,large,1,energy,20000,0.00155613,0.00140774,0.00108266,-23.0927,0.000804087,0.00145233,-0.0305987,-0.0303673,0.000804087,19000,Error still fell slowly at the end
+20261223T193343Z-train-pinn-seed-2,W1 first run,large,2,energy,20000,0.001639,0.00131291,0.000912999,-30.4596,0.000749481,0.00137797,-0.0306789,-0.0307029,0.000749481,19000,Error still fell slowly at the end
+20261224T184919Z-train-pinn-seed-0,W1 rerun,small,0,energy,500,,,,,,,,,0.00385102,500,"Stopped early at its target, so not run until it levels off"
+20261224T184953Z-train-pinn-seed-1,W1 rerun,small,1,energy,400,,,,,,,,,0.00377634,400,"Stopped early at its target, so not run until it levels off"
+20261224T185024Z-train-pinn-seed-2,W1 rerun,small,2,energy,500,,,,,,,,,0.00488365,500,"Stopped early at its target, so not run until it levels off"
+20261224T185058Z-train-pinn-seed-0,W1 rerun,long,0,energy,30000,0.00153109,0.00122358,0.00117057,-4.3323,0.000751793,0.00160953,-0.0305912,-0.0307358,0.000751793,24500,Error levelled off
+20261224T190519Z-train-pinn-seed-1,W1 rerun,long,1,energy,30000,0.00151631,0.00127811,0.00101474,-20.6061,0.000680965,0.00137293,-0.0306403,-0.0306859,0.000680965,26500,Error still fell slowly at the end
+20261224T191941Z-train-pinn-seed-2,W1 rerun,long,2,energy,30000,0.00154717,0.00119087,0.00107269,-9.92377,0.000694602,0.00146383,-0.0308166,-0.0305133,0.000694602,25250,Error levelled off

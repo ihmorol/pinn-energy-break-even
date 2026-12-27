@@ -1,0 +1,400 @@
+{
+ "name": "method-flow",
+ "title": "Methodology",
+ "caption": "The trained networks stay the same, the solver gets stronger in five steps, and every step gives its own break-even point.",
+ "page": "lncs",
+ "writing": {
+  "forbid_dashes": true,
+  "banned_words": [
+   "delve",
+   "moreover",
+   "furthermore",
+   "underscore",
+   "leverage",
+   "utilize"
+  ],
+  "max_title_words": 5
+ },
+ "elements": [
+  {
+   "type": "group",
+   "id": "g1",
+   "x": 32,
+   "y": 22,
+   "w": 556,
+   "h": 112,
+   "tab": "1 · Chip and cooling"
+  },
+  {
+   "type": "row",
+   "y": 42,
+   "h": 74,
+   "x0": 44,
+   "x1": 576,
+   "gap": 14,
+   "items": [
+    {
+     "type": "box",
+     "id": "w0",
+     "tone": "peach",
+     "number": 1,
+     "title": "Practice chip",
+     "size": 13,
+     "lines": [
+      "exact answer known",
+      "checks the method"
+     ]
+    },
+    {
+     "type": "box",
+     "id": "w1",
+     "tone": "peach",
+     "number": 2,
+     "title": "Real chip",
+     "size": 13,
+     "lines": [
+      "3 layers, 10 sources",
+      "query: 2 cooling values"
+     ]
+    },
+    {
+     "type": "box",
+     "id": "pairs",
+     "tone": "peach",
+     "number": 3,
+     "title": "Cooling pairs",
+     "size": 13,
+     "lines": [
+      "12 to choose settings",
+      "20 for the final check"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "group",
+   "id": "g2",
+   "x": 32,
+   "y": 168,
+   "w": 556,
+   "h": 126,
+   "tab": "2 · One solver, five ways"
+  },
+  {
+   "type": "frame",
+   "id": "solver",
+   "x": 48,
+   "y": 188,
+   "w": 524,
+   "h": 88,
+   "tone": "cyan",
+   "number": 4,
+   "title": "Make the solver stronger",
+   "cell_arrows": true,
+   "cell_gap": 20,
+   "cells": [
+    {
+     "title": "Fine grid",
+     "line": "step 1"
+    },
+    {
+     "title": "Matched",
+     "line": "step 2"
+    },
+    {
+     "title": "Reuse",
+     "line": "step 3"
+    },
+    {
+     "title": "Stored map",
+     "line": "step 4"
+    },
+    {
+     "title": "Direct",
+     "line": "step 5"
+    }
+   ]
+  },
+  {
+   "type": "arrow",
+   "from": "pairs.bottom",
+   "to": "solver.top@0.8473"
+  },
+  {
+   "type": "group",
+   "id": "g3",
+   "x": 32,
+   "y": 328,
+   "w": 268,
+   "h": 208,
+   "tab": "3 · Short check"
+  },
+  {
+   "type": "box",
+   "id": "two",
+   "x": 48,
+   "y": 350,
+   "w": 236,
+   "h": 74,
+   "tone": "purple",
+   "number": 5,
+   "title": "Measure two queries",
+   "size": 13,
+   "lines": [
+    "one of the solver",
+    "one of an untrained network"
+   ]
+  },
+  {
+   "type": "box",
+   "id": "answer",
+   "x": 48,
+   "y": 444,
+   "w": 236,
+   "h": 74,
+   "tone": "purple",
+   "number": 6,
+   "title": "Write the answer down",
+   "size": 13,
+   "lines": [
+    "never, or a rough number",
+    "compared with the result later"
+   ]
+  },
+  {
+   "type": "arrow",
+   "from": "two.bottom",
+   "to": "answer.top"
+  },
+  {
+   "type": "arrow",
+   "from": "solver.bottom@0.4008",
+   "to": "two.top@0.89"
+  },
+  {
+   "type": "group",
+   "id": "g4",
+   "x": 320,
+   "y": 328,
+   "w": 268,
+   "h": 208,
+   "tab": "4 · Training"
+  },
+  {
+   "type": "box",
+   "id": "search",
+   "x": 336,
+   "y": 350,
+   "w": 236,
+   "h": 74,
+   "tone": "green",
+   "number": 7,
+   "title": "Find good settings",
+   "size": 13,
+   "lines": [
+    "loss: the heat equation only",
+    "the search is counted"
+   ]
+  },
+  {
+   "type": "box",
+   "id": "train",
+   "x": 336,
+   "y": 444,
+   "w": 236,
+   "h": 74,
+   "tone": "green",
+   "number": 8,
+   "title": "Train three times",
+   "size": 13,
+   "lines": [
+    "different random starts",
+    "failed trainings are counted"
+   ]
+  },
+  {
+   "type": "arrow",
+   "from": "search.bottom",
+   "to": "train.top"
+  },
+  {
+   "type": "arrow",
+   "from": "answer.right",
+   "to": "search.left",
+   "via": [
+    [
+     310,
+     481
+    ],
+    [
+     310,
+     387
+    ]
+   ]
+  },
+  {
+   "type": "group",
+   "id": "g5",
+   "x": 32,
+   "y": 572,
+   "w": 556,
+   "h": 318,
+   "tab": "5 · Repeat for each step"
+  },
+  {
+   "type": "diamond",
+   "id": "gate",
+   "cx": 300,
+   "cy": 636,
+   "w": 200,
+   "h": 84,
+   "title": "Accurate enough?",
+   "lines": [
+    "worst of the 20 pairs"
+   ]
+  },
+  {
+   "type": "box",
+   "id": "fail",
+   "x": 48,
+   "y": 608,
+   "w": 130,
+   "h": 56,
+   "tone": "red",
+   "title": "No break-even",
+   "size": 13,
+   "lines": [
+    "report the errors"
+   ]
+  },
+  {
+   "type": "box",
+   "id": "measure",
+   "x": 434,
+   "y": 599,
+   "w": 138,
+   "h": 74,
+   "tone": "gray",
+   "number": 9,
+   "title": "Measure",
+   "size": 13,
+   "lines": [
+    "energy and time",
+    "of many queries"
+   ]
+  },
+  {
+   "type": "diamond",
+   "id": "cheaper",
+   "cx": 476,
+   "cy": 742,
+   "w": 192,
+   "h": 80,
+   "title": "PINN cheaper?",
+   "lines": [
+    "for one query"
+   ]
+  },
+  {
+   "type": "box",
+   "id": "point",
+   "x": 48,
+   "y": 705,
+   "w": 272,
+   "h": 74,
+   "tone": "gray",
+   "number": 10,
+   "title": "Break-even point",
+   "size": 13,
+   "lines": [
+    "extra setup cost divided by",
+    "the saving of one query"
+   ]
+  },
+  {
+   "type": "box",
+   "id": "result",
+   "x": 48,
+   "y": 814,
+   "w": 524,
+   "h": 60,
+   "tone": "orange",
+   "number": 11,
+   "thick": true,
+   "title": "How far the point moves",
+   "size": 13,
+   "lines": [
+    "same networks, stronger solver: a number, never, or cannot tell"
+   ]
+  },
+  {
+   "type": "arrow",
+   "from": "solver.left",
+   "to": "gate.top",
+   "via": [
+    [
+     16,
+     232
+    ],
+    [
+     16,
+     554
+    ],
+    [
+     300,
+     554
+    ]
+   ]
+  },
+  {
+   "type": "arrow",
+   "from": "train.bottom",
+   "to": "gate.top",
+   "via": [
+    [
+     454,
+     554
+    ],
+    [
+     300,
+     554
+    ]
+   ]
+  },
+  {
+   "type": "arrow",
+   "from": "gate.left",
+   "to": "fail.right",
+   "label": "NO"
+  },
+  {
+   "type": "arrow",
+   "from": "gate.right",
+   "to": "measure.left",
+   "label": "YES"
+  },
+  {
+   "type": "arrow",
+   "from": "measure.bottom@0.304",
+   "to": "cheaper.top"
+  },
+  {
+   "type": "arrow",
+   "from": "cheaper.left",
+   "to": "point.right",
+   "label": "YES"
+  },
+  {
+   "type": "arrow",
+   "from": "cheaper.bottom",
+   "to": "result.top@0.817",
+   "label": "NO: never",
+   "label_side": "right"
+  },
+  {
+   "type": "arrow",
+   "from": "point.bottom",
+   "to": "result.top@0.26"
+  }
+ ]
+}

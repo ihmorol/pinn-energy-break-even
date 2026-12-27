@@ -1,0 +1,241 @@
+target,measure,unit,solver_step,queries_asked,solver_total,pinn_total,cheaper,inside_measured_range
+0.01,energy_both_devices,J,1 Fine grid,1,143.394,1875.47,classical,True
+0.01,energy_both_devices,J,1 Fine grid,10,1419.18,1875.82,classical,True
+0.01,energy_both_devices,J,1 Fine grid,100,14177,1879.33,pinn,False
+0.01,energy_both_devices,J,1 Fine grid,1000,141755,1914.37,pinn,False
+0.01,energy_both_devices,J,1 Fine grid,10000,1.41754e+06,2264.8,pinn,False
+0.01,energy_both_devices,J,1 Fine grid,100000,1.41754e+07,5769.11,pinn,False
+0.01,energy_both_devices,J,1 Fine grid,1000000,1.41754e+08,40812.2,pinn,False
+0.01,energy_both_devices,J,1 Fine grid,10000000,1.41754e+09,391244,pinn,False
+0.01,energy_both_devices,J,2 Matched,1,1.30502,1875.47,classical,True
+0.01,energy_both_devices,J,2 Matched,10,2.09034,1875.82,classical,True
+0.01,energy_both_devices,J,2 Matched,100,9.9436,1879.33,classical,True
+0.01,energy_both_devices,J,2 Matched,1000,88.4762,1914.37,classical,True
+0.01,energy_both_devices,J,2 Matched,10000,873.802,2264.8,classical,True
+0.01,energy_both_devices,J,2 Matched,100000,8727.06,5769.11,pinn,False
+0.01,energy_both_devices,J,2 Matched,1000000,87259.7,40812.2,pinn,False
+0.01,energy_both_devices,J,2 Matched,10000000,872586,391244,pinn,False
+0.01,energy_both_devices,J,3 Reuse,1,1.54582,1875.47,classical,True
+0.01,energy_both_devices,J,3 Reuse,10,1.89288,1875.82,classical,True
+0.01,energy_both_devices,J,3 Reuse,100,5.36356,1879.33,classical,True
+0.01,energy_both_devices,J,3 Reuse,1000,40.0704,1914.37,classical,True
+0.01,energy_both_devices,J,3 Reuse,10000,387.138,2264.8,classical,True
+0.01,energy_both_devices,J,3 Reuse,100000,3857.82,5769.11,classical,True
+0.01,energy_both_devices,J,3 Reuse,1000000,38564.6,40812.2,classical,False
+0.01,energy_both_devices,J,3 Reuse,10000000,385633,391244,classical,False
+0.01,energy_both_devices,J,4 Stored map,1,1.47846,1875.47,classical,True
+0.01,energy_both_devices,J,4 Stored map,10,1.79155,1875.82,classical,True
+0.01,energy_both_devices,J,4 Stored map,100,4.92249,1879.33,classical,True
+0.01,energy_both_devices,J,4 Stored map,1000,36.2319,1914.37,classical,True
+0.01,energy_both_devices,J,4 Stored map,10000,349.326,2264.8,classical,True
+0.01,energy_both_devices,J,4 Stored map,100000,3480.27,5769.11,classical,True
+0.01,energy_both_devices,J,4 Stored map,1000000,34789.7,40812.2,classical,False
+0.01,energy_both_devices,J,4 Stored map,10000000,347884,391244,classical,False
+0.01,energy_both_devices,J,5 Direct,1,1.24739,1875.47,classical,True
+0.01,energy_both_devices,J,5 Direct,10,1.52492,1875.82,classical,True
+0.01,energy_both_devices,J,5 Direct,100,4.30025,1879.33,classical,True
+0.01,energy_both_devices,J,5 Direct,1000,32.0535,1914.37,classical,True
+0.01,energy_both_devices,J,5 Direct,10000,309.586,2264.8,classical,True
+0.01,energy_both_devices,J,5 Direct,100000,3084.91,5769.11,classical,True
+0.01,energy_both_devices,J,5 Direct,1000000,30838.2,40812.2,classical,False
+0.01,energy_both_devices,J,5 Direct,10000000,308371,391244,classical,False
+0.01,energy_own_devices,J,1 Fine grid,1,106.815,1875.46,classical,True
+0.01,energy_own_devices,J,1 Fine grid,10,1055.54,1875.72,classical,True
+0.01,energy_own_devices,J,1 Fine grid,100,10542.8,1878.32,pinn,False
+0.01,energy_own_devices,J,1 Fine grid,1000,105415,1904.28,pinn,False
+0.01,energy_own_devices,J,1 Fine grid,10000,1.05414e+06,2163.86,pinn,False
+0.01,energy_own_devices,J,1 Fine grid,100000,1.05414e+07,4759.74,pinn,False
+0.01,energy_own_devices,J,1 Fine grid,1000000,1.05414e+08,30718.5,pinn,False
+0.01,energy_own_devices,J,1 Fine grid,10000000,1.05414e+09,290306,pinn,False
+0.01,energy_own_devices,J,2 Matched,1,1.05086,1875.46,classical,True
+0.01,energy_own_devices,J,2 Matched,10,1.63227,1875.72,classical,True
+0.01,energy_own_devices,J,2 Matched,100,7.44635,1878.32,classical,True
+0.01,energy_own_devices,J,2 Matched,1000,65.5872,1904.28,classical,True
+0.01,energy_own_devices,J,2 Matched,10000,646.996,2163.86,classical,True
+0.01,energy_own_devices,J,2 Matched,100000,6461.08,4759.74,pinn,False
+0.01,energy_own_devices,J,2 Matched,1000000,64601.9,30718.5,pinn,False
+0.01,energy_own_devices,J,2 Matched,10000000,646011,290306,pinn,False
+0.01,energy_own_devices,J,3 Reuse,1,1.32906,1875.46,classical,True
+0.01,energy_own_devices,J,3 Reuse,10,1.58828,1875.72,classical,True
+0.01,energy_own_devices,J,3 Reuse,100,4.18056,1878.32,classical,True
+0.01,energy_own_devices,J,3 Reuse,1000,30.1033,1904.28,classical,True
+0.01,energy_own_devices,J,3 Reuse,10000,289.331,2163.86,classical,True
+0.01,energy_own_devices,J,3 Reuse,100000,2881.61,4759.74,classical,True
+0.01,energy_own_devices,J,3 Reuse,1000000,28804.4,30718.5,classical,False
+0.01,energy_own_devices,J,3 Reuse,10000000,288032,290306,classical,False
+0.01,energy_own_devices,J,4 Stored map,1,1.46972,1875.46,classical,True
+0.01,energy_own_devices,J,4 Stored map,10,1.7042,1875.72,classical,True
+0.01,energy_own_devices,J,4 Stored map,100,4.049,1878.32,classical,True
+0.01,energy_own_devices,J,4 Stored map,1000,27.497,1904.28,classical,True
+0.01,energy_own_devices,J,4 Stored map,10000,261.977,2163.86,classical,True
+0.01,energy_own_devices,J,4 Stored map,100000,2606.78,4759.74,classical,True
+0.01,energy_own_devices,J,4 Stored map,1000000,26054.8,30718.5,classical,False
+0.01,energy_own_devices,J,4 Stored map,10000000,260535,290306,classical,False
+0.01,energy_own_devices,J,5 Direct,1,1.23967,1875.46,classical,True
+0.01,energy_own_devices,J,5 Direct,10,1.44768,1875.72,classical,True
+0.01,energy_own_devices,J,5 Direct,100,3.52778,1878.32,classical,True
+0.01,energy_own_devices,J,5 Direct,1000,24.3288,1904.28,classical,True
+0.01,energy_own_devices,J,5 Direct,10000,232.339,2163.86,classical,True
+0.01,energy_own_devices,J,5 Direct,100000,2312.44,4759.74,classical,True
+0.01,energy_own_devices,J,5 Direct,1000000,23113.5,30718.5,classical,False
+0.01,energy_own_devices,J,5 Direct,10000000,231124,290306,classical,False
+0.01,time,s,1 Fine grid,1,3.38644,20.6674,classical,True
+0.01,time,s,1 Fine grid,10,33.449,20.6758,pinn,True
+0.01,time,s,1 Fine grid,100,334.074,20.7604,pinn,False
+0.01,time,s,1 Fine grid,1000,3340.33,21.606,pinn,False
+0.01,time,s,1 Fine grid,10000,33402.8,30.062,pinn,False
+0.01,time,s,1 Fine grid,100000,334028,114.622,pinn,False
+0.01,time,s,1 Fine grid,1000000,3.34028e+06,960.222,pinn,False
+0.01,time,s,1 Fine grid,10000000,3.34028e+07,9416.22,pinn,False
+0.01,time,s,2 Matched,1,0.0346155,20.6674,classical,True
+0.01,time,s,2 Matched,10,0.05385,20.6758,classical,True
+0.01,time,s,2 Matched,100,0.246195,20.7604,classical,True
+0.01,time,s,2 Matched,1000,2.16965,21.606,classical,True
+0.01,time,s,2 Matched,10000,21.4042,30.062,classical,True
+0.01,time,s,2 Matched,100000,213.749,114.622,pinn,False
+0.01,time,s,2 Matched,1000000,2137.2,960.222,pinn,False
+0.01,time,s,2 Matched,10000000,21371.7,9416.22,pinn,False
+0.01,time,s,3 Reuse,1,0.0433178,20.6674,classical,True
+0.01,time,s,3 Reuse,10,0.0517885,20.6758,classical,True
+0.01,time,s,3 Reuse,100,0.136496,20.7604,classical,True
+0.01,time,s,3 Reuse,1000,0.983567,21.606,classical,True
+0.01,time,s,3 Reuse,10000,9.45428,30.062,classical,True
+0.01,time,s,3 Reuse,100000,94.1614,114.622,classical,True
+0.01,time,s,3 Reuse,1000000,941.233,960.222,classical,False
+0.01,time,s,3 Reuse,10000000,9411.94,9416.22,classical,False
+0.01,time,s,4 Stored map,1,0.0377522,20.6674,classical,True
+0.01,time,s,4 Stored map,10,0.0455589,20.6758,classical,True
+0.01,time,s,4 Stored map,100,0.123626,20.7604,classical,True
+0.01,time,s,4 Stored map,1000,0.9043,21.606,classical,True
+0.01,time,s,4 Stored map,10000,8.71104,30.062,classical,True
+0.01,time,s,4 Stored map,100000,86.7784,114.622,classical,True
+0.01,time,s,4 Stored map,1000000,867.452,960.222,classical,False
+0.01,time,s,4 Stored map,10000000,8674.19,9416.22,classical,False
+0.01,time,s,5 Direct,1,0.0398465,20.6674,classical,True
+0.01,time,s,5 Direct,10,0.0465648,20.6758,classical,True
+0.01,time,s,5 Direct,100,0.113748,20.7604,classical,True
+0.01,time,s,5 Direct,1000,0.785577,21.606,classical,True
+0.01,time,s,5 Direct,10000,7.50387,30.062,classical,True
+0.01,time,s,5 Direct,100000,74.6868,114.622,classical,True
+0.01,time,s,5 Direct,1000000,746.516,960.222,classical,False
+0.01,time,s,5 Direct,10000000,7464.81,9416.22,classical,False
+0.001,energy_both_devices,J,1 Fine grid,1,142.514,106533,classical,True
+0.001,energy_both_devices,J,1 Fine grid,10,1415.61,106535,classical,True
+0.001,energy_both_devices,J,1 Fine grid,100,14146.6,106547,classical,False
+0.001,energy_both_devices,J,1 Fine grid,1000,141457,106673,pinn,False
+0.001,energy_both_devices,J,1 Fine grid,10000,1.41456e+06,107931,pinn,False
+0.001,energy_both_devices,J,1 Fine grid,100000,1.41456e+07,120510,pinn,False
+0.001,energy_both_devices,J,1 Fine grid,1000000,1.41456e+08,246301,pinn,False
+0.001,energy_both_devices,J,1 Fine grid,10000000,1.41456e+09,1.50421e+06,pinn,False
+0.001,energy_both_devices,J,2 Matched,1,2.71276,106533,classical,True
+0.001,energy_both_devices,J,2 Matched,10,17.026,106535,classical,True
+0.001,energy_both_devices,J,2 Matched,100,160.159,106547,classical,True
+0.001,energy_both_devices,J,2 Matched,1000,1591.49,106673,classical,True
+0.001,energy_both_devices,J,2 Matched,10000,15904.8,107931,classical,False
+0.001,energy_both_devices,J,2 Matched,100000,159037,120510,pinn,False
+0.001,energy_both_devices,J,2 Matched,1000000,1.59036e+06,246301,pinn,False
+0.001,energy_both_devices,J,2 Matched,10000000,1.59036e+07,1.50421e+06,pinn,False
+0.001,energy_both_devices,J,3 Reuse,1,12.6746,106533,classical,True
+0.001,energy_both_devices,J,3 Reuse,10,15.1048,106535,classical,True
+0.001,energy_both_devices,J,3 Reuse,100,39.4067,106547,classical,True
+0.001,energy_both_devices,J,3 Reuse,1000,282.426,106673,classical,True
+0.001,energy_both_devices,J,3 Reuse,10000,2712.62,107931,classical,True
+0.001,energy_both_devices,J,3 Reuse,100000,27014.5,120510,classical,False
+0.001,energy_both_devices,J,3 Reuse,1000000,270034,246301,pinn,False
+0.001,energy_both_devices,J,3 Reuse,10000000,2.70022e+06,1.50421e+06,pinn,False
+0.001,energy_both_devices,J,4 Stored map,1,34.6394,106533,classical,True
+0.001,energy_both_devices,J,4 Stored map,10,35.6512,106535,classical,True
+0.001,energy_both_devices,J,4 Stored map,100,45.7694,106547,classical,True
+0.001,energy_both_devices,J,4 Stored map,1000,146.952,106673,classical,True
+0.001,energy_both_devices,J,4 Stored map,10000,1158.78,107931,classical,True
+0.001,energy_both_devices,J,4 Stored map,100000,11277,120510,classical,False
+0.001,energy_both_devices,J,4 Stored map,1000000,112459,246301,classical,False
+0.001,energy_both_devices,J,4 Stored map,10000000,1.12428e+06,1.50421e+06,classical,False
+0.001,energy_both_devices,J,5 Direct,1,1.17955,106533,classical,True
+0.001,energy_both_devices,J,5 Direct,10,1.5996,106535,classical,True
+0.001,energy_both_devices,J,5 Direct,100,5.80012,106547,classical,True
+0.001,energy_both_devices,J,5 Direct,1000,47.8053,106673,classical,True
+0.001,energy_both_devices,J,5 Direct,10000,467.857,107931,classical,True
+0.001,energy_both_devices,J,5 Direct,100000,4668.37,120510,classical,False
+0.001,energy_both_devices,J,5 Direct,1000000,46673.6,246301,classical,False
+0.001,energy_both_devices,J,5 Direct,10000000,466725,1.50421e+06,classical,False
+0.001,energy_own_devices,J,1 Fine grid,1,106.649,106533,classical,True
+0.001,energy_own_devices,J,1 Fine grid,10,1056.97,106535,classical,True
+0.001,energy_own_devices,J,1 Fine grid,100,10560.1,106547,classical,False
+0.001,energy_own_devices,J,1 Fine grid,1000,105592,106673,classical,False
+0.001,energy_own_devices,J,1 Fine grid,10000,1.05591e+06,107931,pinn,False
+0.001,energy_own_devices,J,1 Fine grid,100000,1.05591e+07,120510,pinn,False
+0.001,energy_own_devices,J,1 Fine grid,1000000,1.05591e+08,246301,pinn,False
+0.001,energy_own_devices,J,1 Fine grid,10000000,1.05591e+09,1.50421e+06,pinn,False
+0.001,energy_own_devices,J,2 Matched,1,2.28905,106533,classical,True
+0.001,energy_own_devices,J,2 Matched,10,12.7889,106535,classical,True
+0.001,energy_own_devices,J,2 Matched,100,117.788,106547,classical,True
+0.001,energy_own_devices,J,2 Matched,1000,1167.78,106673,classical,True
+0.001,energy_own_devices,J,2 Matched,10000,11667.7,107931,classical,False
+0.001,energy_own_devices,J,2 Matched,100000,116667,120510,classical,False
+0.001,energy_own_devices,J,2 Matched,1000000,1.16666e+06,246301,pinn,False
+0.001,energy_own_devices,J,2 Matched,10000000,1.16665e+07,1.50421e+06,pinn,False
+0.001,energy_own_devices,J,3 Reuse,1,9.47116,106533,classical,True
+0.001,energy_own_devices,J,3 Reuse,10,11.2807,106535,classical,True
+0.001,energy_own_devices,J,3 Reuse,100,29.3759,106547,classical,True
+0.001,energy_own_devices,J,3 Reuse,1000,210.329,106673,classical,True
+0.001,energy_own_devices,J,3 Reuse,10000,2019.85,107931,classical,True
+0.001,energy_own_devices,J,3 Reuse,100000,20115.1,120510,classical,False
+0.001,energy_own_devices,J,3 Reuse,1000000,201068,246301,classical,False
+0.001,energy_own_devices,J,3 Reuse,10000000,2.01059e+06,1.50421e+06,pinn,False
+0.001,energy_own_devices,J,4 Stored map,1,25.7648,106533,classical,True
+0.001,energy_own_devices,J,4 Stored map,10,26.5148,106535,classical,True
+0.001,energy_own_devices,J,4 Stored map,100,34.0146,106547,classical,True
+0.001,energy_own_devices,J,4 Stored map,1000,109.014,106673,classical,True
+0.001,energy_own_devices,J,4 Stored map,10000,859.002,107931,classical,True
+0.001,energy_own_devices,J,4 Stored map,100000,8358.89,120510,classical,False
+0.001,energy_own_devices,J,4 Stored map,1000000,83357.7,246301,classical,False
+0.001,energy_own_devices,J,4 Stored map,10000000,833346,1.50421e+06,classical,False
+0.001,energy_own_devices,J,5 Direct,1,1.16748,106533,classical,True
+0.001,energy_own_devices,J,5 Direct,10,1.47896,106535,classical,True
+0.001,energy_own_devices,J,5 Direct,100,4.5937,106547,classical,True
+0.001,energy_own_devices,J,5 Direct,1000,35.7411,106673,classical,True
+0.001,energy_own_devices,J,5 Direct,10000,347.215,107931,classical,True
+0.001,energy_own_devices,J,5 Direct,100000,3461.96,120510,classical,False
+0.001,energy_own_devices,J,5 Direct,1000000,34609.4,246301,classical,False
+0.001,energy_own_devices,J,5 Direct,10000000,346083,1.50421e+06,classical,False
+0.001,time,s,1 Fine grid,1,3.38724,846.862,classical,True
+0.001,time,s,1 Fine grid,10,33.5581,846.875,classical,True
+0.001,time,s,1 Fine grid,100,335.266,847.004,classical,False
+0.001,time,s,1 Fine grid,1000,3352.35,848.291,pinn,False
+0.001,time,s,1 Fine grid,10000,33523.2,861.163,pinn,False
+0.001,time,s,1 Fine grid,100000,335232,989.882,pinn,False
+0.001,time,s,1 Fine grid,1000000,3.35231e+06,2277.07,pinn,False
+0.001,time,s,1 Fine grid,10000000,3.35231e+07,15149,pinn,False
+0.001,time,s,2 Matched,1,0.0748372,846.862,classical,True
+0.001,time,s,2 Matched,10,0.421528,846.875,classical,True
+0.001,time,s,2 Matched,100,3.88843,847.004,classical,True
+0.001,time,s,2 Matched,1000,38.5575,848.291,classical,True
+0.001,time,s,2 Matched,10000,385.248,861.163,classical,False
+0.001,time,s,2 Matched,100000,3852.15,989.882,pinn,False
+0.001,time,s,2 Matched,1000000,38521.2,2277.07,pinn,False
+0.001,time,s,2 Matched,10000000,385212,15149,pinn,False
+0.001,time,s,3 Reuse,1,0.307805,846.862,classical,True
+0.001,time,s,3 Reuse,10,0.365748,846.875,classical,True
+0.001,time,s,3 Reuse,100,0.945169,847.004,classical,True
+0.001,time,s,3 Reuse,1000,6.73938,848.291,classical,True
+0.001,time,s,3 Reuse,10000,64.6815,861.163,classical,True
+0.001,time,s,3 Reuse,100000,644.103,989.882,classical,False
+0.001,time,s,3 Reuse,1000000,6438.32,2277.07,pinn,False
+0.001,time,s,3 Reuse,10000000,64380.5,15149,pinn,False
+0.001,time,s,4 Stored map,1,0.839218,846.862,classical,True
+0.001,time,s,4 Stored map,10,0.863872,846.875,classical,True
+0.001,time,s,4 Stored map,100,1.11041,847.004,classical,True
+0.001,time,s,4 Stored map,1000,3.57574,848.291,classical,True
+0.001,time,s,4 Stored map,10000,28.2291,861.163,classical,True
+0.001,time,s,4 Stored map,100000,274.763,989.882,classical,False
+0.001,time,s,4 Stored map,1000000,2740.1,2277.07,pinn,False
+0.001,time,s,4 Stored map,10000000,27393.5,15149,pinn,False
+0.001,time,s,5 Direct,1,0.0385981,846.862,classical,True
+0.001,time,s,5 Direct,10,0.0487575,846.875,classical,True
+0.001,time,s,5 Direct,100,0.150351,847.004,classical,True
+0.001,time,s,5 Direct,1000,1.16629,848.291,classical,True
+0.001,time,s,5 Direct,10000,11.3257,861.163,classical,True
+0.001,time,s,5 Direct,100000,112.92,989.882,classical,False
+0.001,time,s,5 Direct,1000000,1128.86,2277.07,classical,False
+0.001,time,s,5 Direct,10000000,11288.2,15149,classical,False

@@ -1,23 +1,24 @@
-% The hypotheses were fixed before any run. The outcomes are our reading; a member must check them. Write the outcomes of the
-% second run by hand in place of \missing{...}.
-\begin{table}[!tb]
-\caption{Our eight hypotheses, fixed before any W1 run, and what happened to them.}\label{tab:hyp}
+% The hypotheses and what would support each one were fixed on 2026-12-03 (commit dff72dd), before any W1 run. The outcomes
+% follow those rules and the records in experiments/w1-rerun/; a member must check them.
+\begin{table}[H]
+\caption{Our eight hypotheses and their outcome}\label{tab:hyp}
 \centering
-\footnotesize
+\scriptsize
 \setlength{\tabcolsep}{4pt}
 \renewcommand{\arraystretch}{1.15}
-\begin{tabularx}{\textwidth}{@{}P{0.35cm}LP{4.0cm}P{1.9cm}@{}}
+\begin{tabularx}{\textwidth}{@{}P{0.3cm}P{3.3cm}P{3.0cm}L@{}}
 \toprule
- & Hypothesis & First run & Second run \\
+ & Hypothesis & Outcome & Evidence \\
 \midrule
-1 & Energy and time give different break-even points & Not shown & \missing{hyp-1} \\
-2 & Tuning and failed runs change the break-even point & Needs a break-even point & \missing{hyp-2} \\
-3 & W1 breaks even in energy at the 1\% target & Not supported & \missing{hyp-3} \\
-4 & A smaller error target gives a later break-even point & Needs a break-even point & \missing{hyp-4} \\
-5 & More moving heat sources give a later one & Not tested & Not tested \\
-6 & PINN on the CPU or on the GPU gives a different one & Not tested & Not tested \\
-7 & The prediction is right within a factor of 2 & Needs a break-even point; ``none'' was right in time & \missing{hyp-7} \\
-8 & A PINN that only gives the solver its first guess covers its cost earlier & Not tested & Not tested \\
+1 & Energy and time give different break-even points & Supported & At step 4 and 0.1\%, only time has one, after \val{s-0.1-stored-n} queries \\
+2 & The search and failed trainings change the break-even point & Supported, if the trainings of the earlier run are counted & Step 1 at 1\%: from \val{J-1-fine-n} to \val{J-1-fine-n-earlier} queries (Table~\ref{tab:counted}) \\
+3 & W1 breaks even in energy at the 1\% target & Only against steps 1 and 2 & After \val{J-1-fine-n} queries, within the \val{x-J-1-fine-nmax} that we measured, and after \val{J-1-matched-n}, beyond the \val{x-J-1-matched-nmax} that we measured \\
+4 & A smaller error target gives a later break-even point & Supported at steps 1 and 2, reversed at step 3 & From \val{J-1-fine-n} to \val{J-0.1-fine-n} and from \val{J-1-matched-n} to \val{J-0.1-matched-n} queries. At step 3, \val{J-0.1-solver-n} at 0.1\%, but at least \val{x-J-1-solver-lo} or none at 1\% \\
+5 & More moving heat sources give a later one & Not tested & Needs moving heat sources \\
+6 & A PINN on the CPU or on the GPU gives a different one & Open. The query times differ, but the break-even point was not measured for both & \val{device-1-cpu}\,ms on the CPU and \val{device-1-cuda}\,ms on the GPU at 1\%, \val{device-0.1-cpu}\,ms and \val{device-0.1-cuda}\,ms at 0.1\% \\
+7 & The prediction is right within a factor of 2 & Not supported. Right at 0.1\%, but far too high at 1\% & \val{check-0.1-low} to \val{check-0.1-high} times the measured number at 0.1\%, \val{check-1-low} to \val{check-1-high} times at 1\%. The yes or no was right in all \val{check-right} cases that the short check answered, and the full rule was met in \val{check-full} of them \\
+8 & A PINN that only gives the solver its first guess covers its cost earlier & Not tested & Needs a PINN that provides the first guess \\
 \bottomrule
+\multicolumn{4}{@{}l}{Fixed before any W1 run. Numbers of queries are for energy and own devices, if not stated otherwise.}
 \end{tabularx}
 \end{table}

@@ -1,24 +1,40 @@
-% Values from configs/w0-*.toml, configs/w1-run.toml and configs/w1-rerun.toml.
-\begin{table}[!tb]
-\caption{Main settings.}\label{tab:config}
+\begin{table}[!htb]
+\caption{Settings of the final networks and of the solver search}\label{tab:config}
 \centering
-\footnotesize
+\scriptsize
 \setlength{\tabcolsep}{4pt}
-\renewcommand{\arraystretch}{1.15}
-\begin{tabularx}{\textwidth}{@{}P{2.2cm}LLL@{}}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\textwidth}{@{}P{2.25cm}LLL@{}}
 \toprule
-Setting & W0 & W1, first run & W1, second run \\
+Setting & W0 & W1, 1\% target & W1, 0.1\% target \\
 \midrule
-Solver & Direct (LU), CG & Step 3 & Steps 1 to 5 \\
-Grids tried & 11 to 44 cells in height & 275 to 110{,}000 cells & Step 1: 550{,}000 cells; others 275 to 19{,}800 \\
+\rowgroup{4}{Problem}
+Chip & One material, one heat layer & Three layers, ten sources & Three layers, ten sources \\
+Points of the map & 56 heights & 571{,}256 & 571{,}256 \\
+Validation pairs & 8 & 12 & 12 \\
+Held-out pairs & 20 & 20 & 20 \\
 \addlinespace
-Network & 3 layers, width 64 & 3 layers, width 48 to 160 & Same \\
-Training form & Residual & Energy; residual once for comparison & Energy \\
-Steps & 2000 Adam, then L-BFGS & 10{,}000 to 30{,}000 Adam & Same, but it stops at the target \\
-Recipes tried & 13 & 5 for both targets & At most 2 per target \\
-Seeds & 0, 1, 2 & 0, 1, 2 & 0, 1, 2 \\
+\rowgroup{4}{Network}
+Networks & 3, each $3\times64$ tanh units & 1, $3\times48$ tanh units & 1, $3\times96$ tanh units \\
+Weights in total & 25{,}923 & 5{,}809 & 21{,}601 \\
+Inputs & Height, cooling pair & 8 cosines each in $x$ and $y$, height per layer, cooling pair & 12 cosines each in $x$ and $y$, height per layer, cooling pair \\
 \addlinespace
-PINN query & Every point of the map & Every point of the map & Coarse grid, then filled in \\
+\rowgroup{4}{Training}
+Loss & Residual, weights 1 and 1{,}000 & Energy form, no weights & Energy form, no weights \\
+Optimizer & 2{,}000 Adam steps, then 2{,}000 L-BFGS & Adam, at most 10{,}000 steps & Adam, at most 30{,}000 steps \\
+Learning rate & 0.001, falling by 10\% every 1{,}000 steps & \multicolumn{2}{P{6.4cm}@{}}{0.003, falling to 0.00003 at the last planned step} \\
+Points & 1{,}334 per layer, 400 per face, 400 per join of two networks & \multicolumn{2}{P{6.4cm}@{}}{8{,}192 per layer, 512 per source, as many across the chip at the same heights, 4{,}096 per cooled face} \\
+Error check & Every 100 steps & Every 100 steps & Every 250 steps \\
+Stopping rule & All steps & $0.7\,\varepsilon^{*}$ in two checks in a row & $0.7\,\varepsilon^{*}$ in two checks in a row \\
+Steps used & 4{,}000 & 400 to \val{steps-1-max} & 30{,}000 \\
+Training device & CPU, 64 bit & GPU, 32 bit & GPU, 32 bit \\
+One training & 126\,s, 13.6\,kJ & 14 to 17\,s, 1.6\,kJ & 14\,min, 106\,kJ \\
+Random seeds & 0 & 0, 1, 2 & 0, 1, 2 \\
+\addlinespace
+\rowgroup{4}{Solver search}
+Grids tried & 11 to 44 cells in height & 275 to 19{,}800 cells & 275 to 19{,}800 cells \\
+Tolerances tried & $10^{-3}$, $10^{-6}$ & $10^{-1}$ to $3\cdot10^{-3}$ & $10^{-1}$ to $3\cdot10^{-3}$ \\
 \bottomrule
+\multicolumn{4}{@{}l}{$\varepsilon^{*}$: error target. Points: new random points in every Adam step.}
 \end{tabularx}
 \end{table}
