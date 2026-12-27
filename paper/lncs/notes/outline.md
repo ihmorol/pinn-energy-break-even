@@ -6,11 +6,11 @@ Written 2026-12-24 with AI assistance (Claude Code). It replaces the planning ou
 
 ## 1. The paper in one minute
 
-**Title:** One Network, Five Solvers: When Does a PINN Cover the Energy of Its Training?
+**Title:** Reaching the Energy and Computational Break-Even Point Between PINNs and Classical Solvers
 
 **Message.** Whether a PINN covers its training energy depends on the solver that it is compared with, and a short check before training can tell which case you are in.
 
-**Story.** A designer needs many temperature maps of one chip. A classical solver pays a little for each map. A PINN pays a lot once, for the training, and then answers. We train one set of networks and compare it with five ways to run the same solver, from a careless one to the fastest one we know. All of them are accurate enough. The network stays the same, so only the solver can move the break-even point. We measure this in energy, on one PC, with every training attempt counted.
+**Story.** A designer needs many temperature maps of one chip. A classical solver pays a little for each map. A PINN pays a lot once, for the training, and then answers. We train one set of networks and compare it with five ways to run the same solver, from a careless one to the fastest one that we tested. All of them are accurate enough. The network stays the same, so only the solver can move the break-even point. We measure this in energy, on one PC, with every training attempt counted.
 
 **What is new, as far as our search goes:**
 
@@ -23,7 +23,7 @@ Written 2026-12-24 with AI assistance (Claude Code). It replaces the planning ou
 
 Two searches on 2026-12-24 and the 59 papers in our evidence table did not show a study that does this. We did not search Scopus or Web of Science, and the paper says so.
 
-**What we may not say:** that PINNs never cover their cost; that nobody has a break-even point for a PINN (Li et al. 2026 give one, in time, without matched accuracy); that the formula or the advice to use a strong baseline is new; that steps 1 and 2 of the ladder are our baseline; the energy result of the first run without its condition.
+**What we may not say:** that PINNs never cover their cost; that nobody has a break-even point for a PINN (Li et al. 2026 give one, in time, without matched accuracy); that the formula or the advice to use a strong baseline is new; that steps 1 and 2 of the ladder are our baseline; that step 5 is the fastest solver there is (a reduced model could be faster); that the short check predicts the number of queries well; the energy result of the first run without its condition.
 
 ## 2. The flow
 
@@ -43,16 +43,20 @@ The flow comes from the two explainer videos, because people could follow those.
 
 ## 3. Section by section
 
-| Section | Words | What it holds | State |
-|---|---:|---|---|
-| Abstract | 239 | Problem, question, what we did, what we found, what to do with it | Done |
-| 1 Introduction | about 850 | Many maps; solver pays each time, PINN pays first; Fig. 1; why the answer is unclear; what we do; contributions | Done |
-| 2 Related Work | about 700 | PINN against solver; one network for many queries; who counted a break-even point; weak baselines and energy; the gap in one paragraph; Tables 1 and 2 | Done |
-| 3 Methodology | about 1,900 | 3.1 chip and query. 3.2 break-even point and lower bound. 3.3 one solver, five steps. 3.4 the PINN. 3.5 accuracy check and energy. 3.6 quick check | Done |
-| 4 Implementation | about 370 | PC and counters, settings, the two W1 runs and why there are two | Done |
-| 5 Results | about 1,400 | 5.1 W0. 5.2 W1 first run. 5.3 the ladder. 5.4 the quick check | Done |
-| 6 Discussion | about 650 | Why the answer moves; when a PINN can cover its cost; what to do before training; limits | Done |
-| 7 Conclusion | about 250 | Answer, advice, next steps | Done |
+Restructured on 2026-12-25 after the owner's reading. The shares are words of prose without tables and algorithms. In the published papers that we cite, the method takes 19 to 31% and the results 33 to 56% (Sun 2020, Eshaghi 2026, Winkler and Stoll 2027, Jay 2023).
+
+| Section | Share | What it holds |
+|---|---:|---|
+| Abstract | 249 words | Problem, question, what we did, what we found, what to do with it |
+| 1 Introduction | 15% | One paragraph each: motivation, two methods, problem, challenges, gaps, how we solve it, plan. Then contributions and outline |
+| 2 Related Work | 11% | Unchanged, but the gap paragraph has five points and Table 2 goes: past work, why it matters, gap, what we do |
+| 3 Methodology | 19% | 3.1 problem and cost model. 3.2 solver, short check and training (Algorithm 1). 3.3 accuracy check and break-even point (Algorithm 2). Same order as Fig. 2 |
+| 4 Implementation | 18% | 4.1 computer and energy. 4.2 solver (Algorithm 3). 4.3 PINN for W0 and W1 (Algorithm 4). 4.4 settings and runs |
+| 5 Results | 18%, five tables and three figures | 5.1 accuracy of W0 and W1. 5.2 break-even point. 5.3 effect of the counted costs. 5.4 short check and hypotheses |
+| 6 Discussion | 11% | 6.1 what moves the point, with published studies. 6.2 four rules. 6.3 limits |
+| 7 Conclusion | 4% | Answer, advice, next steps |
+
+The paper reports the final solution. The first W1 run is called "the earlier run". Four facts about it have to stay, because the result cannot be read correctly without them: its cost (18 becomes 6,000), the same held-out pairs, one of three seeds at 0.1%, and that the final run was planned after it and that it had no break-even point in time.
 
 ## 4. How the rerun gets into the paper
 
@@ -78,14 +82,14 @@ What the plan expects (research plan Sec. 8, estimates and not results): against
 | Item | Source |
 |---|---|
 | Fig. 1, the idea of a break-even point (a drawing, no data) | `figures/idea.tex` |
-| Fig. 2 and 3, the W1 chip and four cooling cases | `figures/src/make_chip.py` |
-| Fig. 4, what we do, in six boxes | `figures/overview.tex` |
+| Fig. 3 and 4, the W1 chip and four cooling cases | `figures/src/make_chip.py` |
+| Fig. 2, the entire method in five parts | `figures/src/method-flow.json` with `make_method_flow.py`. It replaced `figures/overview.tex` on 2026-12-25 |
 | Fig. 5, W0 errors | `figures/src/make_results.py` |
 | Fig. 6, W1 error during training | `figures/src/make_w1.py`, first run |
 | Fig. 7, break-even point at each step (rerun) | `figures/src/make_w1.py` |
 | Tables: literature, gaps, symbols, five steps, counted costs, settings, W0, W1 first run, ladder (rerun), hypotheses, other studies, limits | `tables/` |
 
-Left out and still in Git: the 16-box protocol figure, `chip-heat`, `w0-pilot-recipes`, `w0-pilot-heldout`, `w0-setup-bound`, `attempt-states`, `study-energy`, `w1-query`, and both algorithms.
+Left out and still in Git: the 16-box protocol figure, `chip-heat`, `w0-pilot-recipes`, `w0-pilot-heldout`, `w0-setup-bound`, `attempt-states`, `study-energy`, `w1-query`, and the two long algorithms of 22 December (two short ones are back in Sec. 3).
 
 ## 6. Where the numbers come from
 
@@ -99,7 +103,7 @@ Left out and still in Git: the 16-box protocol figure, `chip-heat`, `w0-pilot-re
 
 ## 7. For the owner to decide
 
-1. **Title.** The new one is a suggestion.
-2. **Li et al. 2026.** It is a preprint, so the rule of 2026-12-03 keeps it out. It is the closest PINN result. The sentence that names it is ready as a comment in `2-related-work.tex` and in `tables/other-studies.tex`.
+1. **Title.** The new one is a suggestion. Since 2026-12-25 the text says "one solver, run in five ways" everywhere, so "Five Solvers" in the title does not match it any more.
+2. **Li et al. 2026.** It is a preprint, so the rule of 2026-12-03 keeps it out. It is the closest PINN result. **Decided on 2026-12-25: it is cited as `li2026` and named as a preprint.** A member still has to read it.
 3. **Jediný 2025** (bachelor's thesis, energy from chip power ratings). Issue #79 asks for it after a member has read the pages. The sentence is ready as a comment in `2-related-work.tex`.
 4. **Disclosure of Interests.** Only the authors can fill it in.

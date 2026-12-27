@@ -1,0 +1,33 @@
+\begin{table}[!htb]
+\caption{W1: final settings and errors on the 20 held-out pairs}\label{tab:accuracy}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{6pt}
+\renewcommand{\arraystretch}{1.1}
+\newcommand{\accrow}[4]{#3 & $\val{x-grid-#1-#2}$ & \val{cells-#1-#2} & \val{how-#1-#2} & #4 & CPU & \val{x-mean-#1-#2} & \val{err-#1-#2} \\}
+\begin{tabular}{@{}lrrlllrr@{}}
+\toprule
+ & \multicolumn{2}{c}{Grid} & & & & \multicolumn{2}{c}{Error (\%)} \\
+\cmidrule(lr){2-3}\cmidrule(l){7-8}
+Method & $x\times y\times z$ & Cells & Solved with & $\tau$ & Device & Mean & Worst \\
+\midrule
+\rowgroup{8}{1\% target}
+\accrow{1}{fine}{1 Fine grid}{$10^{-6}$}
+\accrow{1}{matched}{2 Matched}{--}
+\accrow{1}{solver}{3 Reuse}{$10^{-1}$}
+\accrow{1}{stored}{4 Stored map}{$10^{-1}$, $10^{-2}$\,$^{*}$}
+\accrow{1}{transform}{5 Direct}{--}
+PINN & $\val{x-grid-1-pinn}$ & \val{cells-1-pinn} & Network & -- & CPU & \val{x-mean-1-pinn} & \val{err-1-pinn} \\
+\addlinespace
+\rowgroup{8}{0.1\% target}
+\accrow{0.1}{fine}{1 Fine grid}{$10^{-6}$}
+\accrow{0.1}{matched}{2 Matched}{$10^{-2}$}
+\accrow{0.1}{solver}{3 Reuse}{$3\cdot10^{-3}$}
+\accrow{0.1}{stored}{4 Stored map}{$3\cdot10^{-3}$}
+\accrow{0.1}{transform}{5 Direct}{--}
+PINN & $\val{x-grid-0.1-pinn}$ & \val{cells-0.1-pinn} & Network & -- & GPU & \val{x-mean-0.1-pinn} & \val{err-0.1-pinn} \\
+\bottomrule
+\multicolumn{8}{@{}l}{$\tau$: tolerance of CG. New or kept: built in every query, or built once. PINN: the worst of the three seeds.} \\
+\multicolumn{8}{@{}l}{$^{*}$ The cheapest setting in time and the cheapest one in energy. Both have the same errors.}
+\end{tabular}
+\end{table}

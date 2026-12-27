@@ -4,11 +4,13 @@
 
 **Video: [heat inside the study's chip](docs/figures/chip-heat-animation/chip-heat.mp4)** (134 s). It shows the W1 chip heating up, a cut through its hottest point, the full range of top and bottom cooling, the W0 pilot chip next to W1, and what the PINN is trained on. Every temperature comes from the project's finite-difference solver. The PINN chapter is a short demo run, not a study result. The [video guide](docs/figures/chip-heat-animation/video-guide.md) explains every scene. The interactive 3D view is at **[ihmorol.me/chip](https://ihmorol.me/chip)**: a play bar, chapter markers, and drag to turn the chip.
 
-Green Computing research project, aimed at a journal paper. The goal was widened on 2026-11-30. No solver, PINN, or energy run exists yet.
+Green Computing research project, aimed at a journal paper. The goal was widened on 2026-11-30. State on 2026-12-25: the pilot W0 and two runs of the chip W1 are finished, and their records are in [experiments/](experiments/README.md). The paper draft is in [paper/lncs/](paper/lncs/main.pdf). The workloads W1b, W2 and W3 and the warm start have not been run.
 
 We will measure when a physics-trained neural PDE solver (a PINN trained from the PDE alone) pays back its full training cost against a strong classical solver, in energy and in runtime. "Full training cost" includes tuning and failed runs. The problems come from one real use case, steady thermal simulation of stacked 3D chips, where layout searches need many temperature solves and physics-only models (DeepOHeat) have been proposed to replace them. We will do this across several workloads, accuracy targets, and parameter counts, and test whether a short pilot can predict the break-even point. We also test the PINN as a warm start for the classical solver. A break-even point may not exist, or may be too far away to be useful. Either is a valid result.
 
 The break-even formula and decision rules for choosing a solver already exist in earlier work. What is missing is a measurement of them in energy, for physics-trained models, under a full cost ledger. The [gap analysis](docs/literature/gap-analysis.md) gives the evidence.
+
+**Results in short:** the [slides](docs/results-deck/results-deck.pdf) show the question, the method and all results in 17 slides and 2 backup slides. The [PowerPoint file](docs/results-deck/results-deck.pptx) has the same slides with animations and speaker notes.
 
 ## Start here
 

@@ -125,9 +125,9 @@ def gate_notes(prefix):
 
 
 def gates():
-    rows = [("Classical, 22 cells", "20261209T184622Z", CLAS, None), ("Classical, 44 cells", "20261209T184625Z", CLAS, None),
-            ("PINN, pilot recipe", "20261209T184632Z", PINN, VAL_PILOT),
-            ("PINN, split network (later check)", "20261212T142737Z", PINN, VAL_SPLIT)]
+    rows = [("Solver, 22 cells", "20261209T184622Z", CLAS, None), ("Solver, 44 cells", "20261209T184625Z", CLAS, None),
+            ("PINN, one network", "20261209T184632Z", PINN, VAL_PILOT),
+            ("PINN, three networks (final)", "20261212T142737Z", PINN, VAL_SPLIT)]
     fig, ax = plt.subplots(figsize=(WIDTH, 44 * MM), layout="constrained")
     for y, (_, run, color, val) in enumerate(rows):
         worst, mean = gate_notes(run)
@@ -136,21 +136,21 @@ def gates():
         ax.plot(worst, y, "o", ms=5, color=color, zorder=3)
         if val:
             ax.plot(val, y - 0.27, "s", ms=3.6, mfc="white", mec="black", mew=0.8, zorder=3)
-        mantissa, exponent = f"{worst:.2e}".split("e")
-        ax.text(worst * 1.13, y, f"{mantissa} × $10^{{{int(exponent)}}}$", va="center", fontsize=6.5,
+        ax.text(worst * 1.13, y, f"{worst * 100:.2g}%", va="center", fontsize=6.5,
                 bbox=dict(fc="white", ec="none", pad=0.6), zorder=2)
-    for t, name in ((1e-2, "$10^{-2}$"), (1e-3, "$10^{-3}$")):
+    for t, name in ((1e-2, "1%"), (1e-3, "0.1%")):
         ax.axvline(t, color=GREY, lw=0.7, ls="--", zorder=1)
-        ax.text(t, -0.72, f"target {name}", ha="center", fontsize=6.5, color=GREY)
-    ax.set(xscale="log", xlim=(2e-4, 1.1e-1), ylim=(3.5, -0.65), xlabel="Relative L2 error")
+        ax.text(t, -0.72, f"{name} target", ha="center", fontsize=6.5, color=GREY)
+    ax.set(xscale="log", xlim=(2e-4, 1.1e-1), ylim=(3.5, -0.65), xlabel="Error (%)")
+    ax.set_xticks([1e-3, 1e-2, 1e-1], ["0.1", "1", "10"])
     ax.set_yticks(range(4), [r[0] for r in rows])
     ax.tick_params(axis="y", length=0)
     clean(ax, "left")
     mark = dict(ls="", color=GREY)
-    fig.legend(handles=[plt.Line2D([], [], marker="o", ms=4.5, mfc="white", label="Mean of 20 held-out sets", **mark),
-                        plt.Line2D([], [], marker="o", ms=5, label="Worst held-out set (decides the gate)", **mark),
+    fig.legend(handles=[plt.Line2D([], [], marker="o", ms=4.5, mfc="white", label="Mean of 20 held-out pairs", **mark),
+                        plt.Line2D([], [], marker="o", ms=5, label="Worst held-out pair (decides)", **mark),
                         plt.Line2D([], [], marker="s", ms=3.6, mfc="white", mec="black", ls="",
-                                   label="Worst validation set")],
+                                   label="Worst validation pair")],
                loc="outside lower center", ncol=3, fontsize=6.5, frameon=False, handletextpad=0.2, columnspacing=1.2)
     return fig
 
